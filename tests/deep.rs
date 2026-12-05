@@ -42,6 +42,8 @@ fn eval_x(src: &str, x: &str, ret_unit_one: bool) -> Result<String, Code> {
             Type::Date => Scalar::from_lexical(Type::Date, "2026-01-01").unwrap(),
             Type::Instant => Scalar::from_lexical(Type::Instant, "2026-01-01T00:00:00.000000Z").unwrap(),
             Type::Blob => unreachable!("no blob arguments"),
+            // core 0.4.0 marks Type non-exhaustive; the deep cases declare none of the newer types.
+            other => unreachable!("no {other:?} arguments in the deep cases"),
         };
         args.insert(name.clone(), v);
     }
