@@ -1,6 +1,6 @@
 //! Loading the vendored spec vectors (`spec-vectors/`: every vector of datumesh-spec at `39d6849`, the
 //! spec-0.6.2 branch, 1870 of them; later revisions as the counts in `classes_methods.rs` say, and since the units round
-//! the 283 vectors of spec-0.7.3's units, integer, year and month round, without the X round's decimal samples).
+//! the 307 vectors of spec-0.7.3's units, integer, year and month round, without the X round's decimal samples).
 #![allow(dead_code)]
 
 pub mod check;

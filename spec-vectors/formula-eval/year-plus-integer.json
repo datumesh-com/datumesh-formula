@@ -1,7 +1,7 @@
 {
-  "id": "formula-eval/year-minus-literal",
+  "id": "formula-eval/year-plus-integer",
   "kind": "formula-eval",
-  "description": "spec-0.7.3: 2024 - 2000 is the year 0024.",
+  "description": "spec-0.7.3: 2024 plus the integer -24 is 2000.",
   "valid": true,
   "world": {
     "functions": {
@@ -175,10 +175,10 @@
         },
         "bound": "2020-01-01T00:00:00.000000Z"
       },
-      "calc.example.net/f_year_minus_literal": {
+      "calc.example.net/f_year_plus_integer": {
         "descriptor": {
           "code": {
-            "body": "y - 2000\n",
+            "body": "y + n\n",
             "lang": "formula"
           },
           "inputs": [],
@@ -187,9 +187,14 @@
               "y": {
                 "type": "year",
                 "valid": true
+              },
+              "n": {
+                "type": "integer",
+                "valid": false
               }
             },
             "order": [
+              "n",
               "y"
             ],
             "returns": "year"
@@ -630,22 +635,26 @@
     ]
   },
   "cell": {
-    "fn": "calc.example.net/f_year_minus_literal",
+    "fn": "calc.example.net/f_year_plus_integer",
     "args": {
       "y": {
         "type": "year",
         "value": "2024"
+      },
+      "n": {
+        "type": "integer",
+        "value": "-24"
       }
     }
   },
   "asof": "2026-03-16T00:00:00.000000Z",
   "value": {
     "type": "year",
-    "value": "0024"
+    "value": "2000"
   },
   "lineage": [],
   "tx": "0001-01-01T00:00:00.000000Z",
   "receipt_asof": "0001-01-01T00:00:00.000000Z",
   "fuel_used": 3,
-  "receipt_hash": "92a2b1cfb0a3f99640a554e2cc01b4ac21a655711df105d7225c075dc5d7c24a"
+  "receipt_hash": "0e2ec15bc11afd1ddef8106ba9fb065c65dec6fb44179817d725d4f4175b0641"
 }

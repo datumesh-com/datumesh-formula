@@ -1,0 +1,191 @@
+{
+  "id": "formula/first-after-month",
+  "kind": "formula",
+  "description": "spec-0.7.3: Months are ordered: first_after works along a month dimension (15.13).",
+  "valid": true,
+  "input": "first_after(stats.example.org/cpi(series: s, month: *), month_of(2024-02-01))",
+  "env": {
+    "aliases": {},
+    "functions": {
+      "stats.example.org/co2": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "Mt"
+          },
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/co2_now": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true,
+              "default": "asof"
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "Mt"
+          },
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/population": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": "integer",
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/cpi": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "month": {
+              "type": "month",
+              "valid": true
+            },
+            "series": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "percent"
+          },
+          "order": [
+            "series",
+            "month"
+          ]
+        }
+      },
+      "stats.example.org/rank": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": "string",
+          "order": [
+            "n",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/rank_value": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "valid": false
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          },
+          "order": [
+            "n"
+          ]
+        }
+      }
+    },
+    "name": "calc.example.net/f",
+    "signature": {
+      "args": {
+        "s": {
+          "type": "string",
+          "valid": false
+        }
+      },
+      "order": [
+        "s"
+      ],
+      "returns": {
+        "type": "number",
+        "unit": "percent"
+      }
+    }
+  },
+  "ast": "{\"args\":[{\"args\":{\"month\":{\"node\":\"open\"},\"series\":{\"name\":\"s\",\"node\":\"var\"}},\"fn\":\"stats.example.org/cpi\",\"node\":\"read\"},{\"args\":[{\"node\":\"date\",\"value\":\"2024-02-01\"}],\"fn\":\"month_of\",\"named\":{},\"node\":\"call\"}],\"fn\":\"first_after\",\"named\":{},\"node\":\"call\"}",
+  "ast_sha256": "beff6dc0d834965c3d5a9e1de668221f5f2a6dc29be6d6e4c42f7be78df6e43f",
+  "body": "first_after(stats.example.org/cpi(month: *, series: s), month_of(2024-02-01))\n",
+  "inputs": [
+    "stats.example.org/cpi"
+  ],
+  "returns": {
+    "type": "number",
+    "unit": "percent"
+  },
+  "asof_dependent": false
+}

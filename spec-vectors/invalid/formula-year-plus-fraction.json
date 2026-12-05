@@ -1,7 +1,7 @@
 {
   "id": "invalid/formula-year-plus-fraction",
   "kind": "formula",
-  "description": "spec-0.7.3: The step is a whole number.",
+  "description": "spec-0.7.3: Every bare number next to a year in + or - is E_FORMULA_AMBIGUOUS, a fraction included.",
   "valid": false,
   "input": "y + 1.5",
   "env": {
@@ -174,5 +174,5 @@
       "returns": "year"
     }
   },
-  "error": "E_FORMULA_TYPE"
+  "error": "E_FORMULA_AMBIGUOUS"
 }

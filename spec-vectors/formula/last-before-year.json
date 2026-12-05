@@ -1,9 +1,9 @@
 {
-  "id": "invalid/formula-month-plus-mo",
+  "id": "formula/last-before-year",
   "kind": "formula",
-  "description": "spec-0.7.3: A month moves by an integer, not by mo.",
-  "valid": false,
-  "input": "m + 1 mo",
+  "description": "spec-0.7.3: Years are ordered: last_before works along a year dimension, with a year literal key (15.13).",
+  "valid": true,
+  "input": "last_before(stats.example.org/co2(country: c, year: *), 2001)",
   "env": {
     "aliases": {},
     "functions": {
@@ -163,16 +163,29 @@
     "name": "calc.example.net/f",
     "signature": {
       "args": {
-        "m": {
-          "type": "month",
-          "valid": true
+        "c": {
+          "type": "string",
+          "valid": false
         }
       },
       "order": [
-        "m"
+        "c"
       ],
-      "returns": "month"
+      "returns": {
+        "type": "number",
+        "unit": "Mt"
+      }
     }
   },
-  "error": "E_FORMULA_TYPE"
+  "ast": "{\"args\":[{\"args\":{\"country\":{\"name\":\"c\",\"node\":\"var\"},\"year\":{\"node\":\"open\"}},\"fn\":\"stats.example.org/co2\",\"node\":\"read\"},{\"node\":\"num\",\"value\":\"2001\"}],\"fn\":\"last_before\",\"named\":{},\"node\":\"call\"}",
+  "ast_sha256": "9ec499423c931bd79d27900a9fa5ccdf4b191088f491751646d83cb3f8be64a0",
+  "body": "last_before(stats.example.org/co2(country: c, year: *), 2001)\n",
+  "inputs": [
+    "stats.example.org/co2"
+  ],
+  "returns": {
+    "type": "number",
+    "unit": "Mt"
+  },
+  "asof_dependent": false
 }

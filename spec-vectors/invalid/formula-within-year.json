@@ -1,9 +1,9 @@
 {
-  "id": "invalid/formula-last-before-year",
+  "id": "invalid/formula-within-year",
   "kind": "formula",
-  "description": "spec-0.7.3: Years have no metric in this revision (15.13).",
+  "description": "spec-0.7.3: within needs a metric.",
   "valid": false,
-  "input": "last_before(stats.example.org/co2(country: c, year: *), 2001)",
+  "input": "within(stats.example.org/co2(country: c, year: *), 2001, 1 a)",
   "env": {
     "aliases": {},
     "functions": {

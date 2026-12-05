@@ -1,0 +1,185 @@
+{
+  "id": "formula/year-minus-annum",
+  "kind": "formula",
+  "description": "spec-0.7.3: A step of 2000 years back is written in a: a year (0024 for 2024).",
+  "valid": true,
+  "input": "y - 2000 a",
+  "env": {
+    "aliases": {},
+    "functions": {
+      "stats.example.org/co2": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "Mt"
+          },
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/co2_now": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true,
+              "default": "asof"
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "Mt"
+          },
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/population": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": "integer",
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/cpi": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "month": {
+              "type": "month",
+              "valid": true
+            },
+            "series": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "percent"
+          },
+          "order": [
+            "series",
+            "month"
+          ]
+        }
+      },
+      "stats.example.org/rank": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": "string",
+          "order": [
+            "n",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/rank_value": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "valid": false
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          },
+          "order": [
+            "n"
+          ]
+        }
+      }
+    },
+    "name": "calc.example.net/f",
+    "signature": {
+      "args": {
+        "y": {
+          "type": "year",
+          "valid": true
+        }
+      },
+      "order": [
+        "y"
+      ],
+      "returns": "year"
+    }
+  },
+  "ast": "{\"args\":[{\"name\":\"y\",\"node\":\"var\"},{\"node\":\"num\",\"unit\":\"a\",\"value\":\"2000\"}],\"node\":\"op\",\"op\":\"-\"}",
+  "ast_sha256": "844b43ac4a2dc23262ebcec44497225dadee2348906565755e2f2a07b49ca358",
+  "body": "y - 2000 a\n",
+  "inputs": [],
+  "returns": {
+    "type": "year"
+  },
+  "asof_dependent": false
+}

@@ -1,9 +1,9 @@
 {
   "id": "formula/year-plus-one",
   "kind": "formula",
-  "description": "spec-0.7.3: A year plus a bare literal is a year: the literal is the step.",
+  "description": "spec-0.7.3: A year plus a number in a is a year: a steps a year (15.8).",
   "valid": true,
-  "input": "y + 1",
+  "input": "y + 1 a",
   "env": {
     "aliases": {},
     "functions": {
@@ -174,9 +174,9 @@
       "returns": "year"
     }
   },
-  "ast": "{\"args\":[{\"name\":\"y\",\"node\":\"var\"},{\"node\":\"num\",\"value\":\"1\"}],\"node\":\"op\",\"op\":\"+\"}",
-  "ast_sha256": "86294387835e920f9fa0e2b6dacfd3f3873d0fde7cedb18c8e75a4dddb95aa0f",
-  "body": "y + 1\n",
+  "ast": "{\"args\":[{\"name\":\"y\",\"node\":\"var\"},{\"node\":\"num\",\"unit\":\"a\",\"value\":\"1\"}],\"node\":\"op\",\"op\":\"+\"}",
+  "ast_sha256": "c73c0687cfff031214111792686aae723ab23516c29e9795c434553a388b0919",
+  "body": "y + 1 a\n",
   "inputs": [],
   "returns": {
     "type": "year"

@@ -1,7 +1,7 @@
 {
   "id": "formula-eval/month-back",
   "kind": "formula-eval",
-  "description": "spec-0.7.3: 2024-01 minus 13 is 2022-12.",
+  "description": "spec-0.7.3: 2024-01 minus 13 mo is 2022-12.",
   "valid": true,
   "world": {
     "functions": {
@@ -178,7 +178,7 @@
       "calc.example.net/f_month_back": {
         "descriptor": {
           "code": {
-            "body": "m - 13\n",
+            "body": "m - 13 mo\n",
             "lang": "formula"
           },
           "inputs": [],
@@ -647,5 +647,5 @@
   "tx": "0001-01-01T00:00:00.000000Z",
   "receipt_asof": "0001-01-01T00:00:00.000000Z",
   "fuel_used": 3,
-  "receipt_hash": "544f3c47ed84e354347b3f21a19c96fbeff3a1faca68a544d40c758fdcd2d702"
+  "receipt_hash": "a83f60dc615e97ee5465251cf913beb147a95d13f125b1bdaf7f989d6e3c3619"
 }

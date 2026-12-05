@@ -55,11 +55,11 @@ fn the_vectors_are_those_of_spec_0_6_2() {
             }
         }
     }
-    // spec-0.7.0 (8be69cc): one more than 6d0a5c5 (receipt/withdrawn-with-resolver); and since the units round the 283
+    // spec-0.7.0 (8be69cc): one more than 6d0a5c5 (receipt/withdrawn-with-resolver); and since the units round the 307
     // vectors of spec-0.7.3's units, integer, year and month round (units_round.rs; counted apart below)
-    assert_eq!(all, 2139 + 283);
+    assert_eq!(all, 2139 + 307);
     let round = |kind: &str| common::units_round_vectors(kind).len();
-    assert_eq!((round("formula"), round("formula-eval"), round("call")), (62, 38, 17));
+    assert_eq!((round("formula"), round("formula-eval"), round("call")), (76, 48, 17));
     let count = |kind: &str| count(kind) - round(kind);
     let run = [("formula", 388), ("formula-eval", 203), ("call", 104), ("excel", 79), ("decimal", 20)];
     for (kind, n) in run {

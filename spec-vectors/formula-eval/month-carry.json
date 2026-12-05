@@ -1,7 +1,7 @@
 {
   "id": "formula-eval/month-carry",
   "kind": "formula-eval",
-  "description": "spec-0.7.3: 2024-12 plus 1 is 2025-01.",
+  "description": "spec-0.7.3: 2024-12 plus 1 mo is 2025-01.",
   "valid": true,
   "world": {
     "functions": {
@@ -178,7 +178,7 @@
       "calc.example.net/f_month_carry": {
         "descriptor": {
           "code": {
-            "body": "m + 1\n",
+            "body": "m + 1 mo\n",
             "lang": "formula"
           },
           "inputs": [],
@@ -647,5 +647,5 @@
   "tx": "0001-01-01T00:00:00.000000Z",
   "receipt_asof": "0001-01-01T00:00:00.000000Z",
   "fuel_used": 3,
-  "receipt_hash": "73f869edfcf80ad06ae081b2d1bac552643beac232d7c2fa920a33b3391d48d0"
+  "receipt_hash": "1eeeeb0aec2ace6c0b5c74002297a3d0efb4e3b7789551a89d2ae6ae3f038631"
 }

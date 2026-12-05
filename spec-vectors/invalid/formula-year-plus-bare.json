@@ -1,9 +1,9 @@
 {
-  "id": "formula/year-minus-literal",
+  "id": "invalid/formula-year-plus-bare",
   "kind": "formula",
-  "description": "spec-0.7.3: In - a bare literal next to a year is the integer step: y - 2000 is a year (0024 for 2024).",
-  "valid": true,
-  "input": "y - 2000",
+  "description": "spec-0.7.3: A bare number next to a year in + is ambiguous (D138): y + 1 a for the step.",
+  "valid": false,
+  "input": "y + 1",
   "env": {
     "aliases": {},
     "functions": {
@@ -174,12 +174,5 @@
       "returns": "year"
     }
   },
-  "ast": "{\"args\":[{\"name\":\"y\",\"node\":\"var\"},{\"node\":\"num\",\"value\":\"2000\"}],\"node\":\"op\",\"op\":\"-\"}",
-  "ast_sha256": "3f3adc5dd82cb4d6c2e864833a5cef153fb5802716cf0168a122dbd275661b2e",
-  "body": "y - 2000\n",
-  "inputs": [],
-  "returns": {
-    "type": "year"
-  },
-  "asof_dependent": false
+  "error": "E_FORMULA_AMBIGUOUS"
 }

@@ -1,9 +1,9 @@
 {
-  "id": "invalid/formula-year-plus-annum",
+  "id": "invalid/formula-year-plus-mo",
   "kind": "formula",
-  "description": "spec-0.7.3: A number in a is not an integer step.",
+  "description": "spec-0.7.3: A year steps by a or an integer, not by mo.",
   "valid": false,
-  "input": "y + 1 a",
+  "input": "y + 12 mo",
   "env": {
     "aliases": {},
     "functions": {

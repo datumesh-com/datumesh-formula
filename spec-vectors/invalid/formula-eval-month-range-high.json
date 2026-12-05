@@ -178,7 +178,7 @@
       "calc.example.net/f_month_range_high": {
         "descriptor": {
           "code": {
-            "body": "m + 1\n",
+            "body": "m + 1 mo\n",
             "lang": "formula"
           },
           "inputs": [],

@@ -3,7 +3,7 @@
   "kind": "formula",
   "description": "spec-0.7.3: A year argument of a read takes a year expression.",
   "valid": true,
-  "input": "stats.example.org/co2(country: c, year: y) - stats.example.org/co2(country: c, year: y - 1)",
+  "input": "stats.example.org/co2(country: c, year: y) - stats.example.org/co2(country: c, year: y - 1 a)",
   "env": {
     "aliases": {},
     "functions": {
@@ -182,9 +182,9 @@
       }
     }
   },
-  "ast": "{\"args\":[{\"args\":{\"country\":{\"name\":\"c\",\"node\":\"var\"},\"year\":{\"name\":\"y\",\"node\":\"var\"}},\"fn\":\"stats.example.org/co2\",\"node\":\"read\"},{\"args\":{\"country\":{\"name\":\"c\",\"node\":\"var\"},\"year\":{\"args\":[{\"name\":\"y\",\"node\":\"var\"},{\"node\":\"num\",\"value\":\"1\"}],\"node\":\"op\",\"op\":\"-\"}},\"fn\":\"stats.example.org/co2\",\"node\":\"read\"}],\"node\":\"op\",\"op\":\"-\"}",
-  "ast_sha256": "9060087aab29f6edb16e571e974bd458a5946a6addf9e2bc09b7de3883026b4b",
-  "body": "stats.example.org/co2(country: c, year: y) - stats.example.org/co2(country: c, year: y - 1)\n",
+  "ast": "{\"args\":[{\"args\":{\"country\":{\"name\":\"c\",\"node\":\"var\"},\"year\":{\"name\":\"y\",\"node\":\"var\"}},\"fn\":\"stats.example.org/co2\",\"node\":\"read\"},{\"args\":{\"country\":{\"name\":\"c\",\"node\":\"var\"},\"year\":{\"args\":[{\"name\":\"y\",\"node\":\"var\"},{\"node\":\"num\",\"unit\":\"a\",\"value\":\"1\"}],\"node\":\"op\",\"op\":\"-\"}},\"fn\":\"stats.example.org/co2\",\"node\":\"read\"}],\"node\":\"op\",\"op\":\"-\"}",
+  "ast_sha256": "0cd74a24d317f3578def9040bd49021c15f58f92915f3243ec1c0cbc6c2bdc36",
+  "body": "stats.example.org/co2(country: c, year: y) - stats.example.org/co2(country: c, year: y - 1 a)\n",
   "inputs": [
     "stats.example.org/co2"
   ],

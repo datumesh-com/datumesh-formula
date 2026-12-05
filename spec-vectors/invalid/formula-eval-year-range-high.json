@@ -178,7 +178,7 @@
       "calc.example.net/f_year_range_high": {
         "descriptor": {
           "code": {
-            "body": "y + 1\n",
+            "body": "y + 1 a\n",
             "lang": "formula"
           },
           "inputs": [],

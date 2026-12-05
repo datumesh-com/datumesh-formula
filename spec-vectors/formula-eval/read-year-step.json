@@ -178,7 +178,7 @@
       "calc.example.net/f_read_year_step": {
         "descriptor": {
           "code": {
-            "body": "stats.example.org/co2(country: c, year: y) - stats.example.org/co2(country: c, year: y - 1)\n",
+            "body": "stats.example.org/co2(country: c, year: y) - stats.example.org/co2(country: c, year: y - 1 a)\n",
             "lang": "formula"
           },
           "inputs": [
@@ -664,5 +664,5 @@
   "tx": "2025-06-01T00:00:00.000000Z",
   "receipt_asof": "2025-06-01T00:00:00.000000Z",
   "fuel_used": 11,
-  "receipt_hash": "05e3f26d70e48c2cf76c5f61ce1c9573db84745a45671eb0d2c1267cda5b856a"
+  "receipt_hash": "d0fcb1ba5c15dd9d57996274cbdbdbca5f0c964cff34ec984e5151a87ccda688"
 }

@@ -1,7 +1,7 @@
 {
   "id": "formula-eval/year-plus-one",
   "kind": "formula-eval",
-  "description": "spec-0.7.3: 2024 + 1 is 2025.",
+  "description": "spec-0.7.3: 2024 + 1 a is 2025.",
   "valid": true,
   "world": {
     "functions": {
@@ -178,7 +178,7 @@
       "calc.example.net/f_year_plus_one": {
         "descriptor": {
           "code": {
-            "body": "y + 1\n",
+            "body": "y + 1 a\n",
             "lang": "formula"
           },
           "inputs": [],
@@ -647,5 +647,5 @@
   "tx": "0001-01-01T00:00:00.000000Z",
   "receipt_asof": "0001-01-01T00:00:00.000000Z",
   "fuel_used": 3,
-  "receipt_hash": "ee36b9009982f1cc69a5ef8e5934f6bc77395177e0f9dbdec0a675a8e902248e"
+  "receipt_hash": "922d7bbc959dd62d0d980d770c60932a40be40ee18a606ab3bd730386cdad670"
 }
