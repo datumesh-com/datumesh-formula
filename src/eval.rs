@@ -132,6 +132,10 @@ pub fn cmp_scalar(a: &Scalar, b: &Scalar) -> std::cmp::Ordering {
             (Some(x), Some(y)) => x.cmp(&y),
             _ => x.cmp(y),
         },
+        (Scalar::Integer(x), Scalar::Integer(y)) => match (Decimal::parse(x), Decimal::parse(y)) {
+            (Some(x), Some(y)) => x.cmp(&y),
+            _ => x.cmp(y),
+        },
         (Scalar::Boolean(x), Scalar::Boolean(y)) => x.cmp(y),
         _ => a.lexical().cmp(b.lexical()),
     }
@@ -381,7 +385,7 @@ pub fn evaluate_observed<W: World + ?Sized>(
     let a = calendar::parse_instant(asof).ok_or(Stop::Code(Code::Domain))?;
     let mut ev = Eval::new(compiled, function, args, Some(a), true, world, observer)?;
     let v = ev.node(compiled.ast.root)?;
-    let value = to_scalar(&v)?;
+    let value = typed(&v, function.signature.returns)?;
     let mut receipt_asof = ev.max_asof.clone();
     for start in ev.bindings.values() {
         if receipt_asof.as_deref().is_none_or(|r| start.as_str() > r) {
@@ -415,7 +419,7 @@ pub fn evaluate_value<W: World + ?Sized>(
     let mut none = NoObserver;
     let mut ev = Eval::new(compiled, function, args, None, false, world, &mut none)?;
     let v = ev.node(compiled.ast.root)?;
-    Ok(to_scalar(&v)?)
+    Ok(typed(&v, function.signature.returns)?)
 }
 
 impl<'a, W: World + ?Sized> Eval<'a, W> {
@@ -466,6 +470,10 @@ enum V {
     Date(Date),
     Instant(Micros),
     Blob(String),
+    /// A year, `YYYY` (spec-0.7.3).
+    Year(String),
+    /// A month, `YYYY-MM` (spec-0.7.3).
+    Month(String),
     Slice(Rc<SliceV>),
 }
 
@@ -519,6 +527,10 @@ fn from_scalar(s: &Scalar) -> Result<V, Code> {
         Scalar::Date(d) => V::Date(Date::parse(d).ok_or(Code::Domain)?),
         Scalar::Instant(i) => V::Instant(calendar::parse_instant(i).ok_or(Code::Domain)?),
         Scalar::Blob(b) => V::Blob(b.clone()),
+        Scalar::Integer(n) => V::Num(Decimal::parse(n).ok_or(Code::Domain)?),
+        Scalar::Year(y) => V::Year(y.clone()),
+        Scalar::Month(m) => V::Month(m.clone()),
+        _ => return Err(Code::Domain),
     })
 }
 
@@ -530,6 +542,8 @@ fn to_scalar(v: &V) -> Result<Scalar, Code> {
         V::Date(d) => (Type::Date, d.text()),
         V::Instant(i) => (Type::Instant, calendar::instant_text(*i).ok_or(Code::Range)?),
         V::Blob(b) => (Type::Blob, b.clone()),
+        V::Year(y) => (Type::Year, y.clone()),
+        V::Month(m) => (Type::Month, m.clone()),
         V::Slice(_) => return Err(Code::Type),
     };
     Scalar::from_lexical(t, &s).map_err(|_| Code::Range)
@@ -544,6 +558,8 @@ fn cmp_v(a: &V, b: &V) -> std::cmp::Ordering {
         (V::Date(x), V::Date(y)) => x.cmp(y),
         (V::Instant(x), V::Instant(y)) => x.cmp(y),
         (V::Blob(x), V::Blob(y)) => x.cmp(y),
+        // Years and months are fixed-width text, ordered as their text (spec-0.7.3, 15.13).
+        (V::Year(x), V::Year(y)) | (V::Month(x), V::Month(y)) => x.cmp(y),
         _ => Equal,
     }
 }
@@ -581,7 +597,7 @@ fn int(n: i64) -> Decimal {
     Decimal::from_i64(n)
 }
 
-/// Microseconds per unit of a time unit (bare: seconds).
+/// Microseconds per unit of a time unit (bare: seconds); `wk` is seven days (spec-0.7.3).
 fn micros_per(u: Option<&NumUnit>) -> i64 {
     match u.and_then(|u| match u {
         NumUnit::Known(x) => x.single().map(str::to_string),
@@ -590,7 +606,16 @@ fn micros_per(u: Option<&NumUnit>) -> i64 {
         Some(s) if s == "min" => 60_000_000,
         Some(s) if s == "h" => 3_600_000_000,
         Some(s) if s == "d" => DAY_MICROS,
+        Some(s) if s == "wk" => 7 * DAY_MICROS,
         _ => 1_000_000,
+    }
+}
+
+/// Days per unit of a date's step: a week is seven days (spec-0.7.3, D140), a day one.
+fn date_days_factor(u: Option<&NumUnit>) -> i64 {
+    match u {
+        Some(NumUnit::Known(x)) if x.single() == Some("wk") => 7,
+        _ => 1,
     }
 }
 
@@ -709,7 +734,20 @@ impl<W: World + ?Sized> Eval<'_, W> {
         }
     }
 
+    /// A node's value (spec-0.7.3): a value of an integer type is checked as one.
     fn node(&mut self, id: NodeId) -> R<V, W::Error> {
+        let v = self.node_raw(id)?;
+        self.checked_int(id, v)
+    }
+
+    fn checked_int(&self, id: NodeId, v: V) -> R<V, W::Error> {
+        if let (V::Num(d), Some(Ty::Int)) = (&v, self.ty(id)) {
+            integer_checked(d)?;
+        }
+        Ok(v)
+    }
+
+    fn node_raw(&mut self, id: NodeId) -> R<V, W::Error> {
         let ast = &self.c.ast;
         // Binary spines, iteratively: charge every node of the spine top-down, then evaluate the
         // bottom operand and each right operand in turn (left to right).
@@ -728,13 +766,21 @@ impl<W: World + ?Sized> Eval<'_, W> {
                 let mut acc = self.node(cur)?;
                 for (nid, op, l, r) in spine.into_iter().rev() {
                     acc = self.binary(nid, op, acc, l, r)?;
+                    acc = self.checked_int(nid, acc)?;
                 }
                 return Ok(acc);
             }
         }
         self.charge(1)?;
         match ast.node(id) {
-            Node::Num { value, .. } => Ok(V::Num(Decimal::parse(value).ok_or(Stop::Code(Code::Domain))?)),
+            Node::Num { value, .. } => {
+                // A bare literal where a year is expected is a year (spec-0.7.3).
+                if let Some(Ty::Year) = self.ty(id) {
+                    let n: i64 = value.parse().map_err(|_| Stop::Code(Code::Domain))?;
+                    return Ok(year_text(n)?);
+                }
+                Ok(V::Num(Decimal::parse(value).ok_or(Stop::Code(Code::Domain))?))
+            }
             Node::Str(s) => Ok(V::Str(s.clone())),
             Node::Bool(b) => Ok(V::Bool(*b)),
             Node::Date(s) => Ok(V::Date(Date::parse(s).ok_or(Stop::Code(Code::Domain))?)),
@@ -1164,6 +1210,12 @@ impl<W: World + ?Sized> Eval<'_, W> {
             "sin" | "cos" => self.b_sin(id, f, args, named),
             "atan2" => self.b_atan2(id, f, args, named),
             "pi" => Ok(V::Num(decimal::pi())),
+            "integer" => self.b_integer(args),
+            "to_year" => self.b_to_year(args),
+            "year_of" => self.b_year_of(args),
+            "year_start" | "year_end" => self.b_year_bounds(f, args),
+            "month_of" => self.b_month_of(args),
+            "month_start" | "month_end" => self.b_month_bounds(f, args),
             "haversine" => self.b_haversine(id, f, args, named),
             "convert" => self.b_convert(id, f, args, named),
             "date" => self.b_date(id, f, args, named),
@@ -1333,6 +1385,52 @@ impl<W: World + ?Sized> Eval<'_, W> {
         let m = int_of(&self.node(args[1])?)?;
         let d = int_of(&self.node(args[2])?)?;
         Ok(V::Date(Date::new(y, m, d).ok_or(Stop::Code(Code::Domain))?))
+    }
+
+    /// integer(x): the whole number of x (15.7); `E_FORMULA_DOMAIN` when x is not whole.
+    fn b_integer(&mut self, args: &[NodeId]) -> R<V, W::Error> {
+        let d = num(&self.node(args[0])?)?.clone();
+        integer_checked(&d)?;
+        Ok(V::Num(d))
+    }
+
+    /// to_year(n): the year n, `0001` to `9999`.
+    fn b_to_year(&mut self, args: &[NodeId]) -> R<V, W::Error> {
+        let d = num(&self.node(args[0])?)?.clone();
+        if !d.is_integer() {
+            return Err(Code::Domain.into());
+        }
+        let n = d.to_i64().ok_or(Code::Range)?;
+        Ok(year_text(n)?)
+    }
+
+    /// year_of(date or month): its year.
+    fn b_year_of(&mut self, args: &[NodeId]) -> R<V, W::Error> {
+        Ok(match self.node(args[0])? {
+            V::Date(d) => V::Year(format!("{:04}", d.year)),
+            V::Month(m) => V::Year(m[..4].to_string()),
+            _ => return Err(Code::Type.into()),
+        })
+    }
+
+    /// year_start(y) and year_end(y): the first and last day of the year.
+    fn b_year_bounds(&mut self, f: &str, args: &[NodeId]) -> R<V, W::Error> {
+        let V::Year(y) = self.node(args[0])? else { return Err(Code::Type.into()) };
+        let text = if f == "year_start" { format!("{y}-01-01") } else { format!("{y}-12-31") };
+        Ok(V::Date(Date::parse(&text).ok_or(Code::Domain)?))
+    }
+
+    /// month_of(date): the month of the date.
+    fn b_month_of(&mut self, args: &[NodeId]) -> R<V, W::Error> {
+        let V::Date(d) = self.node(args[0])? else { return Err(Code::Type.into()) };
+        Ok(V::Month(format!("{:04}-{:02}", d.year, d.month)))
+    }
+
+    /// month_start(m) and month_end(m): the first and last day of the month.
+    fn b_month_bounds(&mut self, f: &str, args: &[NodeId]) -> R<V, W::Error> {
+        let V::Month(m) = self.node(args[0])? else { return Err(Code::Type.into()) };
+        let first = Date::parse(&format!("{m}-01")).ok_or(Code::Domain)?;
+        Ok(V::Date(if f == "month_start" { first } else { first.end_of_month() }))
     }
 
     #[inline(never)]
@@ -2168,13 +2266,65 @@ fn distance_of(dim: &KeyTy, b: &Decimal, bu: Option<&NumUnit>) -> Decimal {
 
 /// A value as a typed scalar of type `ty` (a read argument).
 fn typed(v: &V, ty: Type) -> Result<Scalar, Code> {
-    let s = to_scalar(v)?;
+    let s = match (v, ty) {
+        (V::Num(d), Type::Integer) => {
+            integer_checked(d)?;
+            Scalar::from_lexical(Type::Integer, &d.to_canonical()).map_err(|_| Code::Range)?
+        }
+        (V::Year(y), Type::Year) => Scalar::from_lexical(Type::Year, y).map_err(|_| Code::Range)?,
+        (V::Month(m), Type::Month) => Scalar::from_lexical(Type::Month, m).map_err(|_| Code::Range)?,
+        _ => to_scalar(v)?,
+    };
     if s.ty() != ty {
         return Err(Code::Type);
     }
     Ok(s)
 }
 
+/// spec-0.7.3 (15.8): an integer is a whole number, below 10^34 in magnitude.
+fn integer_checked(d: &Decimal) -> Result<(), Code> {
+    if !d.is_integer() {
+        return Err(Code::Domain);
+    }
+    let limit = Decimal::parse("10000000000000000000000000000000000").ok_or(Code::Range)?;
+    if d.abs() >= limit {
+        return Err(Code::Range);
+    }
+    Ok(())
+}
+
+/// A year from its number, `0001` to `9999` (spec-0.7.3).
+fn year_text(n: i64) -> Result<V, Code> {
+    if !(1..=9999).contains(&n) {
+        return Err(Code::Range);
+    }
+    Ok(V::Year(format!("{n:04}")))
+}
+
+/// A month from its ordinal, `12 * year + month - 1` (spec-0.7.3).
+fn month_text(n: i64) -> Result<V, Code> {
+    if !(12..=9999 * 12 + 11).contains(&n) {
+        return Err(Code::Range);
+    }
+    Ok(V::Month(format!("{:04}-{:02}", n / 12, n % 12 + 1)))
+}
+
+fn year_ordinal(y: &str) -> Result<i64, Code> {
+    y.parse::<i64>().map_err(|_| Code::Domain)
+}
+
+fn month_ordinal(m: &str) -> Result<i64, Code> {
+    let (y, mo) = m.split_once('-').ok_or(Code::Domain)?;
+    Ok(year_ordinal(y)? * 12 + year_ordinal(mo)? - 1)
+}
+
+/// A step of `n` years or months: a whole number (spec-0.7.3, 15.8: `E_FORMULA_DOMAIN` otherwise).
+fn period_steps(n: &Decimal) -> Result<i64, Code> {
+    if !n.is_integer() {
+        return Err(Code::Domain);
+    }
+    n.to_i64().ok_or(Code::Range)
+}
 /// An operator over two scalar values.
 fn scalar_op(op: Op, l: &V, r: &V, lu: Option<&NumUnit>, ru: Option<&NumUnit>) -> Result<V, Code> {
     use std::cmp::Ordering;
@@ -2214,14 +2364,30 @@ fn scalar_op(op: Op, l: &V, r: &V, lu: Option<&NumUnit>, ru: Option<&NumUnit>) -
             Ok(V::Num(decimal::rnd(seconds(*a, *b), decimal::PRECISION).check_range()?))
         }
         (Op::Add | Op::Sub, V::Date(d), V::Num(n)) | (Op::Add, V::Num(n), V::Date(d)) => {
-            if !n.is_integer() {
+            // A week is seven days (spec-0.7.3, D140).
+            let u = if matches!(l, V::Num(_)) { lu } else { ru };
+            let days = decimal::mul_exact(n, &int(date_days_factor(u)));
+            if !days.is_integer() {
                 return Err(Code::Domain);
             }
-            let k = n.to_i64().ok_or(Code::Range)?;
+            let k = days.to_i64().ok_or(Code::Range)?;
             let k = if op == Op::Sub { -k } else { k };
             Ok(V::Date(date_of_days(*d, k)?))
         }
         (Op::Sub, V::Date(a), V::Date(b)) => Ok(V::Num(int(a.ordinal() - b.ordinal()))),
+        // spec-0.7.3 (15.8): year and month arithmetic.
+        (Op::Sub, V::Year(a), V::Year(b)) => Ok(V::Num(int(year_ordinal(a)? - year_ordinal(b)?))),
+        (Op::Sub, V::Month(a), V::Month(b)) => Ok(V::Num(int(month_ordinal(a)? - month_ordinal(b)?))),
+        (Op::Add | Op::Sub, V::Year(y), V::Num(n)) => {
+            let k = period_steps(n)?;
+            year_text(year_ordinal(y)? + if op == Op::Sub { -k } else { k })
+        }
+        (Op::Add, V::Num(n), V::Year(y)) => year_text(year_ordinal(y)? + period_steps(n)?),
+        (Op::Add | Op::Sub, V::Month(m), V::Num(n)) => {
+            let k = period_steps(n)?;
+            month_text(month_ordinal(m)? + if op == Op::Sub { -k } else { k })
+        }
+        (Op::Add, V::Num(n), V::Month(m)) => month_text(month_ordinal(m)? + period_steps(n)?),
         _ => Err(Code::Type),
     }
 }
@@ -2379,13 +2545,37 @@ fn range_values(ty: Type, lo: &Scalar, hi: &Scalar) -> Result<Vec<Scalar>, Code>
                 })
                 .collect()
         }
-        Type::Number => {
+        Type::Number | Type::Integer => {
             let a = Decimal::parse(lo.lexical()).ok_or(Code::Domain)?.ceiling().to_i64().ok_or(Code::Unbounded)?;
             let b = Decimal::parse(hi.lexical()).ok_or(Code::Domain)?.floor().to_i64().ok_or(Code::Unbounded)?;
             if b.saturating_sub(a) > 1_048_576 {
                 return Err(Code::Unbounded);
             }
-            (a..=b).map(|n| Scalar::from_lexical(Type::Number, &n.to_string()).map_err(|_| Code::Range)).collect()
+            (a..=b).map(|n| Scalar::from_lexical(ty, &n.to_string()).map_err(|_| Code::Range)).collect()
+        }
+        Type::Year => {
+            let (a, b) = (year_ordinal(lo.lexical())?, year_ordinal(hi.lexical())?);
+            if b.saturating_sub(a) > 1_048_576 {
+                return Err(Code::Unbounded);
+            }
+            (a..=b)
+                .map(|n| match year_text(n) {
+                    Ok(V::Year(y)) => Scalar::from_lexical(Type::Year, &y).map_err(|_| Code::Range),
+                    _ => Err(Code::Range),
+                })
+                .collect()
+        }
+        Type::Month => {
+            let (a, b) = (month_ordinal(lo.lexical())?, month_ordinal(hi.lexical())?);
+            if b.saturating_sub(a) > 1_048_576 {
+                return Err(Code::Unbounded);
+            }
+            (a..=b)
+                .map(|n| match month_text(n) {
+                    Ok(V::Month(m)) => Scalar::from_lexical(Type::Month, &m).map_err(|_| Code::Range),
+                    _ => Err(Code::Range),
+                })
+                .collect()
         }
         _ => Err(Code::Unbounded),
     }

@@ -316,6 +316,9 @@ pub fn define(source: &str, env: &Env) -> Result<Compiled, Error> {
     let returns = Returns {
         ty: match &checked.ty {
             Ty::Num(_) => Type::Number,
+            Ty::Int => Type::Integer,
+            Ty::Year => Type::Year,
+            Ty::Month => Type::Month,
             Ty::Str => Type::String,
             Ty::Bool => Type::Boolean,
             Ty::Date => Type::Date,

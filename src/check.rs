@@ -15,6 +15,18 @@ use crate::env::{ArgDecl, Env, Extent, Signature, UnitDecl, UnitSide};
 use crate::units::{self, Unit};
 use crate::{Code, Error};
 
+/// A bare literal as a node of the body (spec-0.7.3): a whole number (`Whole`), or a whole number from 1000 to
+/// 9999 that a year is expected for (`Year`); the node's id is what the checker annotates.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lit {
+    /// Not a literal (arithmetic on literals, a let name, a number with a point).
+    No,
+    /// A whole literal.
+    Whole(NodeId),
+    /// A whole literal from 1000 to 9999.
+    Year(NodeId),
+}
+
 /// The unit of a number in the checker.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum NumUnit {
@@ -25,6 +37,8 @@ pub enum NumUnit {
     Bare {
         /// Whether it is the literal 0.
         zero: bool,
+        /// What the literal is, if it is a node of the body as written (spec-0.7.3).
+        lit: Lit,
     },
     /// Varies by slice member (a unit referring to an open argument).
     Varies,
@@ -92,6 +106,12 @@ pub enum Ty {
     Instant,
     /// A blob.
     Blob,
+    /// An integer: a number in `1` with the integer flag (spec-0.7.3, 15.8).
+    Int,
+    /// A year, `YYYY` (spec-0.7.3).
+    Year,
+    /// A month, `YYYY-MM` (spec-0.7.3).
+    Month,
     /// A slice: member type and keys (ascending by name).
     Slice(Box<Ty>, Vec<KeyTy>),
 }
@@ -100,6 +120,9 @@ impl Ty {
     fn name(&self) -> &'static str {
         match self {
             Ty::Num(_) => "number",
+            Ty::Int => "integer",
+            Ty::Year => "year",
+            Ty::Month => "month",
             Ty::Str => "string",
             Ty::Bool => "boolean",
             Ty::Date => "date",
@@ -112,6 +135,9 @@ impl Ty {
     fn scalar_type(&self) -> Option<Type> {
         Some(match self {
             Ty::Num(_) => Type::Number,
+            Ty::Int => Type::Integer,
+            Ty::Year => Type::Year,
+            Ty::Month => Type::Month,
             Ty::Str => Type::String,
             Ty::Bool => Type::Boolean,
             Ty::Date => Type::Date,
@@ -189,8 +215,10 @@ fn same_unit(a: &NumUnit, b: &NumUnit, what: &str) -> Result<NumUnit, Error> {
         (NumUnit::Varies, _) | (_, NumUnit::Varies) => {
             Err(e(Code::UnitUnknown, format!("{what}: the unit varies by member")))
         }
-        (NumUnit::Bare { zero: z1 }, NumUnit::Bare { zero: z2 }) => Ok(NumUnit::Bare { zero: *z1 && *z2 }),
-        (NumUnit::Bare { zero }, u) | (u, NumUnit::Bare { zero }) => adopt(*zero, u),
+        (NumUnit::Bare { zero: z1, .. }, NumUnit::Bare { zero: z2, .. }) => {
+            Ok(NumUnit::Bare { zero: *z1 && *z2, lit: Lit::No })
+        }
+        (NumUnit::Bare { zero, .. }, u) | (u, NumUnit::Bare { zero, .. }) => adopt(*zero, u),
         (NumUnit::Known(x), NumUnit::Known(y)) => {
             if x == y {
                 Ok(a.clone())
@@ -261,7 +289,7 @@ pub(crate) fn check(ast: &Ast, env: &Env) -> Result<Checked, Error> {
         types: vec![None; ast.nodes.len()],
     };
     let ty = c.node(ast.root)?;
-    c.returns(&ty, &env.signature)?;
+    let ty = c.returns(&ty, &env.signature)?;
     Ok(Checked { ty, inputs: c.inputs.into_iter().collect(), asof_dependent: c.asof_dependent, types: c.types })
 }
 
@@ -284,8 +312,49 @@ fn scalar(t: Type) -> Ty {
         Type::Date => Ty::Date,
         Type::Instant => Ty::Instant,
         Type::Blob => Ty::Blob,
+        Type::Integer => Ty::Int,
+        Type::Year => Ty::Year,
+        Type::Month => Ty::Month,
+        _ => Ty::Blob,
     }
 }
+
+/// A number's view for unit arithmetic: an integer is a number in `1` (spec-0.7.3).
+fn num_view(t: &Ty) -> Option<NumUnit> {
+    match t {
+        Ty::Num(u) => Some(u.clone()),
+        Ty::Int => Some(NumUnit::Known(Unit::one())),
+        _ => None,
+    }
+}
+
+/// An integer, or a whole bare literal (15.8, spec-0.7.3).
+fn int_like(t: &Ty) -> bool {
+    matches!(t, Ty::Int | Ty::Num(NumUnit::Bare { lit: Lit::Whole(_) | Lit::Year(_), .. }))
+}
+
+/// The integer flag of a result of two operands: both integer-like, one of them an integer (15.8).
+fn int_result(a: &Ty, b: &Ty) -> bool {
+    int_like(a) && int_like(b) && (matches!(a, Ty::Int) || matches!(b, Ty::Int))
+}
+
+/// A period step's count: an integer, or a number in the period's unit (`a` for a year, `mo` for a month).
+fn period_count(t: &Ty, unit: &str) -> bool {
+    matches!(t, Ty::Int) || matches!(num_view(t), Some(NumUnit::Known(u)) if u == Unit::atom(unit))
+}
+
+/// Whether a literal's text is a whole number from 1000 to 9999.
+fn year_in_range(value: &str) -> bool {
+    value.bytes().all(|b| b.is_ascii_digit()) && value.parse::<u32>().is_ok_and(|n| (1000..=9999).contains(&n))
+}
+
+/// The hint of a calendar step (spec-0.7.3, D140).
+const STEP_HINT: &str =
+    "use add_months(date, n) for a calendar step (the step function step(date, \"1M\") is planned for spec-0.8)";
+/// SPEC 15.8 (D138): a bare number next to a year in `+` or `-`.
+const YEAR_AMBIGUOUS: &str = "a bare number next to a year is ambiguous (a step, or a year?): write y - 1 a for a step of years (or y + n with n an integer), or y - to_year(2000) for the years between two years";
+/// SPEC 15.8 (D139): a bare number next to a month in `+` or `-`.
+const MONTH_AMBIGUOUS: &str = "a bare number next to a month is ambiguous: write m - 1 mo for a step of months (or m + n with n an integer); a fixed month is month_of(2024-03-01), since 2024-11 in a body is 2024 - 11";
 
 /// The literal value of a numeric node, if it is a number literal or a minus applied to one.
 pub(crate) fn literal_number(ast: &Ast, id: NodeId) -> Option<Decimal> {
@@ -363,7 +432,16 @@ impl Checker<'_> {
         match ast.node(id) {
             Node::Num { value, unit } => Ok(Ty::Num(match unit {
                 Some(u) => NumUnit::atom(u),
-                None => NumUnit::Bare { zero: value == "0" },
+                None => {
+                    let lit = if value.contains('.') {
+                        Lit::No
+                    } else if year_in_range(value) {
+                        Lit::Year(id)
+                    } else {
+                        Lit::Whole(id)
+                    };
+                    NumUnit::Bare { zero: value == "0", lit }
+                }
             })),
             Node::Str(_) => Ok(Ty::Str),
             Node::Bool(_) => Ok(Ty::Bool),
@@ -388,6 +466,16 @@ impl Checker<'_> {
                         Ty::Slice(ref elem, _) if matches!(**elem, Ty::Num(_)) => {}
                         _ => return Err(e(Code::Type, format!("-{}", t.name()))),
                     }
+                    let t = match t {
+                        Ty::Num(NumUnit::Bare { zero, lit }) => Ty::Num(NumUnit::Bare {
+                            zero,
+                            lit: match lit {
+                                Lit::No => Lit::No,
+                                Lit::Whole(i) | Lit::Year(i) => Lit::Whole(i),
+                            },
+                        }),
+                        other => other,
+                    };
                     for n in chain {
                         self.types[n as usize] = Some(t.clone());
                     }
@@ -425,6 +513,10 @@ impl Checker<'_> {
                     return Err(e(Code::Shadow, format!("{name} is already a name here")));
                 }
                 let v = self.node(*value)?;
+                let v = match v {
+                    Ty::Num(NumUnit::Bare { zero, .. }) => Ty::Num(NumUnit::Bare { zero, lit: Lit::No }),
+                    other => other,
+                };
                 let src = match ast.node(*value) {
                     Node::Str(s) if units::is_unit(s) => Some(UnitSource::Literal(s.clone())),
                     Node::Var(n) => self.scope.get(n).and_then(|(_, _, s)| s.clone()),
@@ -444,12 +536,218 @@ impl Checker<'_> {
         }
     }
 
-    fn unify(&self, a: &Ty, b: &Ty, what: &str) -> Result<Ty, Error> {
-        match (a, b) {
-            (Ty::Num(x), Ty::Num(y)) => Ok(Ty::Num(same_unit(x, y, what)?)),
-            _ if a == b => Ok(a.clone()),
-            _ => Err(e(Code::Type, format!("{what}: {} and {}", a.name(), b.name()))),
+    fn unify(&mut self, a: &Ty, b: &Ty, what: &str) -> Result<Ty, Error> {
+        // spec-0.7.3: a bare literal where a year is expected is a year (merged with a year, it is one).
+        if matches!(a, Ty::Year) && num_view(b).is_some() {
+            self.as_year(b, what)?;
+            return Ok(Ty::Year);
         }
+        if matches!(b, Ty::Year) && num_view(a).is_some() {
+            self.as_year(a, what)?;
+            return Ok(Ty::Year);
+        }
+        if let (Some(x), Some(y)) = (num_view(a), num_view(b)) {
+            let u = same_unit(&x, &y, what)?;
+            return Ok(if int_result(a, b) { Ty::Int } else { Ty::Num(u) });
+        }
+        if a == b {
+            return Ok(a.clone());
+        }
+        Err(e(Code::Type, format!("{what}: {} and {}", a.name(), b.name())))
+    }
+
+    /// spec-0.7.3 (15.8): a year, or a bare literal from 1000 to 9999 where a year is expected, annotated a year.
+    fn as_year(&mut self, t: &Ty, what: &str) -> Result<(), Error> {
+        match t {
+            Ty::Year => Ok(()),
+            Ty::Num(NumUnit::Bare { lit: Lit::Year(id), .. }) => {
+                self.types[*id as usize] = Some(Ty::Year);
+                Ok(())
+            }
+            _ => Err(e(Code::Type, format!("{what} is a year: a bare literal from 1000 to 9999, or to_year(n)"))),
+        }
+    }
+
+    /// An argument's type against its declared type (spec-0.7.3): an integer takes an integer or a whole literal, a
+    /// year a year or a year literal (annotated), a number a number.
+    fn fit(&mut self, t: &Ty, want: Type, what: &str) -> Result<Ty, Error> {
+        match want {
+            Type::Integer => {
+                if int_like(t) {
+                    return Ok(Ty::Int);
+                }
+                Err(e(Code::Type, format!("{what} is an integer, not a {} (use integer(x))", t.name())))
+            }
+            Type::Year => match t {
+                Ty::Year => Ok(Ty::Year),
+                Ty::Num(_) | Ty::Int => {
+                    self.as_year(t, what)?;
+                    Ok(Ty::Year)
+                }
+                _ => Err(e(Code::Type, format!("{what} is a year, not a {}", t.name()))),
+            },
+            Type::Number => match num_view(t) {
+                Some(_) => Ok(t.clone()),
+                None => Err(e(Code::Type, format!("{what} is a number, not a {}", t.name()))),
+            },
+            other => match t.scalar_type() {
+                Some(got) if got == other => Ok(t.clone()),
+                _ => Err(e(Code::Type, format!("{what} is a {}, not a {}", other.as_str(), t.name()))),
+            },
+        }
+    }
+
+    fn compare(&mut self, op: Op, l: &Ty, r: &Ty) -> Result<Ty, Error> {
+        let ordered = !matches!(op, Op::Eq | Op::Ne);
+        // spec-0.7.3: a bare literal compared with a year is a year.
+        if (matches!(l, Ty::Year) && num_view(r).is_some()) || (matches!(r, Ty::Year) && num_view(l).is_some()) {
+            let other = if matches!(l, Ty::Year) { r } else { l };
+            self.as_year(other, &format!("comparison {}", op.text()))?;
+            return Ok(Ty::Bool);
+        }
+        if let (Some(a), Some(b)) = (num_view(l), num_view(r)) {
+            same_unit(&a, &b, &format!("comparison {}", op.text()))?;
+            return Ok(Ty::Bool);
+        }
+        match (l, r) {
+            (Ty::Bool, Ty::Bool) | (Ty::Blob, Ty::Blob) if !ordered => Ok(Ty::Bool),
+            (Ty::Str, Ty::Str)
+            | (Ty::Date, Ty::Date)
+            | (Ty::Instant, Ty::Instant)
+            | (Ty::Year, Ty::Year)
+            | (Ty::Month, Ty::Month) => Ok(Ty::Bool),
+            _ => Err(e(Code::Type, format!("{} {} {}", l.name(), op.text(), r.name()))),
+        }
+    }
+
+    /// spec-0.7.3 (15.8, D138, D139): year and month arithmetic, or `None` when neither operand is a year or month.
+    /// A step is an integer or a number in the period's unit (`a`, `mo`); a bare number next to a year or month in
+    /// `+` or `-` is `E_FORMULA_AMBIGUOUS`.
+    fn period_step(&mut self, op: Op, l: &Ty, r: &Ty) -> Result<Option<Ty>, Error> {
+        for (kind, unit, ambiguous) in [(Ty::Year, "a", YEAR_AMBIGUOUS), (Ty::Month, "mo", MONTH_AMBIGUOUS)] {
+            let is_kind = |t: &Ty| *t == kind;
+            if is_kind(l) && is_kind(r) && op == Op::Sub {
+                return Ok(Some(Ty::Int));
+            }
+            if (is_kind(l) || is_kind(r)) && matches!(op, Op::Add | Op::Sub) {
+                let other = if is_kind(l) { r } else { l };
+                if matches!(other, Ty::Num(NumUnit::Bare { .. })) {
+                    return Err(e(Code::Ambiguous, ambiguous));
+                }
+            }
+            if is_kind(l) && num_view(r).is_some() && matches!(op, Op::Add | Op::Sub) && period_count(r, unit) {
+                return Ok(Some(kind.clone()));
+            }
+            if is_kind(r) && num_view(l).is_some() && op == Op::Add && period_count(l, unit) {
+                return Ok(Some(kind.clone()));
+            }
+            if is_kind(l) || is_kind(r) {
+                return Err(e(
+                    Code::Type,
+                    format!(
+                        "{} {} {}: a {} takes only {} plus or minus an integer or a number in {unit}, and {} minus {}",
+                        l.name(),
+                        op.text(),
+                        r.name(),
+                        kind.name(),
+                        kind.name(),
+                        kind.name(),
+                        kind.name()
+                    ),
+                ));
+            }
+        }
+        Ok(None)
+    }
+
+    fn arith(&mut self, op: Op, l: &Ty, r: &Ty) -> Result<Ty, Error> {
+        if let Some(t) = self.period_step(op, l, r)? {
+            return Ok(t);
+        }
+        let what = format!("{} {} {}", l.name(), op.text(), r.name());
+        if let (Some(a), Some(b)) = (num_view(l), num_view(r)) {
+            return match op {
+                Op::Add | Op::Sub => {
+                    let u = add_units(op, &a, &b)?;
+                    Ok(if int_result(l, r) { Ty::Int } else { Ty::Num(u) })
+                }
+                Op::Mul | Op::Div => {
+                    let u = mul_units(op, &a, &b)?;
+                    Ok(if op == Op::Mul && int_result(l, r) { Ty::Int } else { Ty::Num(u) })
+                }
+                _ => Err(e(Code::Type, what)),
+            };
+        }
+        match (op, l, r) {
+            (Op::Sub, Ty::Instant, Ty::Instant) => return Ok(Ty::Num(NumUnit::atom("s"))),
+            (Op::Sub, Ty::Date, Ty::Date) => return Ok(Ty::Num(NumUnit::atom("d"))),
+            _ => {}
+        }
+        if let Some(n) = num_view(r) {
+            if matches!(op, Op::Add | Op::Sub) && matches!(l, Ty::Date | Ty::Instant) {
+                duration(l, &n)?;
+                return Ok(l.clone());
+            }
+        }
+        if let Some(n) = num_view(l) {
+            if op == Op::Add && matches!(r, Ty::Date | Ty::Instant) {
+                duration(r, &n)?;
+                return Ok(r.clone());
+            }
+        }
+        Err(e(Code::Type, what))
+    }
+
+    /// The body's type against the function's return (15.2): the checked type of the body, which is the
+    /// return's type for an integer and a year (a whole literal or a year literal is annotated so).
+    fn returns(&mut self, ty: &Ty, sig: &Signature) -> Result<Ty, Error> {
+        if ty.is_slice() {
+            return Err(e(Code::SliceValue, "a function returns a scalar, not a slice"));
+        }
+        match sig.returns {
+            Type::Integer => {
+                if !int_like(ty) {
+                    return Err(e(
+                        Code::ReturnType,
+                        format!("the body is {}; the function returns integer (use integer(x))", ty.name()),
+                    ));
+                }
+                if let Ty::Num(NumUnit::Bare { lit: Lit::Whole(id) | Lit::Year(id), .. }) = ty {
+                    self.types[*id as usize] = Some(Ty::Int);
+                }
+                return Ok(Ty::Int);
+            }
+            Type::Year => {
+                if matches!(ty, Ty::Num(_) | Ty::Int) {
+                    self.as_year(ty, "the function's year")?;
+                    return Ok(Ty::Year);
+                }
+            }
+            Type::Number if num_view(ty).is_none() => {
+                return Err(e(Code::ReturnType, format!("the body is {}; the function returns number", ty.name())));
+            }
+            _ => {}
+        }
+        if sig.returns != Type::Number && ty.scalar_type() != Some(sig.returns) {
+            return Err(e(
+                Code::ReturnType,
+                format!("the body is {}; the function returns {}", ty.name(), sig.returns.as_str()),
+            ));
+        }
+        if let (Some(got), Some(u)) = (num_view(ty), &sig.returns_unit) {
+            let want = own_unit(u);
+            let ok = match &got {
+                NumUnit::Bare { zero, .. } => adopt(*zero, &want).is_ok(),
+                g => *g == want,
+            };
+            if !ok {
+                return Err(e(
+                    Code::ReturnUnit,
+                    format!("the body is in {}; the function returns {}", got.text(), want.text()),
+                ));
+            }
+        }
+        Ok(ty.clone())
     }
 
     // ------------------------------------------------------------------------------------
@@ -529,46 +827,6 @@ impl Checker<'_> {
         }
     }
 
-    fn compare(&self, op: Op, l: &Ty, r: &Ty) -> Result<Ty, Error> {
-        let ordered = !matches!(op, Op::Eq | Op::Ne);
-        match (l, r) {
-            (Ty::Num(a), Ty::Num(b)) => {
-                same_unit(a, b, &format!("comparison {}", op.text()))?;
-                Ok(Ty::Bool)
-            }
-            (Ty::Bool, Ty::Bool) | (Ty::Blob, Ty::Blob) if !ordered => Ok(Ty::Bool),
-            (Ty::Str, Ty::Str) | (Ty::Date, Ty::Date) | (Ty::Instant, Ty::Instant) => Ok(Ty::Bool),
-            _ => Err(e(Code::Type, format!("{} {} {}", l.name(), op.text(), r.name()))),
-        }
-    }
-
-    fn arith(&self, op: Op, l: &Ty, r: &Ty) -> Result<Ty, Error> {
-        let what = format!("{} {} {}", l.name(), op.text(), r.name());
-        match (op, l, r) {
-            (Op::Add | Op::Sub, Ty::Num(a), Ty::Num(b)) => Ok(Ty::Num(add_units(op, a, b)?)),
-            (Op::Mul | Op::Div, Ty::Num(a), Ty::Num(b)) => Ok(Ty::Num(mul_units(op, a, b)?)),
-            (Op::Add | Op::Sub, Ty::Instant, Ty::Num(u)) => {
-                time_unit(u, &["s", "min", "h", "d"], "an instant moves by s, min, h or d")?;
-                Ok(Ty::Instant)
-            }
-            (Op::Add, Ty::Num(u), Ty::Instant) => {
-                time_unit(u, &["s", "min", "h", "d"], "an instant moves by s, min, h or d")?;
-                Ok(Ty::Instant)
-            }
-            (Op::Sub, Ty::Instant, Ty::Instant) => Ok(Ty::Num(NumUnit::atom("s"))),
-            (Op::Add | Op::Sub, Ty::Date, Ty::Num(u)) => {
-                time_unit(u, &["d"], &format!("a date moves by days (d), not {}", u.text()))?;
-                Ok(Ty::Date)
-            }
-            (Op::Add, Ty::Num(u), Ty::Date) => {
-                time_unit(u, &["d"], &format!("a date moves by days (d), not {}", u.text()))?;
-                Ok(Ty::Date)
-            }
-            (Op::Sub, Ty::Date, Ty::Date) => Ok(Ty::Num(NumUnit::atom("d"))),
-            _ => Err(e(Code::Type, what)),
-        }
-    }
-
     fn power(&self, b: &Ty, x: &Ty, exp_id: NodeId) -> Result<Ty, Error> {
         let (Ty::Num(bu), Ty::Num(xu)) = (b, x) else {
             if b.is_slice() || x.is_slice() {
@@ -585,7 +843,7 @@ impl Checker<'_> {
             return Err(e(Code::UnitOffset, "degC is a temperature"));
         }
         match bu {
-            NumUnit::Bare { .. } => Ok(Ty::Num(NumUnit::Bare { zero: false })),
+            NumUnit::Bare { .. } => Ok(Ty::Num(NumUnit::Bare { zero: false, lit: Lit::No })),
             NumUnit::Varies => Err(e(Code::UnitUnknown, "the unit varies by member")),
             NumUnit::Known(u) if u.is_one() => Ok(Ty::Num(bu.clone())),
             NumUnit::Known(u) => match literal_number(self.ast, exp_id) {
@@ -639,6 +897,7 @@ impl Checker<'_> {
                     if t.is_slice() {
                         return Err(e(Code::SliceValue, format!("{fn_name}({name}) takes a scalar, not a slice")));
                     }
+                    let t = self.fit(&t, decl.ty, &format!("{fn_name}({name})"))?;
                     bound.push((name.clone(), Some(t)));
                 }
                 ReadArg::Range(lo, hi) => {
@@ -649,7 +908,9 @@ impl Checker<'_> {
                         ));
                     }
                     let a = self.scalar_of(*lo)?;
+                    let a = self.fit(&a, decl.ty, &format!("{fn_name}({name}: [..])"))?;
                     let b = self.scalar_of(*hi)?;
+                    let b = self.fit(&b, decl.ty, &format!("{fn_name}({name}: [..])"))?;
                     let t = self.unify(&a, &b, "the ends of a range")?;
                     bound.push((name.clone(), Some(t)));
                 }
@@ -682,7 +943,7 @@ impl Checker<'_> {
             match t {
                 None => {
                     let unit = match decl.ty {
-                        Type::Number => Some(match &decl.unit {
+                        Type::Number | Type::Integer => Some(match &decl.unit {
                             Some(u) => decl_unit(u, &subst).unwrap_or(NumUnit::Varies),
                             None => NumUnit::Known(Unit::one()),
                         }),
@@ -691,23 +952,17 @@ impl Checker<'_> {
                     keys.push(KeyTy { name: name.clone(), ty: decl.ty, unit, valid: decl.valid });
                 }
                 Some(t) => {
-                    if t.scalar_type() != Some(decl.ty) {
-                        return Err(e(
-                            Code::Type,
-                            format!("{fn_name}({name}) is a {}, not a {}", decl.ty.as_str(), t.name()),
-                        ));
-                    }
-                    if let (Ty::Num(got), Some(u)) = (t, &decl.unit) {
+                    if let (Some(got), Some(u)) = (num_view(t), &decl.unit) {
                         let want = decl_unit(u, &subst)?;
                         if want != NumUnit::Varies {
-                            same_unit(got, &want, &format!("{fn_name}({name})"))?;
+                            same_unit(&got, &want, &format!("{fn_name}({name})"))?;
                         }
                     }
                     let is_range =
                         matches!(args.iter().find(|(n, _)| n == name).map(|(_, a)| a), Some(ReadArg::Range(..)));
                     if is_range {
                         let unit = match decl.ty {
-                            Type::Number => Some(match &decl.unit {
+                            Type::Number | Type::Integer => Some(match &decl.unit {
                                 Some(u) => decl_unit(u, &subst).unwrap_or(NumUnit::Varies),
                                 None => NumUnit::Known(Unit::one()),
                             }),
@@ -765,13 +1020,11 @@ impl Checker<'_> {
                 return Err(e(Code::Type, format!("{first}({name}) is a date, not a string{h}")));
             }
             let got = self.scalar_of(*x)?;
-            if got.scalar_type() != Some(decl.ty) {
-                return Err(e(Code::Type, format!("{first}({name}) is a {}, not a {}", decl.ty.as_str(), got.name())));
-            }
-            if let (Ty::Num(g), Some(u)) = (&got, &decl.unit) {
+            let got = self.fit(&got, decl.ty, &format!("{first}({name})"))?;
+            if let (Some(g), Some(u)) = (num_view(&got), &decl.unit) {
                 let want = decl_unit(u, &varies)?;
                 if want != NumUnit::Varies {
-                    same_unit(g, &want, &format!("{first}({name})"))?;
+                    same_unit(&g, &want, &format!("{first}({name})"))?;
                 }
             }
         }
@@ -800,7 +1053,7 @@ impl Checker<'_> {
                 ReadArg::Range(lo, hi) => match &decl.extent {
                     Some(x) => extent_size(decl.ty, x),
                     None => {
-                        if !matches!(decl.ty, Type::Date | Type::Number) {
+                        if !matches!(decl.ty, Type::Date | Type::Number | Type::Integer | Type::Year | Type::Month) {
                             return Err(e(
                                 Code::Unbounded,
                                 format!("a range over {fn_name}({name}) cannot be enumerated"),
@@ -856,9 +1109,46 @@ impl Checker<'_> {
             "otherwise" => self.t_otherwise(id, f, args, named),
             "asof" => self.t_asof(id, f, args, named),
             "versions" => self.t_versions(id, f, args, named),
-            "abs" | "floor" | "ceiling" => {
+            "abs" => {
+                let t = self.num_term(args[0], f)?;
+                Ok(match t {
+                    Ty::Num(NumUnit::Bare { .. }) => Ty::Num(NumUnit::Bare { zero: false, lit: Lit::No }),
+                    other => other,
+                })
+            }
+            "floor" | "ceiling" => {
                 let x = self.number(args[0], f)?;
                 Ok(Ty::Num(x))
+            }
+            "integer" => {
+                let t = self.num_term(args[0], f)?;
+                self.dimensionless(&t, "integer()")?;
+                Ok(Ty::Int)
+            }
+            "to_year" => {
+                let t = self.num_term(args[0], f)?;
+                self.dimensionless(&t, "to_year()")?;
+                Ok(Ty::Year)
+            }
+            "year_of" => {
+                let t = self.scalar_of(args[0])?;
+                if !matches!(t, Ty::Date | Ty::Month) {
+                    return Err(e(Code::Type, "year_of() takes a date or a month"));
+                }
+                Ok(Ty::Year)
+            }
+            "year_start" | "year_end" => {
+                let t = self.scalar_of(args[0])?;
+                self.as_year(&t, &format!("the argument of {f}()"))?;
+                Ok(Ty::Date)
+            }
+            "month_of" => {
+                self.expect(args[0], &Ty::Date, f)?;
+                Ok(Ty::Month)
+            }
+            "month_start" | "month_end" => {
+                self.expect(args[0], &Ty::Month, f)?;
+                Ok(Ty::Date)
             }
             "round" | "round_up" | "round_down" => self.t_round(id, f, args, named),
             "mod" => self.t_mod(id, f, args, named),
@@ -987,12 +1277,15 @@ impl Checker<'_> {
     #[inline(never)]
     #[allow(unused_variables)]
     fn t_mod(&mut self, id: NodeId, f: &str, args: &[NodeId], named: &[(String, NodeId)]) -> Result<Ty, Error> {
-        let a = self.number(args[0], f)?;
-        let b = self.number(args[1], f)?;
-        if a.is_degc() || b.is_degc() {
+        let _ = (id, named);
+        let a = self.num_term(args[0], f)?;
+        let b = self.num_term(args[1], f)?;
+        let (ua, ub) = (num_view(&a).unwrap_or(NumUnit::Varies), num_view(&b).unwrap_or(NumUnit::Varies));
+        if ua.is_degc() || ub.is_degc() {
             return Err(e(Code::UnitOffset, "mod() of degC"));
         }
-        Ok(Ty::Num(same_unit(&a, &b, "mod()")?))
+        let u = same_unit(&ua, &ub, "mod()")?;
+        Ok(if int_result(&a, &b) { Ty::Int } else { Ty::Num(u) })
     }
 
     #[inline(never)]
@@ -1003,7 +1296,7 @@ impl Checker<'_> {
             return Err(e(Code::UnitOffset, "sqrt() of degC"));
         }
         match &x {
-            NumUnit::Bare { .. } => Ok(Ty::Num(NumUnit::Bare { zero: false })),
+            NumUnit::Bare { .. } => Ok(Ty::Num(NumUnit::Bare { zero: false, lit: Lit::No })),
             NumUnit::Varies => Err(e(Code::UnitUnknown, "the unit varies by member")),
             NumUnit::Known(u) => match u.sqrt() {
                 Some(r) => Ok(Ty::Num(NumUnit::Known(r))),
@@ -1092,15 +1385,17 @@ impl Checker<'_> {
     #[inline(never)]
     #[allow(unused_variables)]
     fn t_add_days(&mut self, id: NodeId, f: &str, args: &[NodeId], named: &[(String, NodeId)]) -> Result<Ty, Error> {
+        let _ = (id, named);
         self.expect(args[0], &Ty::Date, f)?;
         let n = self.scalar_of(args[1])?;
         match &n {
-            Ty::Num(u) if f == "add_days" => {
+            Ty::Num(_) | Ty::Int if f == "add_days" => {
+                let u = num_view(&n).unwrap_or(NumUnit::Varies);
                 if !(u.is_bare() || u.single() == Some("d")) {
                     return Err(e(Code::UnitMismatch, format!("add_days() counts days, not {}", u.text())));
                 }
             }
-            Ty::Num(_) => self.dimensionless(&n, "the months of add_months()")?,
+            Ty::Num(_) | Ty::Int => self.dimensionless(&n, "the months of add_months()")?,
             _ => return Err(e(Code::Type, format!("{f}() counts with a number, not {}", n.name()))),
         }
         self.business_options(named, f == "add_months")?;
@@ -1222,15 +1517,22 @@ impl Checker<'_> {
         Ok(())
     }
 
-    fn number(&mut self, id: NodeId, f: &str) -> Result<NumUnit, Error> {
+    /// A number (an integer included) of any unit.
+    fn num_term(&mut self, id: NodeId, f: &str) -> Result<Ty, Error> {
         match self.scalar_of(id)? {
-            Ty::Num(u) => Ok(u),
+            t @ (Ty::Num(_) | Ty::Int) => Ok(t),
             t => Err(e(Code::Type, format!("{f}() takes a number, not a {}", t.name()))),
         }
     }
 
+    fn number(&mut self, id: NodeId, f: &str) -> Result<NumUnit, Error> {
+        let t = self.num_term(id, f)?;
+        Ok(num_view(&t).unwrap_or(NumUnit::Varies))
+    }
+
     fn dimensionless(&self, t: &Ty, what: &str) -> Result<(), Error> {
         match t {
+            Ty::Int => Ok(()),
             Ty::Num(NumUnit::Bare { .. }) => Ok(()),
             Ty::Num(NumUnit::Known(u)) if u.is_one() => Ok(()),
             Ty::Num(_) => Err(e(Code::UnitMismatch, format!("{what} is dimensionless"))),
@@ -1295,11 +1597,10 @@ impl Checker<'_> {
             }
             let mut acc = tys[0].clone();
             for t in &tys[1..] {
-                acc = match (&acc, t) {
-                    (Ty::Num(_), Ty::Num(_)) if f == "count" => acc,
-                    (Ty::Num(a), Ty::Num(b)) => Ty::Num(same_unit(a, b, &format!("{f}()"))?),
-                    _ if std::mem::discriminant(&acc) == std::mem::discriminant(t) => acc,
-                    _ => return Err(e(Code::Type, format!("{f}() of {} and {}", acc.name(), t.name()))),
+                acc = if f == "count" && num_view(&acc).is_some() && num_view(t).is_some() {
+                    acc
+                } else {
+                    self.unify(&acc, t, &format!("{f}()"))?
                 };
             }
             acc
@@ -1312,6 +1613,11 @@ impl Checker<'_> {
             return Ok(Ty::Num(NumUnit::atom("count")));
         }
         match elem {
+            // An integer keeps its flag through sum, min, max, first and last (spec-0.7.3).
+            Ty::Int => match f {
+                "sum" | "min" | "max" | "first" | "last" => Ok(Ty::Int),
+                _ => Ok(Ty::Num(NumUnit::Known(Unit::one()))),
+            },
             Ty::Num(u) => {
                 if *u == NumUnit::Varies {
                     return Err(e(Code::UnitUnknown, format!("{f}(): the unit varies by member")));
@@ -1322,7 +1628,11 @@ impl Checker<'_> {
                     _ => Ok(Ty::Num(u.clone())),
                 }
             }
-            Ty::Str | Ty::Date | Ty::Instant if matches!(f, "min" | "max" | "first" | "last") => Ok(elem.clone()),
+            Ty::Str | Ty::Date | Ty::Instant | Ty::Year | Ty::Month
+                if matches!(f, "min" | "max" | "first" | "last") =>
+            {
+                Ok(elem.clone())
+            }
             Ty::Bool | Ty::Blob if matches!(f, "first" | "last") => Ok(elem.clone()),
             _ => Err(e(Code::Type, format!("{f}() needs numbers"))),
         }
@@ -1405,12 +1715,20 @@ impl Checker<'_> {
             bound = Some(self.scalar_of(args[2])?);
         }
         let d = self.dimension(keys, along.as_deref())?;
-        let key = &keys[d];
+        let key = keys[d].clone();
+        // The key (Python's key_value): a year takes a year or a year literal; a number or an integer its unit.
         if let Some(x) = &x {
-            match (x, key.ty) {
-                (Ty::Num(u), Type::Number) => {
+            match key.ty {
+                Type::Year => self.as_year(x, &format!("{f}(): the key"))?,
+                Type::Number | Type::Integer => {
+                    let Some(xu) = num_view(x) else {
+                        return Err(e(
+                            Code::Type,
+                            format!("{f}(): the key is a {}, not a {}", key.ty.as_str(), x.name()),
+                        ));
+                    };
                     if let Some(ku) = &key.unit {
-                        same_unit(u, ku, &format!("{f}()"))?;
+                        same_unit(&xu, ku, &format!("{f}()"))?;
                     }
                 }
                 _ if x.scalar_type() == Some(key.ty) => {}
@@ -1419,23 +1737,49 @@ impl Checker<'_> {
                 }
             }
         }
-        let needs_metric = matches!(f, "nearest" | "within" | "interpolate") || bound.is_some();
-        if needs_metric {
+        // The metric (15.13): nearest, within, interpolate and every bounded lookup need one; last_before and
+        // first_after work along years and months as they are ordered (spec-0.7.3), with no bound.
+        let ordered_period = matches!(key.ty, Type::Year | Type::Month) && matches!(f, "last_before" | "first_after");
+        let needs_metric = matches!(f, "nearest" | "within" | "interpolate" | "last_before" | "first_after");
+        if needs_metric && !ordered_period {
             match key.ty {
-                Type::Instant | Type::Date | Type::Number => {}
+                Type::Instant | Type::Date | Type::Number | Type::Integer => {}
                 _ => return Err(e(Code::Metric, format!("{f}(): {} keys have no metric", key.ty.as_str()))),
             }
-            if f == "latest" && key.ty != Type::Instant {
-                return Err(e(Code::Metric, "latest() with a bound needs an instant dimension"));
+            if let Some(NumUnit::Varies) = key.unit {
+                return Err(e(Code::UnitUnknown, format!("{f}(): the key's unit cannot be determined statically")));
             }
         }
+        if f == "latest" && bound.is_some() && key.ty != Type::Instant {
+            return Err(e(Code::Metric, "latest() with a bound needs an instant dimension"));
+        }
         if let Some(b) = &bound {
-            let ok = match (b, key.ty) {
-                (Ty::Num(u), Type::Instant) => matches!(u.single(), Some("s" | "min" | "h" | "d")) || u.is_bare(),
-                (Ty::Num(u), Type::Date) => u.single() == Some("d") || u.is_bare(),
-                (Ty::Num(u), Type::Number) => match &key.unit {
-                    Some(ku) => same_unit(u, ku, "bound").is_ok(),
-                    None => true,
+            if matches!(key.ty, Type::Year | Type::Month) {
+                return Err(e(
+                    Code::Metric,
+                    format!("{f}() takes no bound along {}s: they are ordered but have no metric", key.ty.as_str()),
+                ));
+            }
+            let is_bare = matches!(b, Ty::Num(NumUnit::Bare { .. }));
+            let ok = match key.ty {
+                Type::Instant => {
+                    is_bare
+                        || matches!(
+                            num_view(b).and_then(|u| u.single().map(str::to_string)).as_deref(),
+                            Some("s" | "min" | "h" | "d" | "wk")
+                        )
+                }
+                Type::Date => {
+                    is_bare
+                        || matches!(
+                            num_view(b).and_then(|u| u.single().map(str::to_string)).as_deref(),
+                            Some("d" | "wk")
+                        )
+                }
+                Type::Number | Type::Integer => match (num_view(b), &key.unit) {
+                    (Some(bu), Some(ku)) => is_bare || bu == *ku,
+                    (Some(_), None) => true,
+                    _ => false,
                 },
                 _ => false,
             };
@@ -1454,7 +1798,7 @@ impl Checker<'_> {
                     _ => return Err(e(Code::Enum, "method is a string literal, one of linear, step")),
                 }
             }
-            if !matches!(**elem, Ty::Num(_)) {
+            if num_view(elem).is_none() {
                 return Err(e(Code::Type, "interpolate() needs numbers"));
             }
         }
@@ -1526,32 +1870,6 @@ impl Checker<'_> {
         }
         Ok(Ty::Slice(Box::new(bt), keys.clone()))
     }
-
-    fn returns(&self, ty: &Ty, sig: &Signature) -> Result<(), Error> {
-        if ty.is_slice() {
-            return Err(e(Code::SliceValue, "a function returns a scalar, not a slice"));
-        }
-        if ty.scalar_type() != Some(sig.returns) {
-            return Err(e(
-                Code::ReturnType,
-                format!("the body is {}; the function returns {}", ty.name(), sig.returns.as_str()),
-            ));
-        }
-        if let (Ty::Num(got), Some(u)) = (ty, &sig.returns_unit) {
-            let want = own_unit(u);
-            let ok = match got {
-                NumUnit::Bare { zero } => adopt(*zero, &want).is_ok(),
-                g => *g == want,
-            };
-            if !ok {
-                return Err(e(
-                    Code::ReturnUnit,
-                    format!("the body is in {}; the function returns {}", got.text(), want.text()),
-                ));
-            }
-        }
-        Ok(())
-    }
 }
 
 /// The dimension of a lookup or scan over `keys` (15.13).
@@ -1596,10 +1914,35 @@ fn mul_units(op: Op, a: &NumUnit, b: &NumUnit) -> Result<NumUnit, Error> {
     let sign = if op == Op::Mul { 1 } else { -1 };
     match (a, b) {
         (NumUnit::Varies, _) | (_, NumUnit::Varies) => Err(e(Code::UnitUnknown, "the unit varies by member")),
-        (NumUnit::Bare { .. }, NumUnit::Bare { .. }) => Ok(NumUnit::Bare { zero: false }),
+        (NumUnit::Bare { .. }, NumUnit::Bare { .. }) => Ok(NumUnit::Bare { zero: false, lit: Lit::No }),
         (NumUnit::Bare { .. }, NumUnit::Known(u)) => Ok(NumUnit::Known(Unit::one().mul(u, sign))),
         (NumUnit::Known(u), NumUnit::Bare { .. }) => Ok(NumUnit::Known(u.clone())),
         (NumUnit::Known(x), NumUnit::Known(y)) => Ok(NumUnit::Known(x.mul(y, sign))),
+    }
+}
+
+/// A length of time added to a date or an instant (15.10, spec-0.7.3): `wk` for dates, the durations for
+/// instants; `mo` and `a` never step either (D140: add_months, or the step function).
+fn duration(kind: &Ty, n: &NumUnit) -> Result<(), Error> {
+    let (word, an) = if matches!(kind, Ty::Instant) { ("instant", "an") } else { ("date", "a") };
+    if let Some(s) = n.single() {
+        if s == "mo" || s == "a" {
+            return Err(e(
+                Code::UnitMismatch,
+                format!(
+                    "{s} is a length of time, not a calendar step: {an} {word} never moves by mo or a; {STEP_HINT}"
+                ),
+            ));
+        }
+    }
+    if matches!(kind, Ty::Instant) {
+        time_unit(
+            n,
+            &["s", "min", "h", "d", "wk"],
+            &format!("an instant moves by a duration (s, min, h, d, wk), not {}", n.text()),
+        )
+    } else {
+        time_unit(n, &["d", "wk"], &format!("a date moves by days (d) or weeks (wk), not {}", n.text()))
     }
 }
 
@@ -1617,7 +1960,7 @@ pub(crate) fn convert_factor(from: &NumUnit, to: &str) -> Option<ConvertKind> {
     let groups: [&[(&str, i64)]; 3] = [
         &[("1", 10000), ("percent", 100), ("permille", 10), ("bp", 1)],
         &[("mm", 1), ("cm", 10), ("m", 1000), ("km", 1_000_000)],
-        &[("s", 1), ("min", 60), ("h", 3600), ("d", 86400)],
+        &[("s", 1), ("min", 60), ("h", 3600), ("d", 86400), ("wk", 604800)],
     ];
     let f = match from {
         NumUnit::Bare { .. } => "1",
@@ -1666,12 +2009,23 @@ pub(crate) fn extent_size(ty: Type, x: &Extent) -> u128 {
                 (Some(a), Some(b)) => (b.ordinal() - a.ordinal() + 1).max(0) as u128,
                 _ => 0,
             },
+            Type::Month => match (month_ordinal(lo), month_ordinal(hi)) {
+                (Some(a), Some(b)) => (b - a + 1).max(0) as u128,
+                _ => 0,
+            },
             _ => match (Decimal::parse(lo).and_then(|d| d.to_i64()), Decimal::parse(hi).and_then(|d| d.to_i64())) {
                 (Some(a), Some(b)) => (i128::from(b) - i128::from(a) + 1).max(0) as u128,
                 _ => 0,
             },
         },
     }
+}
+
+/// A month `YYYY-MM` as a whole number: 12 * year + month - 1 (spec-0.7.3, 15.8).
+fn month_ordinal(text: &str) -> Option<i64> {
+    let (y, m) = text.split_once('-')?;
+    let (y, m): (i64, i64) = (y.parse().ok()?, m.parse().ok()?);
+    Some(y * 12 + m - 1)
 }
 
 /// The size of a written range with literal ends, if both ends are literals.

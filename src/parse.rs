@@ -220,6 +220,14 @@ pub const BUILTINS: &[&str] = &[
     "fixed",
     "text_of",
     "remove_chars",
+    "integer",
+    "to_year",
+    "year_of",
+    "year_start",
+    "year_end",
+    "month_of",
+    "month_start",
+    "month_end",
 ];
 
 /// Function names that do not exist, when called (15.2.1 rule 3).

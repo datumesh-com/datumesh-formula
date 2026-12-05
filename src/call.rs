@@ -724,6 +724,10 @@ impl Resolving<'_> {
                 return fail("E_CANON_TYPE", format!("a digit-led word in a {} position", ty.as_str()))
             }
             (Val::Bare(Bare::DigitRun, t), Type::String | Type::Blob) => lexical_of(ty, t)?,
+            // Integers, years and months are read by their own form (spec-0.7.3, 5.8).
+            (Val::Bare(Bare::DigitRun | Bare::Number, t), Type::Integer | Type::Year | Type::Month) => {
+                lexical_of(ty, t)?
+            }
             (Val::Bare(Bare::DigitRun, t), _) => {
                 return fail(digit_run_code(t), format!("{t:?} is not a {}", ty.as_str()))
             }
@@ -941,7 +945,13 @@ impl Resolving<'_> {
                     let Some(at) = self.instant()? else {
                         return fail("E_ARG_MISSING", format!("{k} defaults to the asof, and the mesh has no now"));
                     };
-                    let text = if decl.ty == Type::Date { at[..10].to_string() } else { at };
+                    // A date's day, a year's and a month's period of the asof's date (spec-0.7.3, 7).
+                    let text = match decl.ty {
+                        Type::Date => at[..10].to_string(),
+                        Type::Year => at[..4].to_string(),
+                        Type::Month => at[..7].to_string(),
+                        _ => at,
+                    };
                     self.resolutions.push(resolution(Resolution::new(&k, ResolutionKind::Default, &text))?);
                     Arg::Value(lexical_of(decl.ty, &text)?)
                 }

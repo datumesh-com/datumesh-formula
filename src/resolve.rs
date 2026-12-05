@@ -495,7 +495,19 @@ impl Resolver<'_> {
             Type::Boolean => Node::Bool(text == "true"),
             Type::Date => Node::Date(text.to_string()),
             Type::Instant => Node::Instant(text.to_string()),
-            Type::Number => {
+            Type::Year if text.parse::<i64>().is_ok_and(|n| n < 1000) => {
+                // spec-0.7.3 (7): a year below 1000 is the call to_year(n).
+                let n = text.parse::<i64>().unwrap_or(0);
+                let arg = self.push(Node::Num { value: n.to_string(), unit: None });
+                Node::Call { fn_name: "to_year".to_string(), args: vec![arg], named: Vec::new() }
+            }
+            Type::Year => Node::Num { value: text.to_string(), unit: None },
+            Type::Month => {
+                // spec-0.7.3 (7): a month is month_of of its first day.
+                let date = self.push(Node::Date(format!("{text}-01")));
+                Node::Call { fn_name: "month_of".to_string(), args: vec![date], named: Vec::new() }
+            }
+            Type::Number | Type::Integer => {
                 let unit = match &d.unit {
                     Some(UnitDecl::Simple(UnitSide::Literal(u))) if u != "1" => Some(u.clone()),
                     _ => None,
@@ -516,10 +528,19 @@ impl Resolver<'_> {
     /// `asof()` for an instant, `date_of(asof())` for a date (16.7): the default of an argument.
     fn default_asof(&mut self, ty: Type) -> NodeId {
         let a = self.push(Node::Call { fn_name: "asof".to_string(), args: Vec::new(), named: Vec::new() });
-        if ty == Type::Date {
-            self.push(Node::Call { fn_name: "date_of".to_string(), args: vec![a], named: Vec::new() })
-        } else {
-            a
+        let date = match ty {
+            Type::Date | Type::Year | Type::Month => {
+                self.push(Node::Call { fn_name: "date_of".to_string(), args: vec![a], named: Vec::new() })
+            }
+            _ => a,
+        };
+        // spec-0.7.3 (7): a year or month default is the year or month of the asof's date.
+        match ty {
+            Type::Year => self.push(Node::Call { fn_name: "year_of".to_string(), args: vec![date], named: Vec::new() }),
+            Type::Month => {
+                self.push(Node::Call { fn_name: "month_of".to_string(), args: vec![date], named: Vec::new() })
+            }
+            _ => date,
         }
     }
 

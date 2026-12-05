@@ -29,7 +29,49 @@ pub const PHYSICAL: &[&str] = &[
 ];
 
 /// Ratios and counts (`units.md` 2.3).
-pub const RATIOS: &[&str] = &["percent", "permille", "bp", "1", "count", "shares", "pure"];
+pub const RATIOS: &[&str] = &["percent", "permille", "bp", "1", "count", "shares", "pure", "ppm", "ppb"];
+
+/// SI units with their prefixes (`units.md` 2.5).
+pub const SI: &[&str] = &[
+    "Ym", "Zm", "Em", "Pm", "Tm", "Gm", "Mm", "hm", "dam", "dm", "um", "nm", "pm", "fm", "am", "zm", "ym", "g", "Yg",
+    "Zg", "Eg", "Pg", "Tg", "Gg", "Mg", "hg", "dag", "dg", "cg", "mg", "ug", "ng", "pg", "fg", "ag", "zg", "yg", "Ys",
+    "Zs", "Es", "Ps", "Ts", "Gs", "Ms", "ks", "hs", "das", "ds", "cs", "ms", "us", "ns", "ps", "fs", "as", "zs", "ys",
+    "YA", "ZA", "EA", "PA", "TA", "GA", "MA", "kA", "hA", "daA", "dA", "cA", "mA", "uA", "nA", "pA", "fA", "aA", "zA",
+    "yA", "YK", "ZK", "EK", "PK", "TK", "GK", "MK", "kK", "hK", "daK", "dK", "cK", "mK", "uK", "nK", "pK", "fK", "aK",
+    "zK", "yK", "Ymol", "Zmol", "Emol", "Pmol", "Tmol", "Gmol", "Mmol", "kmol", "hmol", "damol", "dmol", "cmol",
+    "mmol", "umol", "nmol", "pmol", "fmol", "amol", "zmol", "ymol", "Ycd", "Zcd", "Ecd", "Pcd", "Tcd", "Gcd", "Mcd",
+    "kcd", "hcd", "dacd", "dcd", "ccd", "mcd", "ucd", "ncd", "pcd", "fcd", "acd", "zcd", "ycd", "Hz", "YHz", "ZHz",
+    "EHz", "PHz", "THz", "GHz", "MHz", "kHz", "hHz", "daHz", "dHz", "cHz", "mHz", "uHz", "nHz", "pHz", "fHz", "aHz",
+    "zHz", "yHz", "N", "YN", "ZN", "EN", "PN", "TN", "GN", "MN", "kN", "hN", "daN", "dN", "cN", "mN", "uN", "nN", "pN",
+    "fN", "aN", "zN", "yN", "Pa", "YPa", "ZPa", "EPa", "PPa", "TPa", "GPa", "MPa", "kPa", "daPa", "dPa", "cPa", "mPa",
+    "uPa", "nPa", "pPa", "fPa", "aPa", "zPa", "yPa", "J", "YJ", "ZJ", "EJ", "PJ", "TJ", "GJ", "MJ", "kJ", "hJ", "daJ",
+    "dJ", "cJ", "mJ", "uJ", "nJ", "pJ", "fJ", "aJ", "zJ", "yJ", "YW", "ZW", "EW", "PW", "TW", "GW", "MW", "kW", "hW",
+    "daW", "dW", "cW", "mW", "uW", "nW", "pW", "fW", "aW", "zW", "yW", "C", "YC", "ZC", "EC", "PC", "TC", "GC", "MC",
+    "kC", "hC", "daC", "dC", "cC", "mC", "uC", "nC", "pC", "fC", "aC", "zC", "yC", "V", "YV", "ZV", "EV", "PV", "TV",
+    "GV", "MV", "kV", "hV", "daV", "dV", "cV", "mV", "uV", "nV", "pV", "fV", "aV", "zV", "yV", "F", "YF", "ZF", "EF",
+    "PF", "TF", "GF", "MF", "kF", "hF", "daF", "dF", "cF", "mF", "uF", "nF", "pF", "fF", "aF", "zF", "yF", "Ohm",
+    "YOhm", "ZOhm", "EOhm", "POhm", "TOhm", "GOhm", "MOhm", "kOhm", "hOhm", "daOhm", "dOhm", "cOhm", "mOhm", "uOhm",
+    "nOhm", "pOhm", "fOhm", "aOhm", "zOhm", "yOhm", "Wb", "YWb", "ZWb", "EWb", "PWb", "TWb", "GWb", "MWb", "kWb",
+    "hWb", "daWb", "dWb", "cWb", "mWb", "uWb", "nWb", "pWb", "fWb", "aWb", "zWb", "yWb", "lm", "Ylm", "Zlm", "Elm",
+    "Plm", "Tlm", "Glm", "Mlm", "klm", "hlm", "dalm", "dlm", "clm", "mlm", "ulm", "nlm", "plm", "flm", "alm", "zlm",
+    "ylm", "lx", "Ylx", "Zlx", "Elx", "Plx", "Tlx", "Glx", "Mlx", "klx", "hlx", "dalx", "dlx", "clx", "mlx", "ulx",
+    "nlx", "plx", "flx", "alx", "zlx", "ylx", "Bq", "YBq", "ZBq", "EBq", "PBq", "TBq", "GBq", "MBq", "kBq", "hBq",
+    "daBq", "dBq", "cBq", "mBq", "uBq", "nBq", "pBq", "fBq", "aBq", "zBq", "yBq", "Gy", "YGy", "ZGy", "EGy", "PGy",
+    "TGy", "GGy", "MGy", "kGy", "hGy", "daGy", "dGy", "cGy", "mGy", "uGy", "nGy", "pGy", "fGy", "aGy", "zGy", "yGy",
+    "Sv", "YSv", "ZSv", "ESv", "PSv", "TSv", "GSv", "MSv", "kSv", "hSv", "daSv", "dSv", "cSv", "mSv", "uSv", "nSv",
+    "pSv", "fSv", "aSv", "zSv", "ySv", "kat", "Ykat", "Zkat", "Ekat", "Pkat", "Tkat", "Gkat", "Mkat", "kkat", "hkat",
+    "dakat", "dkat", "ckat", "mkat", "ukat", "nkat", "pkat", "fkat", "akat", "zkat", "ykat", "L", "YL", "ZL", "EL",
+    "PL", "TL", "GL", "ML", "kL", "hL", "daL", "dL", "cL", "mL", "uL", "nL", "pL", "fL", "aL", "zL", "yL",
+];
+
+/// Tonnes (`units.md` 2.6).
+pub const TONNE: &[&str] = &["t", "kt", "Mt", "Gt"];
+
+/// Calendar units `wk`, `mo`, `a` (`units.md` 2.6).
+pub const TIME: &[&str] = &["wk", "mo", "a"];
+
+/// Areas, volumes and energy (`units.md` 2.6).
+pub const FIXED: &[&str] = &["m2", "km2", "m3", "ha", "Wh", "MWh", "GWh", "TWh", "PWh"];
 
 /// Whether `s` is a currency code of `units.md` 2.1.
 pub fn is_currency(s: &str) -> bool {
@@ -38,7 +80,12 @@ pub fn is_currency(s: &str) -> bool {
 
 /// Whether `s` is a literal unit of `units.md` (section 2), index units included.
 pub fn is_unit(s: &str) -> bool {
-    CURRENCIES.contains(&s) || PHYSICAL.contains(&s) || RATIOS.contains(&s) || is_index_unit(s)
+    is_literal(s) || is_index_unit(s)
+}
+
+/// Whether `s` is one of the 727 literal units of `units.md` (every block but the index units).
+pub fn is_literal(s: &str) -> bool {
+    [CURRENCIES, PHYSICAL, RATIOS, SI, TONNE, TIME, FIXED].iter().any(|group| group.contains(&s))
 }
 
 /// Whether `s` is a valid index unit (`units.md` 2.4): `index:<period>=<value>`, a real year,
@@ -72,8 +119,17 @@ pub(crate) fn suffix_units() -> &'static [&'static str] {
     use std::sync::OnceLock;
     static U: OnceLock<Vec<&'static str>> = OnceLock::new();
     U.get_or_init(|| {
-        let mut v: Vec<&'static str> =
-            CURRENCIES.iter().chain(PHYSICAL).chain(RATIOS).copied().filter(|u| *u != "1").collect();
+        let mut v: Vec<&'static str> = CURRENCIES
+            .iter()
+            .chain(PHYSICAL)
+            .chain(RATIOS)
+            .chain(SI)
+            .chain(TONNE)
+            .chain(TIME)
+            .chain(FIXED)
+            .copied()
+            .filter(|u| *u != "1")
+            .collect();
         v.sort_by(|a, b| b.len().cmp(&a.len()).then(a.cmp(b)));
         v
     })
