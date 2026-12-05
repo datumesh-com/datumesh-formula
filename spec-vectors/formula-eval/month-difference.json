@@ -1,0 +1,660 @@
+{
+  "id": "formula-eval/month-difference",
+  "kind": "formula-eval",
+  "description": "spec-0.7.3: From 2023-11 to 2024-03 is 4 months.",
+  "valid": true,
+  "world": {
+    "functions": {
+      "stats.example.org/co2": {
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "country": {
+                "type": "string",
+                "valid": false
+              },
+              "year": {
+                "type": "year",
+                "valid": true
+              }
+            },
+            "returns": {
+              "type": "number",
+              "unit": "Mt"
+            },
+            "order": [
+              "country",
+              "year"
+            ]
+          }
+        },
+        "bound": "2020-01-01T00:00:00.000000Z"
+      },
+      "stats.example.org/co2_now": {
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "country": {
+                "type": "string",
+                "valid": false
+              },
+              "year": {
+                "type": "year",
+                "valid": true,
+                "default": "asof"
+              }
+            },
+            "returns": {
+              "type": "number",
+              "unit": "Mt"
+            },
+            "order": [
+              "country",
+              "year"
+            ]
+          }
+        },
+        "bound": "2020-01-01T00:00:00.000000Z"
+      },
+      "stats.example.org/population": {
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "country": {
+                "type": "string",
+                "valid": false
+              },
+              "year": {
+                "type": "year",
+                "valid": true
+              }
+            },
+            "returns": "integer",
+            "order": [
+              "country",
+              "year"
+            ]
+          }
+        },
+        "bound": "2020-01-01T00:00:00.000000Z"
+      },
+      "stats.example.org/cpi": {
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "month": {
+                "type": "month",
+                "valid": true
+              },
+              "series": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "returns": {
+              "type": "number",
+              "unit": "percent"
+            },
+            "order": [
+              "series",
+              "month"
+            ]
+          }
+        },
+        "bound": "2020-01-01T00:00:00.000000Z"
+      },
+      "stats.example.org/rank": {
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "n": {
+                "type": "integer",
+                "valid": false
+              },
+              "year": {
+                "type": "year",
+                "valid": true
+              }
+            },
+            "returns": "string",
+            "order": [
+              "n",
+              "year"
+            ]
+          }
+        },
+        "bound": "2020-01-01T00:00:00.000000Z"
+      },
+      "stats.example.org/rank_value": {
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "n": {
+                "type": "integer",
+                "valid": false
+              }
+            },
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            },
+            "order": [
+              "n"
+            ]
+          }
+        },
+        "bound": "2020-01-01T00:00:00.000000Z"
+      },
+      "calc.example.net/f_month_difference": {
+        "descriptor": {
+          "code": {
+            "body": "m - m0\n",
+            "lang": "formula"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "m": {
+                "type": "month",
+                "valid": true
+              },
+              "m0": {
+                "type": "month",
+                "valid": false
+              }
+            },
+            "order": [
+              "m",
+              "m0"
+            ],
+            "returns": "integer"
+          }
+        },
+        "bound": "2020-01-01T00:00:00.000000Z"
+      }
+    },
+    "receipts": [
+      {
+        "asof": "2025-06-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "country": {
+              "type": "string",
+              "value": "DEU"
+            },
+            "year": {
+              "type": "year",
+              "value": "2000"
+            }
+          },
+          "fn": "co2",
+          "fn_hash": "ca2183dffdd79558d2ca1bb8d4d913a334dd0a32351d75706b0a860282f2e19f",
+          "ns": "stats.example.org"
+        },
+        "computed_by": "stats.example.org#86f6a94388a3f36d",
+        "inputs": [],
+        "issued": "2025-06-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "stats.example.org",
+        "summary": "A recorded value of co2.",
+        "tx": "2025-06-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {
+          "year": {
+            "type": "year",
+            "value": "2000"
+          }
+        },
+        "value": "900.5",
+        "sig": "de62fbecd7a1902e6ac5301d0936c373e35846f1a4b68471c0c85cc4edbf64993af3b7b18878177a191c6d895d525e5f694ec1d2eb647b4dbe2f03f69f6ed807"
+      },
+      {
+        "asof": "2025-06-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "country": {
+              "type": "string",
+              "value": "DEU"
+            },
+            "year": {
+              "type": "year",
+              "value": "2001"
+            }
+          },
+          "fn": "co2",
+          "fn_hash": "ca2183dffdd79558d2ca1bb8d4d913a334dd0a32351d75706b0a860282f2e19f",
+          "ns": "stats.example.org"
+        },
+        "computed_by": "stats.example.org#86f6a94388a3f36d",
+        "inputs": [],
+        "issued": "2025-06-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "stats.example.org",
+        "summary": "A recorded value of co2.",
+        "tx": "2025-06-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {
+          "year": {
+            "type": "year",
+            "value": "2001"
+          }
+        },
+        "value": "910",
+        "sig": "dd2d300c86a4c56836896fd5b014e344538147abb0d875b0aad2209d695d824a415c5968a1682e7c39792a68f59e0d8dd710b4b7d3d3e6465816cc739fe6ba0d"
+      },
+      {
+        "asof": "2025-06-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "country": {
+              "type": "string",
+              "value": "DEU"
+            },
+            "year": {
+              "type": "year",
+              "value": "2002"
+            }
+          },
+          "fn": "co2",
+          "fn_hash": "ca2183dffdd79558d2ca1bb8d4d913a334dd0a32351d75706b0a860282f2e19f",
+          "ns": "stats.example.org"
+        },
+        "computed_by": "stats.example.org#86f6a94388a3f36d",
+        "inputs": [],
+        "issued": "2025-06-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "stats.example.org",
+        "summary": "A recorded value of co2.",
+        "tx": "2025-06-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {
+          "year": {
+            "type": "year",
+            "value": "2002"
+          }
+        },
+        "value": "880.25",
+        "sig": "4afdc49fcceadeb346eb1a456a155a80cb5ff260d66a5b9efdb576290bfcfb878a6af82b613d03b57ddf038725b3c75ac4e2f2dc98d1dca5081ca4eb0a8a7505"
+      },
+      {
+        "asof": "2025-06-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "country": {
+              "type": "string",
+              "value": "DEU"
+            },
+            "year": {
+              "type": "year",
+              "value": "2026"
+            }
+          },
+          "fn": "co2",
+          "fn_hash": "ca2183dffdd79558d2ca1bb8d4d913a334dd0a32351d75706b0a860282f2e19f",
+          "ns": "stats.example.org"
+        },
+        "computed_by": "stats.example.org#86f6a94388a3f36d",
+        "inputs": [],
+        "issued": "2025-06-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "stats.example.org",
+        "summary": "A recorded value of co2.",
+        "tx": "2025-06-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {
+          "year": {
+            "type": "year",
+            "value": "2026"
+          }
+        },
+        "value": "600",
+        "sig": "fc45af3ebc9c85e2b196154a95c0050dc8bfbe503e75ba9403c8f4805c6a7c4b36f681a2fd1deb43820ea660ffbf4e2259d45310c9ca5f3a2dddfafa88a4f20e"
+      },
+      {
+        "asof": "2025-06-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "country": {
+              "type": "string",
+              "value": "DEU"
+            },
+            "year": {
+              "type": "year",
+              "value": "2025"
+            }
+          },
+          "fn": "co2_now",
+          "fn_hash": "8a7ee923bcaec5a0a165d2eafe9aea894cd80a87b3cffbe42336d6f542f418f5",
+          "ns": "stats.example.org"
+        },
+        "computed_by": "stats.example.org#86f6a94388a3f36d",
+        "inputs": [],
+        "issued": "2025-06-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "stats.example.org",
+        "summary": "A recorded value of co2_now.",
+        "tx": "2025-06-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {
+          "year": {
+            "type": "year",
+            "value": "2025"
+          }
+        },
+        "value": "610",
+        "sig": "1249f59172eef65e31af9725611e042b5a612551d32b3a32178ed9b572767758442bf6370a8209138919da757ecf29f0c7d0783be1f7398a8010f5c56e27060b"
+      },
+      {
+        "asof": "2025-06-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "country": {
+              "type": "string",
+              "value": "DEU"
+            },
+            "year": {
+              "type": "year",
+              "value": "2026"
+            }
+          },
+          "fn": "co2_now",
+          "fn_hash": "8a7ee923bcaec5a0a165d2eafe9aea894cd80a87b3cffbe42336d6f542f418f5",
+          "ns": "stats.example.org"
+        },
+        "computed_by": "stats.example.org#86f6a94388a3f36d",
+        "inputs": [],
+        "issued": "2025-06-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "stats.example.org",
+        "summary": "A recorded value of co2_now.",
+        "tx": "2025-06-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {
+          "year": {
+            "type": "year",
+            "value": "2026"
+          }
+        },
+        "value": "600",
+        "sig": "48513b6c8711bb1b12a3ae9162d109e6329012ec8169b93b78b2fded2dce14ccd3033668b44e852d9df4513e25f7e113a6078aa2bd4ec93c6a37defd3cd0f802"
+      },
+      {
+        "asof": "2025-06-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "country": {
+              "type": "string",
+              "value": "DEU"
+            },
+            "year": {
+              "type": "year",
+              "value": "2024"
+            }
+          },
+          "fn": "population",
+          "fn_hash": "a8f09b5a797b00d577ca75e128adf8e01a8d675066d33655c2e300013974f7a7",
+          "ns": "stats.example.org"
+        },
+        "computed_by": "stats.example.org#86f6a94388a3f36d",
+        "inputs": [],
+        "issued": "2025-06-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "stats.example.org",
+        "summary": "A recorded value of population.",
+        "tx": "2025-06-01T00:00:00.000000Z",
+        "type": "integer",
+        "valid": {
+          "year": {
+            "type": "year",
+            "value": "2024"
+          }
+        },
+        "value": "83500000",
+        "sig": "6831de8fef35048eba6830086f195397c8bb505b1dcafef3ee8888c5dd73d417ba81a543618eb51feeea8bfb48749ffd42029d13b41af1b1ad2d801daadacc01"
+      },
+      {
+        "asof": "2025-06-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "month": {
+              "type": "month",
+              "value": "2024-01"
+            },
+            "series": {
+              "type": "string",
+              "value": "all"
+            }
+          },
+          "fn": "cpi",
+          "fn_hash": "9025c4b4340bedf9f81321b5eef5d89796a04f221eafc94f19afadcb20a4b726",
+          "ns": "stats.example.org"
+        },
+        "computed_by": "stats.example.org#86f6a94388a3f36d",
+        "inputs": [],
+        "issued": "2025-06-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "stats.example.org",
+        "summary": "A recorded value of cpi.",
+        "tx": "2025-06-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {
+          "month": {
+            "type": "month",
+            "value": "2024-01"
+          }
+        },
+        "value": "2.9",
+        "sig": "732e482dafe200690b10180db6b3ebab5ae0d68d6dc91780b393ce067226df89623c546a821b76d215a2fcfce45642eb03d298187cabbdebe6a0ca1153bc6500"
+      },
+      {
+        "asof": "2025-06-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "month": {
+              "type": "month",
+              "value": "2024-02"
+            },
+            "series": {
+              "type": "string",
+              "value": "all"
+            }
+          },
+          "fn": "cpi",
+          "fn_hash": "9025c4b4340bedf9f81321b5eef5d89796a04f221eafc94f19afadcb20a4b726",
+          "ns": "stats.example.org"
+        },
+        "computed_by": "stats.example.org#86f6a94388a3f36d",
+        "inputs": [],
+        "issued": "2025-06-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "stats.example.org",
+        "summary": "A recorded value of cpi.",
+        "tx": "2025-06-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {
+          "month": {
+            "type": "month",
+            "value": "2024-02"
+          }
+        },
+        "value": "2.5",
+        "sig": "311b977c9b9b5355089d906a3dc395d740912b9fe4ff5f3d5363c630af480e87924710325b8379ab9045422fe95ed28570ed0078ef3d7e06dfcbad0ff15e9000"
+      },
+      {
+        "asof": "2025-06-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "month": {
+              "type": "month",
+              "value": "2024-03"
+            },
+            "series": {
+              "type": "string",
+              "value": "all"
+            }
+          },
+          "fn": "cpi",
+          "fn_hash": "9025c4b4340bedf9f81321b5eef5d89796a04f221eafc94f19afadcb20a4b726",
+          "ns": "stats.example.org"
+        },
+        "computed_by": "stats.example.org#86f6a94388a3f36d",
+        "inputs": [],
+        "issued": "2025-06-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "stats.example.org",
+        "summary": "A recorded value of cpi.",
+        "tx": "2025-06-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {
+          "month": {
+            "type": "month",
+            "value": "2024-03"
+          }
+        },
+        "value": "2.2",
+        "sig": "bd4357a4ff1555d526553c25cb8973dfac069b143ee43ef31d5edcb1de4dc73048190549e02eb590c5d5805ba338b4d4c8e2b4acedd79b833e9a6edc199ba902"
+      },
+      {
+        "asof": "2025-06-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "value": "-2"
+            }
+          },
+          "fn": "rank_value",
+          "fn_hash": "da3c532c8519ccdd0862bab3ef1c0b44f51889f835fe92f73b9ae6c521e25fc5",
+          "ns": "stats.example.org"
+        },
+        "computed_by": "stats.example.org#86f6a94388a3f36d",
+        "inputs": [],
+        "issued": "2025-06-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "stats.example.org",
+        "summary": "A recorded value of rank_value.",
+        "tx": "2025-06-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "1.5",
+        "sig": "c20fb241e28f132669e50bd8cb0feb585bf5cdc401c884fdbaab845a4a3ba100a164f8af9766b4e833fe23afce8f15d9f673e9dfb8228638f8896b92193e8f0b"
+      },
+      {
+        "asof": "2025-06-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "value": "3"
+            }
+          },
+          "fn": "rank_value",
+          "fn_hash": "da3c532c8519ccdd0862bab3ef1c0b44f51889f835fe92f73b9ae6c521e25fc5",
+          "ns": "stats.example.org"
+        },
+        "computed_by": "stats.example.org#86f6a94388a3f36d",
+        "inputs": [],
+        "issued": "2025-06-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "stats.example.org",
+        "summary": "A recorded value of rank_value.",
+        "tx": "2025-06-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "2",
+        "sig": "4c4a43709c2ccdf4ea07ecd0c1578c76033a4e93a9c78089845eb8308ccea388ed31a91b063ebea3db3550c7266f8b0d4afe0b5dc13aa8095800d93f3d868a02"
+      },
+      {
+        "asof": "2025-06-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "value": "10"
+            }
+          },
+          "fn": "rank_value",
+          "fn_hash": "da3c532c8519ccdd0862bab3ef1c0b44f51889f835fe92f73b9ae6c521e25fc5",
+          "ns": "stats.example.org"
+        },
+        "computed_by": "stats.example.org#86f6a94388a3f36d",
+        "inputs": [],
+        "issued": "2025-06-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "stats.example.org",
+        "summary": "A recorded value of rank_value.",
+        "tx": "2025-06-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "4",
+        "sig": "98bf6dc95b933144bcd1bd28d51e2637f9d4698fec1a0d06fd956b1b3032a3f25c3842194ebbf29b5d107efd4c75fcf48bdd55b3bbf320c7cc5d6c99b3b0de01"
+      }
+    ]
+  },
+  "cell": {
+    "fn": "calc.example.net/f_month_difference",
+    "args": {
+      "m": {
+        "type": "month",
+        "value": "2024-03"
+      },
+      "m0": {
+        "type": "month",
+        "value": "2023-11"
+      }
+    }
+  },
+  "asof": "2026-03-16T00:00:00.000000Z",
+  "value": {
+    "type": "integer",
+    "value": "4"
+  },
+  "lineage": [],
+  "tx": "0001-01-01T00:00:00.000000Z",
+  "receipt_asof": "0001-01-01T00:00:00.000000Z",
+  "fuel_used": 3,
+  "receipt_hash": "7b452f61449bdeeca12a6e39f3ecb011be4888aa23ee297713f93c356ec546fa"
+}

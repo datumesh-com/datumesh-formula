@@ -1,0 +1,9 @@
+{
+  "id": "scalar/integer-negative",
+  "kind": "scalar",
+  "description": "spec-0.7.3: An integer may be negative.",
+  "valid": true,
+  "input": "{\n  \"value\": \"-7\",\n  \"type\": \"integer\"\n}",
+  "canonical": "{\"type\":\"integer\",\"value\":\"-7\"}",
+  "sha256": "4f54cefbd0ba7958fcee238070a4f047af7b5ed87f638d3eac1a540ecac13f54"
+}

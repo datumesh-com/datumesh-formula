@@ -1,0 +1,9 @@
+{
+  "id": "scalar/month-last",
+  "kind": "scalar",
+  "description": "spec-0.7.3: The last month of the calendar.",
+  "valid": true,
+  "input": "{\n  \"value\": \"9999-12\",\n  \"type\": \"month\"\n}",
+  "canonical": "{\"type\":\"month\",\"value\":\"9999-12\"}",
+  "sha256": "eab807d2d63291b379ef442b7ced0ee65cb87922903b70cd376b5d719a800571"
+}

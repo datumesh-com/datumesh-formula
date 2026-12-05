@@ -1,0 +1,9 @@
+{
+  "id": "function/returns-year",
+  "kind": "function",
+  "description": "spec-0.7.3: A function may return a year.",
+  "valid": true,
+  "input": "{\n  \"signature\": {\n    \"returns\": \"year\",\n    \"args\": {\n      \"country\": {\n        \"valid\": false,\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "canonical": "{\"code\":{\"body\":\"\",\"lang\":\"stored\"},\"inputs\":[],\"signature\":{\"args\":{\"country\":{\"type\":\"string\",\"valid\":false}},\"returns\":\"year\"}}",
+  "sha256": "4c6be7062de40643cc0be17c37783eb812a25d9be3bf9c0563870c0c7edcbc77"
+}

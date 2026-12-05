@@ -1,0 +1,9 @@
+{
+  "id": "function/unit-milligram",
+  "kind": "function",
+  "description": "spec-0.7.3: `mg` is a listed unit (units.md, spec-0.7.3).",
+  "valid": true,
+  "input": "{\n  \"signature\": {\n    \"returns\": {\n      \"unit\": \"mg\",\n      \"type\": \"number\"\n    },\n    \"args\": {\n      \"year\": {\n        \"valid\": true,\n        \"type\": \"year\"\n      },\n      \"country\": {\n        \"valid\": false,\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "canonical": "{\"code\":{\"body\":\"\",\"lang\":\"stored\"},\"inputs\":[],\"signature\":{\"args\":{\"country\":{\"type\":\"string\",\"valid\":false},\"year\":{\"type\":\"year\",\"valid\":true}},\"returns\":{\"type\":\"number\",\"unit\":\"mg\"}}}",
+  "sha256": "5e66cfc6b5aae2b2ac2ba80caf53e31cb81830cc63ec803191560c44e258f731"
+}

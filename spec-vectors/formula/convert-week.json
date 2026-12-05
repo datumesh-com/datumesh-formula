@@ -1,0 +1,190 @@
+{
+  "id": "formula/convert-week",
+  "kind": "formula",
+  "description": "spec-0.7.3: convert takes wk in the time group.",
+  "valid": true,
+  "input": "convert(x, \"d\")",
+  "env": {
+    "aliases": {},
+    "functions": {
+      "stats.example.org/co2": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "Mt"
+          },
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/co2_now": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true,
+              "default": "asof"
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "Mt"
+          },
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/population": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": "integer",
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/cpi": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "month": {
+              "type": "month",
+              "valid": true
+            },
+            "series": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "percent"
+          },
+          "order": [
+            "series",
+            "month"
+          ]
+        }
+      },
+      "stats.example.org/rank": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": "string",
+          "order": [
+            "n",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/rank_value": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "valid": false
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          },
+          "order": [
+            "n"
+          ]
+        }
+      }
+    },
+    "name": "calc.example.net/f",
+    "signature": {
+      "args": {
+        "x": {
+          "type": "number",
+          "unit": "wk",
+          "valid": false
+        }
+      },
+      "order": [
+        "x"
+      ],
+      "returns": {
+        "type": "number",
+        "unit": "d"
+      }
+    }
+  },
+  "ast": "{\"args\":[{\"name\":\"x\",\"node\":\"var\"},{\"node\":\"str\",\"value\":\"d\"}],\"fn\":\"convert\",\"named\":{},\"node\":\"call\"}",
+  "ast_sha256": "f815d19406b9034e528e9dd1357a75f91dfb9d1e9b160add7bdeb85396c916b4",
+  "body": "convert(x, \"d\")\n",
+  "inputs": [],
+  "returns": {
+    "type": "number",
+    "unit": "d"
+  },
+  "asof_dependent": false
+}

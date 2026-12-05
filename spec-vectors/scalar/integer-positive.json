@@ -1,0 +1,9 @@
+{
+  "id": "scalar/integer-positive",
+  "kind": "scalar",
+  "description": "spec-0.7.3: An integer: a whole number written as a number without a fraction.",
+  "valid": true,
+  "input": "{\n  \"value\": \"42\",\n  \"type\": \"integer\"\n}",
+  "canonical": "{\"type\":\"integer\",\"value\":\"42\"}",
+  "sha256": "6f3b7a1c75fa346fa72d1c60318f7c1c64a63473ebed4772c2642fc6b54ce3b9"
+}

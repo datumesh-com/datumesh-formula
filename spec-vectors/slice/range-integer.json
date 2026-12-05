@@ -1,0 +1,10 @@
+{
+  "id": "slice/range-integer",
+  "kind": "slice",
+  "description": "spec-0.7.3: A range object over integers.",
+  "valid": true,
+  "input": "{\n  \"ns\": \"stats.example.org\",\n  \"fn_hash\": \"ca2183dffdd79558d2ca1bb8d4d913a334dd0a32351d75706b0a860282f2e19f\",\n  \"fn\": \"count\",\n  \"args\": {\n    \"n\": {\n      \"type\": \"integer\",\n      \"lo\": \"-10\",\n      \"hi\": \"10\"\n    }\n  }\n}",
+  "canonical": "{\"args\":{\"n\":{\"hi\":\"10\",\"lo\":\"-10\",\"type\":\"integer\"}},\"fn\":\"count\",\"fn_hash\":\"ca2183dffdd79558d2ca1bb8d4d913a334dd0a32351d75706b0a860282f2e19f\",\"ns\":\"stats.example.org\"}",
+  "sha256": "a6777d02cbb863cf5d7b5ccd3bbd51e92af6a0ecedc66b5873af560724263541",
+  "slice_id": "a6777d02cbb863cf5d7b5ccd3bbd51e92af6a0ecedc66b5873af560724263541"
+}

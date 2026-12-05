@@ -1,0 +1,9 @@
+{
+  "id": "scalar/year-first",
+  "kind": "scalar",
+  "description": "spec-0.7.3: The first year of the calendar is 0001.",
+  "valid": true,
+  "input": "{\n  \"value\": \"0001\",\n  \"type\": \"year\"\n}",
+  "canonical": "{\"type\":\"year\",\"value\":\"0001\"}",
+  "sha256": "9dbd8a5bad6e2b8b2d4fe75bcf5a6a1e61cbec7c2276b65be002b9ea7602a7fd"
+}

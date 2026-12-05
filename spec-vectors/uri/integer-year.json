@@ -1,0 +1,48 @@
+{
+  "id": "uri/integer-year",
+  "kind": "uri",
+  "description": "spec-0.7.3: An integer and a year appear in their lexical forms; - and digits are literal.",
+  "valid": true,
+  "input": "cell://stats.example.org/co2?country=DEU&n=-3&year=2024",
+  "signature": {
+    "args": {
+      "country": {
+        "type": "string",
+        "valid": false
+      },
+      "n": {
+        "type": "integer",
+        "valid": false
+      },
+      "year": {
+        "type": "year",
+        "valid": true
+      }
+    },
+    "returns": {
+      "type": "number",
+      "unit": "Mt"
+    }
+  },
+  "object": {
+    "args": {
+      "country": {
+        "type": "string",
+        "value": "DEU"
+      },
+      "n": {
+        "type": "integer",
+        "value": "-3"
+      },
+      "year": {
+        "type": "year",
+        "value": "2024"
+      }
+    },
+    "fn": "co2",
+    "ns": "stats.example.org"
+  },
+  "canonical": "{\"args\":{\"country\":{\"type\":\"string\",\"value\":\"DEU\"},\"n\":{\"type\":\"integer\",\"value\":\"-3\"},\"year\":{\"type\":\"year\",\"value\":\"2024\"}},\"fn\":\"co2\",\"ns\":\"stats.example.org\"}",
+  "sha256": "af92418c5b6a3eb6ff1ee01ab28c9b2995b431b85e141c876536f60f6c55a890",
+  "https": "https://mesh.example/cell/stats.example.org/co2?country=DEU&n=-3&year=2024"
+}

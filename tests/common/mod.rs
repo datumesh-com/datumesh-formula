@@ -1,5 +1,6 @@
 //! Loading the vendored spec vectors (`spec-vectors/`: every vector of datumesh-spec at `39d6849`, the
-//! spec-0.6.2 branch, 1870 of them).
+//! spec-0.6.2 branch, 1870 of them; later revisions as the counts in `classes_methods.rs` say, and since the units round
+//! the 283 vectors of spec-0.7.3's units, integer, year and month round, without the X round's decimal samples).
 #![allow(dead_code)]
 
 pub mod check;
@@ -89,9 +90,20 @@ pub fn is_class_vector(path: &str) -> bool {
         || name.starts_with("call-class-")
 }
 
-/// The vectors of `kind` that are not class vectors (the vectors of spec-0.4.2).
+/// The vectors of `kind` that are not class vectors (the vectors of spec-0.4.2), nor the units round's (spec-0.7.3,
+/// `units_round.rs`'s).
 pub fn old_vectors_of_kind(kind: &str) -> Vec<(String, Value)> {
-    vectors_of_kind(kind).into_iter().filter(|(p, _)| !is_class_vector(p)).collect()
+    vectors_of_kind(kind).into_iter().filter(|(p, v)| !is_class_vector(p) && !is_units_round_vector(v)).collect()
+}
+
+/// A vector of the units, integer, year and month round (spec-0.7.3; CONTRACT-units-year-integer.md).
+pub fn is_units_round_vector(v: &Value) -> bool {
+    v.get("description").and_then(|d| d.as_str()).is_some_and(|d| d.starts_with("spec-0.7.3: "))
+}
+
+/// The units round's vectors of `kind`.
+pub fn units_round_vectors(kind: &str) -> Vec<(String, Value)> {
+    vectors_of_kind(kind).into_iter().filter(|(_, v)| is_units_round_vector(v)).collect()
 }
 
 /// The local vectors (`tests/vectors-local/`, written by `tools/gen_class_vectors.py`): `formula-eval`

@@ -1,0 +1,9 @@
+{
+  "id": "function/year-extent-range",
+  "kind": "function",
+  "description": "spec-0.7.3: A range extent of years (7).",
+  "valid": true,
+  "input": "{\n  \"signature\": {\n    \"returns\": {\n      \"unit\": \"1\",\n      \"type\": \"number\"\n    },\n    \"args\": {\n      \"y\": {\n        \"extent\": {\n          \"lo\": \"2000\",\n          \"hi\": \"2024\"\n        },\n        \"valid\": true,\n        \"type\": \"year\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "canonical": "{\"code\":{\"body\":\"\",\"lang\":\"stored\"},\"inputs\":[],\"signature\":{\"args\":{\"y\":{\"extent\":{\"hi\":\"2024\",\"lo\":\"2000\"},\"type\":\"year\",\"valid\":true}},\"returns\":{\"type\":\"number\",\"unit\":\"1\"}}}",
+  "sha256": "30c079bd55d5f925a635d6d3fd60c8939a0233447107206d7a9cacc2b030b5c1"
+}

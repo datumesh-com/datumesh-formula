@@ -1,0 +1,9 @@
+{
+  "id": "scalar/month",
+  "kind": "scalar",
+  "description": "spec-0.7.3: A month (3.9): YYYY-MM.",
+  "valid": true,
+  "input": "{\n  \"value\": \"2024-03\",\n  \"type\": \"month\"\n}",
+  "canonical": "{\"type\":\"month\",\"value\":\"2024-03\"}",
+  "sha256": "d948bab2dfa6537b05d5a876a33878eba38212d75f4e80972c77e3bfb728331a"
+}

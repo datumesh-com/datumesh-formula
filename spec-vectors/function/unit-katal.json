@@ -1,0 +1,9 @@
+{
+  "id": "function/unit-katal",
+  "kind": "function",
+  "description": "spec-0.7.3: `kat` is a listed unit (units.md, spec-0.7.3).",
+  "valid": true,
+  "input": "{\n  \"signature\": {\n    \"returns\": {\n      \"unit\": \"kat\",\n      \"type\": \"number\"\n    },\n    \"args\": {\n      \"year\": {\n        \"valid\": true,\n        \"type\": \"year\"\n      },\n      \"country\": {\n        \"valid\": false,\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "canonical": "{\"code\":{\"body\":\"\",\"lang\":\"stored\"},\"inputs\":[],\"signature\":{\"args\":{\"country\":{\"type\":\"string\",\"valid\":false},\"year\":{\"type\":\"year\",\"valid\":true}},\"returns\":{\"type\":\"number\",\"unit\":\"kat\"}}}",
+  "sha256": "ee399dcfced92d2ce4b9752dbf722a4c82d96a64cf09346ccb6d5ae6bfc37e51"
+}

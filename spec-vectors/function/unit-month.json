@@ -1,0 +1,9 @@
+{
+  "id": "function/unit-month",
+  "kind": "function",
+  "description": "spec-0.7.3: `mo` is a listed unit (units.md, spec-0.7.3).",
+  "valid": true,
+  "input": "{\n  \"signature\": {\n    \"returns\": {\n      \"unit\": \"mo\",\n      \"type\": \"number\"\n    },\n    \"args\": {\n      \"year\": {\n        \"valid\": true,\n        \"type\": \"year\"\n      },\n      \"country\": {\n        \"valid\": false,\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "canonical": "{\"code\":{\"body\":\"\",\"lang\":\"stored\"},\"inputs\":[],\"signature\":{\"args\":{\"country\":{\"type\":\"string\",\"valid\":false},\"year\":{\"type\":\"year\",\"valid\":true}},\"returns\":{\"type\":\"number\",\"unit\":\"mo\"}}}",
+  "sha256": "1db6785e5b67aa12b354efaed00e6be44a7eb4c70f326dac66adf98f9f579e78"
+}

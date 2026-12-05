@@ -1,0 +1,24 @@
+{
+  "id": "invalid/uri-month-thirteen",
+  "kind": "uri",
+  "description": "spec-0.7.3: A month value runs from 01 to 12.",
+  "valid": false,
+  "input": "cell://stats.example.org/cpi?month=2024-13&series=all",
+  "signature": {
+    "args": {
+      "month": {
+        "type": "month",
+        "valid": true
+      },
+      "series": {
+        "type": "string",
+        "valid": false
+      }
+    },
+    "returns": {
+      "type": "number",
+      "unit": "percent"
+    }
+  },
+  "error": "E_CANON_MONTH"
+}

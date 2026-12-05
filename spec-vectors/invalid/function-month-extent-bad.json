@@ -1,0 +1,8 @@
+{
+  "id": "invalid/function-month-extent-bad",
+  "kind": "function",
+  "description": "spec-0.7.3: Extent values are months.",
+  "valid": false,
+  "input": "{\n  \"signature\": {\n    \"returns\": {\n      \"unit\": \"1\",\n      \"type\": \"number\"\n    },\n    \"args\": {\n      \"m\": {\n        \"extent\": [\n          \"2024-13\"\n        ],\n        \"valid\": true,\n        \"type\": \"month\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "error": "E_CANON_MONTH"
+}

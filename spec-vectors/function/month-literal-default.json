@@ -1,0 +1,9 @@
+{
+  "id": "function/month-literal-default",
+  "kind": "function",
+  "description": "spec-0.7.3: A literal default of a month.",
+  "valid": true,
+  "input": "{\n  \"signature\": {\n    \"returns\": {\n      \"unit\": \"1\",\n      \"type\": \"number\"\n    },\n    \"args\": {\n      \"m\": {\n        \"default\": \"2024-03\",\n        \"valid\": true,\n        \"type\": \"month\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "canonical": "{\"code\":{\"body\":\"\",\"lang\":\"stored\"},\"inputs\":[],\"signature\":{\"args\":{\"m\":{\"default\":\"2024-03\",\"type\":\"month\",\"valid\":true}},\"returns\":{\"type\":\"number\",\"unit\":\"1\"}}}",
+  "sha256": "7a97e8047de4438ea5d8f48d6679bbbc6dc4ed042937016a8c3f0cf130d5cc04"
+}

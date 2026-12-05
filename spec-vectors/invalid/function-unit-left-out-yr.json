@@ -1,0 +1,8 @@
+{
+  "id": "invalid/function-unit-left-out-yr",
+  "kind": "function",
+  "description": "spec-0.7.3: yr is not a unit: a is the year of time.",
+  "valid": false,
+  "input": "{\n  \"signature\": {\n    \"returns\": {\n      \"unit\": \"yr\",\n      \"type\": \"number\"\n    },\n    \"args\": {\n      \"year\": {\n        \"valid\": true,\n        \"type\": \"year\"\n      },\n      \"country\": {\n        \"valid\": false,\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "error": "E_CANON_UNIT"
+}

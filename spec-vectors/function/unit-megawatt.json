@@ -1,0 +1,9 @@
+{
+  "id": "function/unit-megawatt",
+  "kind": "function",
+  "description": "spec-0.7.3: `MW` is a listed unit (units.md, spec-0.7.3).",
+  "valid": true,
+  "input": "{\n  \"signature\": {\n    \"returns\": {\n      \"unit\": \"MW\",\n      \"type\": \"number\"\n    },\n    \"args\": {\n      \"year\": {\n        \"valid\": true,\n        \"type\": \"year\"\n      },\n      \"country\": {\n        \"valid\": false,\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "canonical": "{\"code\":{\"body\":\"\",\"lang\":\"stored\"},\"inputs\":[],\"signature\":{\"args\":{\"country\":{\"type\":\"string\",\"valid\":false},\"year\":{\"type\":\"year\",\"valid\":true}},\"returns\":{\"type\":\"number\",\"unit\":\"MW\"}}}",
+  "sha256": "21c24c02d1b60ab8bf8df35368042c805ba1ad0f74c2ed532577d3676b6369b9"
+}

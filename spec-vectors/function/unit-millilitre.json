@@ -1,0 +1,9 @@
+{
+  "id": "function/unit-millilitre",
+  "kind": "function",
+  "description": "spec-0.7.3: `mL` is a listed unit (units.md, spec-0.7.3).",
+  "valid": true,
+  "input": "{\n  \"signature\": {\n    \"returns\": {\n      \"unit\": \"mL\",\n      \"type\": \"number\"\n    },\n    \"args\": {\n      \"year\": {\n        \"valid\": true,\n        \"type\": \"year\"\n      },\n      \"country\": {\n        \"valid\": false,\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "canonical": "{\"code\":{\"body\":\"\",\"lang\":\"stored\"},\"inputs\":[],\"signature\":{\"args\":{\"country\":{\"type\":\"string\",\"valid\":false},\"year\":{\"type\":\"year\",\"valid\":true}},\"returns\":{\"type\":\"number\",\"unit\":\"mL\"}}}",
+  "sha256": "0a1f5165aa52259e84cf2cd96cd64e14185de2b6c19abc6299af32933a313714"
+}

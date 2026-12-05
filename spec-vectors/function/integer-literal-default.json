@@ -1,0 +1,9 @@
+{
+  "id": "function/integer-literal-default",
+  "kind": "function",
+  "description": "spec-0.7.3: A literal default of an integer is its lexical form (7).",
+  "valid": true,
+  "input": "{\n  \"signature\": {\n    \"returns\": {\n      \"unit\": \"1\",\n      \"type\": \"number\"\n    },\n    \"args\": {\n      \"n\": {\n        \"default\": \"-3\",\n        \"valid\": false,\n        \"type\": \"integer\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "canonical": "{\"code\":{\"body\":\"\",\"lang\":\"stored\"},\"inputs\":[],\"signature\":{\"args\":{\"n\":{\"default\":\"-3\",\"type\":\"integer\",\"valid\":false}},\"returns\":{\"type\":\"number\",\"unit\":\"1\"}}}",
+  "sha256": "e79555982184aa05776c20312b5339b407489f65f88cf03e49a63dae73fe91aa"
+}

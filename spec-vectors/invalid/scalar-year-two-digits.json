@@ -1,0 +1,8 @@
+{
+  "id": "invalid/scalar-year-two-digits",
+  "kind": "scalar",
+  "description": "spec-0.7.3: A year is four digits.",
+  "valid": false,
+  "input": "{\n  \"value\": \"24\",\n  \"type\": \"year\"\n}",
+  "error": "E_CANON_YEAR"
+}

@@ -1,0 +1,8 @@
+{
+  "id": "invalid/function-year-extent-unordered",
+  "kind": "function",
+  "description": "spec-0.7.3: Extent values are strictly ascending.",
+  "valid": false,
+  "input": "{\n  \"signature\": {\n    \"returns\": {\n      \"unit\": \"1\",\n      \"type\": \"number\"\n    },\n    \"args\": {\n      \"y\": {\n        \"extent\": [\n          \"2024\",\n          \"2023\"\n        ],\n        \"valid\": true,\n        \"type\": \"year\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "error": "E_CANON_SET"
+}

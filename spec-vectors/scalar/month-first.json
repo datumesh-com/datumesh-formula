@@ -1,0 +1,9 @@
+{
+  "id": "scalar/month-first",
+  "kind": "scalar",
+  "description": "spec-0.7.3: The first month of the calendar.",
+  "valid": true,
+  "input": "{\n  \"value\": \"0001-01\",\n  \"type\": \"month\"\n}",
+  "canonical": "{\"type\":\"month\",\"value\":\"0001-01\"}",
+  "sha256": "16811bcd24c841ca3cedc89b2ee0fee92bf3b9b30b4e954fc0cba30ce31c0f23"
+}

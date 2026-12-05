@@ -1,0 +1,9 @@
+{
+  "id": "function/year-extent-list",
+  "kind": "function",
+  "description": "spec-0.7.3: An extent of years, ascending.",
+  "valid": true,
+  "input": "{\n  \"signature\": {\n    \"returns\": {\n      \"unit\": \"1\",\n      \"type\": \"number\"\n    },\n    \"args\": {\n      \"y\": {\n        \"extent\": [\n          \"2022\",\n          \"2023\",\n          \"2024\"\n        ],\n        \"valid\": true,\n        \"type\": \"year\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "canonical": "{\"code\":{\"body\":\"\",\"lang\":\"stored\"},\"inputs\":[],\"signature\":{\"args\":{\"y\":{\"extent\":[\"2022\",\"2023\",\"2024\"],\"type\":\"year\",\"valid\":true}},\"returns\":{\"type\":\"number\",\"unit\":\"1\"}}}",
+  "sha256": "25e765fd333d81a518e431c758c333c6a9959336ffb79131ec1bb4a5649f8b26"
+}

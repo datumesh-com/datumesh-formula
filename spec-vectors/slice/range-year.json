@@ -1,0 +1,10 @@
+{
+  "id": "slice/range-year",
+  "kind": "slice",
+  "description": "spec-0.7.3: A range object over years (4.2).",
+  "valid": true,
+  "input": "{\n  \"ns\": \"stats.example.org\",\n  \"fn_hash\": \"ca2183dffdd79558d2ca1bb8d4d913a334dd0a32351d75706b0a860282f2e19f\",\n  \"fn\": \"co2\",\n  \"args\": {\n    \"year\": {\n      \"type\": \"year\",\n      \"lo\": \"2000\",\n      \"hi\": \"2024\"\n    },\n    \"country\": {\n      \"value\": \"DEU\",\n      \"type\": \"string\"\n    }\n  }\n}",
+  "canonical": "{\"args\":{\"country\":{\"type\":\"string\",\"value\":\"DEU\"},\"year\":{\"hi\":\"2024\",\"lo\":\"2000\",\"type\":\"year\"}},\"fn\":\"co2\",\"fn_hash\":\"ca2183dffdd79558d2ca1bb8d4d913a334dd0a32351d75706b0a860282f2e19f\",\"ns\":\"stats.example.org\"}",
+  "sha256": "e0ce18373a5315cc69e1e04489b730dd2a1d0a68e2657eae225c978ec94fc61c",
+  "slice_id": "e0ce18373a5315cc69e1e04489b730dd2a1d0a68e2657eae225c978ec94fc61c"
+}

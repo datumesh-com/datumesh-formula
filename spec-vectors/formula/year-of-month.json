@@ -1,0 +1,185 @@
+{
+  "id": "formula/year-of-month",
+  "kind": "formula",
+  "description": "spec-0.7.3: year_of(month) is a year.",
+  "valid": true,
+  "input": "year_of(m)",
+  "env": {
+    "aliases": {},
+    "functions": {
+      "stats.example.org/co2": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "Mt"
+          },
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/co2_now": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true,
+              "default": "asof"
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "Mt"
+          },
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/population": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": "integer",
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/cpi": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "month": {
+              "type": "month",
+              "valid": true
+            },
+            "series": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "percent"
+          },
+          "order": [
+            "series",
+            "month"
+          ]
+        }
+      },
+      "stats.example.org/rank": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": "string",
+          "order": [
+            "n",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/rank_value": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "valid": false
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          },
+          "order": [
+            "n"
+          ]
+        }
+      }
+    },
+    "name": "calc.example.net/f",
+    "signature": {
+      "args": {
+        "m": {
+          "type": "month",
+          "valid": true
+        }
+      },
+      "order": [
+        "m"
+      ],
+      "returns": "year"
+    }
+  },
+  "ast": "{\"args\":[{\"name\":\"m\",\"node\":\"var\"}],\"fn\":\"year_of\",\"named\":{},\"node\":\"call\"}",
+  "ast_sha256": "ef1e8fb97fdff911b47169ef850a9a872ca103081934b639b8001582b4f32c90",
+  "body": "year_of(m)\n",
+  "inputs": [],
+  "returns": {
+    "type": "year"
+  },
+  "asof_dependent": false
+}

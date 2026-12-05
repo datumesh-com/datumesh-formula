@@ -1,0 +1,28 @@
+{
+  "id": "invalid/uri-integer-fraction",
+  "kind": "uri",
+  "description": "spec-0.7.3: An integer value has no fraction.",
+  "valid": false,
+  "input": "cell://stats.example.org/co2?country=DEU&n=1.5&year=2024",
+  "signature": {
+    "args": {
+      "country": {
+        "type": "string",
+        "valid": false
+      },
+      "n": {
+        "type": "integer",
+        "valid": false
+      },
+      "year": {
+        "type": "year",
+        "valid": true
+      }
+    },
+    "returns": {
+      "type": "number",
+      "unit": "Mt"
+    }
+  },
+  "error": "E_CANON_INTEGER"
+}

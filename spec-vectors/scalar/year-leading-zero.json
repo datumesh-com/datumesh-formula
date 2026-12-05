@@ -1,0 +1,9 @@
+{
+  "id": "scalar/year-leading-zero",
+  "kind": "scalar",
+  "description": "spec-0.7.3: A year below 1000 keeps its leading zero: 0999.",
+  "valid": true,
+  "input": "{\n  \"value\": \"0999\",\n  \"type\": \"year\"\n}",
+  "canonical": "{\"type\":\"year\",\"value\":\"0999\"}",
+  "sha256": "a61cb0b949d3e8935bdc981f6f4bce20aedbf3143cba0bf2f1e005b8f12a6321"
+}

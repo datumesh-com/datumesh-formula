@@ -1,0 +1,9 @@
+{
+  "id": "scalar/integer-population",
+  "kind": "scalar",
+  "description": "spec-0.7.3: A counting number above 2^32 (a population) is an integer.",
+  "valid": true,
+  "input": "{\n  \"value\": \"8300000000\",\n  \"type\": \"integer\"\n}",
+  "canonical": "{\"type\":\"integer\",\"value\":\"8300000000\"}",
+  "sha256": "095f11a4af92e2970727417005aa4071c7bfd7b193929d3bf906b65a46a47fc7"
+}

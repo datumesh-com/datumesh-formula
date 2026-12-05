@@ -1,0 +1,9 @@
+{
+  "id": "scalar/year",
+  "kind": "scalar",
+  "description": "spec-0.7.3: A year (3.9): four digits.",
+  "valid": true,
+  "input": "{\n  \"value\": \"2024\",\n  \"type\": \"year\"\n}",
+  "canonical": "{\"type\":\"year\",\"value\":\"2024\"}",
+  "sha256": "020e46b50fc479b2bcdf2bf763003d1e9de82f72e62a8feb4fbd090af91015f9"
+}

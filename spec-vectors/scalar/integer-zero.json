@@ -1,0 +1,9 @@
+{
+  "id": "scalar/integer-zero",
+  "kind": "scalar",
+  "description": "spec-0.7.3: An integer (3.8): zero is 0.",
+  "valid": true,
+  "input": "{\n  \"value\": \"0\",\n  \"type\": \"integer\"\n}",
+  "canonical": "{\"type\":\"integer\",\"value\":\"0\"}",
+  "sha256": "d87eaba320a77adbd2ad486966d75f7d76348e31036511a37d3859875a658fb9"
+}

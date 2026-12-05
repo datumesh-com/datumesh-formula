@@ -1,0 +1,9 @@
+{
+  "id": "scalar/year-last",
+  "kind": "scalar",
+  "description": "spec-0.7.3: The last year is 9999.",
+  "valid": true,
+  "input": "{\n  \"value\": \"9999\",\n  \"type\": \"year\"\n}",
+  "canonical": "{\"type\":\"year\",\"value\":\"9999\"}",
+  "sha256": "06404c83530b1e3ce687521da57f72eef368500bda92b847d40953bb92b45f1e"
+}

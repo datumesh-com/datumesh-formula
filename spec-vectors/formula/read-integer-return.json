@@ -1,0 +1,202 @@
+{
+  "id": "formula/read-integer-return",
+  "kind": "formula",
+  "description": "spec-0.7.3: A read returning an integer is a number in 1.",
+  "valid": true,
+  "input": "stats.example.org/population(country: c, year: y) * x",
+  "env": {
+    "aliases": {},
+    "functions": {
+      "stats.example.org/co2": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "Mt"
+          },
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/co2_now": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true,
+              "default": "asof"
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "Mt"
+          },
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/population": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": "integer",
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/cpi": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "month": {
+              "type": "month",
+              "valid": true
+            },
+            "series": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "percent"
+          },
+          "order": [
+            "series",
+            "month"
+          ]
+        }
+      },
+      "stats.example.org/rank": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": "string",
+          "order": [
+            "n",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/rank_value": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "valid": false
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          },
+          "order": [
+            "n"
+          ]
+        }
+      }
+    },
+    "name": "calc.example.net/f",
+    "signature": {
+      "args": {
+        "c": {
+          "type": "string",
+          "valid": false
+        },
+        "x": {
+          "type": "number",
+          "unit": "t",
+          "valid": false
+        },
+        "y": {
+          "type": "year",
+          "valid": true
+        }
+      },
+      "order": [
+        "c",
+        "x",
+        "y"
+      ],
+      "returns": {
+        "type": "number",
+        "unit": "t"
+      }
+    }
+  },
+  "ast": "{\"args\":[{\"args\":{\"country\":{\"name\":\"c\",\"node\":\"var\"},\"year\":{\"name\":\"y\",\"node\":\"var\"}},\"fn\":\"stats.example.org/population\",\"node\":\"read\"},{\"name\":\"x\",\"node\":\"var\"}],\"node\":\"op\",\"op\":\"*\"}",
+  "ast_sha256": "f004de5dee52c4292fb3117df677112424b1b3010ca1a54bcec681f56932e696",
+  "body": "stats.example.org/population(country: c, year: y) * x\n",
+  "inputs": [
+    "stats.example.org/population"
+  ],
+  "returns": {
+    "type": "number",
+    "unit": "t"
+  },
+  "asof_dependent": false
+}

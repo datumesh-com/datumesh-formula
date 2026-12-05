@@ -1,0 +1,8 @@
+{
+  "id": "invalid/scalar-integer-plus",
+  "kind": "scalar",
+  "description": "spec-0.7.3: No plus sign.",
+  "valid": false,
+  "input": "{\n  \"value\": \"+1\",\n  \"type\": \"integer\"\n}",
+  "error": "E_CANON_INTEGER"
+}

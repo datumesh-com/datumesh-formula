@@ -1,0 +1,8 @@
+{
+  "id": "invalid/scalar-integer-half",
+  "kind": "scalar",
+  "description": "spec-0.7.3: 1.5 is a number, not an integer.",
+  "valid": false,
+  "input": "{\n  \"value\": \"1.5\",\n  \"type\": \"integer\"\n}",
+  "error": "E_CANON_INTEGER"
+}

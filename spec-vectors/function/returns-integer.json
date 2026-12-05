@@ -1,0 +1,9 @@
+{
+  "id": "function/returns-integer",
+  "kind": "function",
+  "description": "spec-0.7.3: A counting number returned as an integer: the bare type name, no unit.",
+  "valid": true,
+  "input": "{\n  \"signature\": {\n    \"returns\": \"integer\",\n    \"args\": {\n      \"year\": {\n        \"valid\": true,\n        \"type\": \"year\"\n      },\n      \"country\": {\n        \"valid\": false,\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "canonical": "{\"code\":{\"body\":\"\",\"lang\":\"stored\"},\"inputs\":[],\"signature\":{\"args\":{\"country\":{\"type\":\"string\",\"valid\":false},\"year\":{\"type\":\"year\",\"valid\":true}},\"returns\":\"integer\"}}",
+  "sha256": "350ea875bbbffac7d33dcf8210c6ec4081287b11740c3cabf223a787cff3fc18"
+}

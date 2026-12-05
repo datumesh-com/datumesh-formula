@@ -1,0 +1,48 @@
+{
+  "id": "uri/year-leading-zero",
+  "kind": "uri",
+  "description": "spec-0.7.3: A year below 1000 keeps four digits in a URI.",
+  "valid": true,
+  "input": "cell://stats.example.org/co2?country=DEU&n=0&year=0999",
+  "signature": {
+    "args": {
+      "country": {
+        "type": "string",
+        "valid": false
+      },
+      "n": {
+        "type": "integer",
+        "valid": false
+      },
+      "year": {
+        "type": "year",
+        "valid": true
+      }
+    },
+    "returns": {
+      "type": "number",
+      "unit": "Mt"
+    }
+  },
+  "object": {
+    "args": {
+      "country": {
+        "type": "string",
+        "value": "DEU"
+      },
+      "n": {
+        "type": "integer",
+        "value": "0"
+      },
+      "year": {
+        "type": "year",
+        "value": "0999"
+      }
+    },
+    "fn": "co2",
+    "ns": "stats.example.org"
+  },
+  "canonical": "{\"args\":{\"country\":{\"type\":\"string\",\"value\":\"DEU\"},\"n\":{\"type\":\"integer\",\"value\":\"0\"},\"year\":{\"type\":\"year\",\"value\":\"0999\"}},\"fn\":\"co2\",\"ns\":\"stats.example.org\"}",
+  "sha256": "e19f4dd5b60521fe438d25525379ee4d3a42d0a5270e86c35e7a5814c89ddbb4",
+  "https": "https://mesh.example/cell/stats.example.org/co2?country=DEU&n=0&year=0999"
+}

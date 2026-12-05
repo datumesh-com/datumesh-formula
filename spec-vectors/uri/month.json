@@ -1,0 +1,40 @@
+{
+  "id": "uri/month",
+  "kind": "uri",
+  "description": "spec-0.7.3: A month appears as YYYY-MM.",
+  "valid": true,
+  "input": "cell://stats.example.org/cpi?month=2024-03&series=all",
+  "signature": {
+    "args": {
+      "month": {
+        "type": "month",
+        "valid": true
+      },
+      "series": {
+        "type": "string",
+        "valid": false
+      }
+    },
+    "returns": {
+      "type": "number",
+      "unit": "percent"
+    }
+  },
+  "object": {
+    "args": {
+      "month": {
+        "type": "month",
+        "value": "2024-03"
+      },
+      "series": {
+        "type": "string",
+        "value": "all"
+      }
+    },
+    "fn": "cpi",
+    "ns": "stats.example.org"
+  },
+  "canonical": "{\"args\":{\"month\":{\"type\":\"month\",\"value\":\"2024-03\"},\"series\":{\"type\":\"string\",\"value\":\"all\"}},\"fn\":\"cpi\",\"ns\":\"stats.example.org\"}",
+  "sha256": "563c43a5c67f79582afd8eb9dd2f3d323b253980400fdce866cc4cdec5d9a997",
+  "https": "https://mesh.example/cell/stats.example.org/cpi?month=2024-03&series=all"
+}

@@ -1,0 +1,191 @@
+{
+  "id": "formula/read-year-range",
+  "kind": "formula",
+  "description": "spec-0.7.3: A range over years.",
+  "valid": true,
+  "input": "sum(stats.example.org/co2(country: c, year: [2000..2002]))",
+  "env": {
+    "aliases": {},
+    "functions": {
+      "stats.example.org/co2": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "Mt"
+          },
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/co2_now": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true,
+              "default": "asof"
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "Mt"
+          },
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/population": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": "integer",
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/cpi": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "month": {
+              "type": "month",
+              "valid": true
+            },
+            "series": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "percent"
+          },
+          "order": [
+            "series",
+            "month"
+          ]
+        }
+      },
+      "stats.example.org/rank": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": "string",
+          "order": [
+            "n",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/rank_value": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "valid": false
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          },
+          "order": [
+            "n"
+          ]
+        }
+      }
+    },
+    "name": "calc.example.net/f",
+    "signature": {
+      "args": {
+        "c": {
+          "type": "string",
+          "valid": false
+        }
+      },
+      "order": [
+        "c"
+      ],
+      "returns": {
+        "type": "number",
+        "unit": "Mt"
+      }
+    }
+  },
+  "ast": "{\"args\":[{\"args\":{\"country\":{\"name\":\"c\",\"node\":\"var\"},\"year\":{\"hi\":{\"node\":\"num\",\"value\":\"2002\"},\"lo\":{\"node\":\"num\",\"value\":\"2000\"},\"node\":\"range\"}},\"fn\":\"stats.example.org/co2\",\"node\":\"read\"}],\"fn\":\"sum\",\"named\":{},\"node\":\"call\"}",
+  "ast_sha256": "78af0c11da2619d95f2555aecb304be9771d0e4a2479d59544477cd7cf61d969",
+  "body": "sum(stats.example.org/co2(country: c, year: [2000..2002]))\n",
+  "inputs": [
+    "stats.example.org/co2"
+  ],
+  "returns": {
+    "type": "number",
+    "unit": "Mt"
+  },
+  "asof_dependent": false
+}

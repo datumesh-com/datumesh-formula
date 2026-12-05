@@ -1,0 +1,8 @@
+{
+  "id": "invalid/function-year-default-asof-not-valid",
+  "kind": "function",
+  "description": "spec-0.7.3: The asof default needs a valid-time year.",
+  "valid": false,
+  "input": "{\n  \"signature\": {\n    \"returns\": {\n      \"unit\": \"1\",\n      \"type\": \"number\"\n    },\n    \"args\": {\n      \"y\": {\n        \"default\": \"asof\",\n        \"valid\": false,\n        \"type\": \"year\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "error": "E_CANON_TYPE"
+}

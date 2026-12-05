@@ -1,0 +1,9 @@
+{
+  "id": "function/integer-extent-range",
+  "kind": "function",
+  "description": "spec-0.7.3: A range extent of integers.",
+  "valid": true,
+  "input": "{\n  \"signature\": {\n    \"returns\": {\n      \"unit\": \"1\",\n      \"type\": \"number\"\n    },\n    \"args\": {\n      \"n\": {\n        \"extent\": {\n          \"lo\": \"-10\",\n          \"hi\": \"10\"\n        },\n        \"valid\": false,\n        \"type\": \"integer\"\n      }\n    }\n  },\n  \"inputs\": [],\n  \"code\": {\n    \"lang\": \"stored\",\n    \"body\": \"\"\n  }\n}",
+  "canonical": "{\"code\":{\"body\":\"\",\"lang\":\"stored\"},\"inputs\":[],\"signature\":{\"args\":{\"n\":{\"extent\":{\"hi\":\"10\",\"lo\":\"-10\"},\"type\":\"integer\",\"valid\":false}},\"returns\":{\"type\":\"number\",\"unit\":\"1\"}}}",
+  "sha256": "69929f147b9abe7a4b52df190c40661654b91706d9001305e03f43e81f74d760"
+}

@@ -1,0 +1,45 @@
+{
+  "id": "uri/year-slice",
+  "kind": "uri",
+  "description": "spec-0.7.3: A year argument may be open.",
+  "valid": true,
+  "input": "cell://stats.example.org/co2?country=DEU&n=1&year=*",
+  "signature": {
+    "args": {
+      "country": {
+        "type": "string",
+        "valid": false
+      },
+      "n": {
+        "type": "integer",
+        "valid": false
+      },
+      "year": {
+        "type": "year",
+        "valid": true
+      }
+    },
+    "returns": {
+      "type": "number",
+      "unit": "Mt"
+    }
+  },
+  "object": {
+    "args": {
+      "country": {
+        "type": "string",
+        "value": "DEU"
+      },
+      "n": {
+        "type": "integer",
+        "value": "1"
+      },
+      "year": "*"
+    },
+    "fn": "co2",
+    "ns": "stats.example.org"
+  },
+  "canonical": "{\"args\":{\"country\":{\"type\":\"string\",\"value\":\"DEU\"},\"n\":{\"type\":\"integer\",\"value\":\"1\"},\"year\":\"*\"},\"fn\":\"co2\",\"ns\":\"stats.example.org\"}",
+  "sha256": "575cb2a75d3db8683446d2ccec47e843699c3f60052c51cd824918b67c276db8",
+  "https": "https://mesh.example/cell/stats.example.org/co2?country=DEU&n=1&year=*"
+}

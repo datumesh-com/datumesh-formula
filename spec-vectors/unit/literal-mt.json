@@ -1,0 +1,8 @@
+{
+  "id": "unit/literal-mt",
+  "kind": "unit",
+  "description": "spec-0.7.3: A literal `Mt` resolves to itself.",
+  "valid": true,
+  "input": "{\n  \"descriptor\": {\n    \"signature\": {\n      \"order\": [\n        \"country\",\n        \"year\"\n      ],\n      \"returns\": {\n        \"unit\": \"Mt\",\n        \"type\": \"number\"\n      },\n      \"args\": {\n        \"year\": {\n          \"valid\": true,\n          \"type\": \"year\"\n        },\n        \"country\": {\n          \"valid\": false,\n          \"type\": \"string\"\n        }\n      }\n    },\n    \"inputs\": [],\n    \"code\": {\n      \"lang\": \"stored\",\n      \"body\": \"\"\n    }\n  },\n  \"cell\": {\n    \"ns\": \"stats.example.org\",\n    \"fn_hash\": \"ca2183dffdd79558d2ca1bb8d4d913a334dd0a32351d75706b0a860282f2e19f\",\n    \"fn\": \"co2\",\n    \"args\": {\n      \"year\": {\n        \"value\": \"2024\",\n        \"type\": \"year\"\n      },\n      \"country\": {\n        \"value\": \"DEU\",\n        \"type\": \"string\"\n      }\n    }\n  }\n}",
+  "unit": "Mt"
+}

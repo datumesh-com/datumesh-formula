@@ -1,0 +1,191 @@
+{
+  "id": "formula/read-year-default-asof",
+  "kind": "formula",
+  "description": "spec-0.7.3: An unbound year with the asof default is year_of(date_of(asof())) in the AST (7, 16.7).",
+  "valid": true,
+  "input": "stats.example.org/co2_now(country: c)",
+  "env": {
+    "aliases": {},
+    "functions": {
+      "stats.example.org/co2": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "Mt"
+          },
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/co2_now": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true,
+              "default": "asof"
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "Mt"
+          },
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/population": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "country": {
+              "type": "string",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": "integer",
+          "order": [
+            "country",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/cpi": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "month": {
+              "type": "month",
+              "valid": true
+            },
+            "series": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "percent"
+          },
+          "order": [
+            "series",
+            "month"
+          ]
+        }
+      },
+      "stats.example.org/rank": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "valid": false
+            },
+            "year": {
+              "type": "year",
+              "valid": true
+            }
+          },
+          "returns": "string",
+          "order": [
+            "n",
+            "year"
+          ]
+        }
+      },
+      "stats.example.org/rank_value": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "n": {
+              "type": "integer",
+              "valid": false
+            }
+          },
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          },
+          "order": [
+            "n"
+          ]
+        }
+      }
+    },
+    "name": "calc.example.net/f",
+    "signature": {
+      "args": {
+        "c": {
+          "type": "string",
+          "valid": false
+        }
+      },
+      "order": [
+        "c"
+      ],
+      "returns": {
+        "type": "number",
+        "unit": "Mt"
+      }
+    }
+  },
+  "ast": "{\"args\":{\"country\":{\"name\":\"c\",\"node\":\"var\"},\"year\":{\"args\":[{\"args\":[{\"args\":[],\"fn\":\"asof\",\"named\":{},\"node\":\"call\"}],\"fn\":\"date_of\",\"named\":{},\"node\":\"call\"}],\"fn\":\"year_of\",\"named\":{},\"node\":\"call\"}},\"fn\":\"stats.example.org/co2_now\",\"node\":\"read\"}",
+  "ast_sha256": "37db9c8a97ed9a1c5f8b67a5816ec6dc2fc39234ad550da68b16cf119e3873b3",
+  "body": "stats.example.org/co2_now(country: c, year: year_of(date_of(asof())))\n",
+  "inputs": [
+    "stats.example.org/co2_now"
+  ],
+  "returns": {
+    "type": "number",
+    "unit": "Mt"
+  },
+  "asof_dependent": true
+}

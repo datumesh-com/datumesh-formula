@@ -15,7 +15,7 @@ use datumesh_formula::memory::MemoryWorld;
 fn known_descriptors() -> BTreeMap<String, Value> {
     let mut out = BTreeMap::new();
     for kind in ["formula", "formula-eval", "excel"] {
-        for (_, v) in common::vectors_of_kind(kind) {
+        for (_, v) in common::vectors_of_kind(kind).into_iter().filter(|(_, v)| !common::is_units_round_vector(v)) {
             let fs: Vec<Value> = match kind {
                 "formula" => v
                     .get("env")
