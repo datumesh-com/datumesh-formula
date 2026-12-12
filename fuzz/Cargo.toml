@@ -9,7 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-datumesh-core = "0.3.4"
+datumesh-core = "0.4.0"
 datumesh-formula = { path = "..", default-features = false }
 
 [[bin]]

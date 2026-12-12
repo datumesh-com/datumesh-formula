@@ -2,6 +2,10 @@
 
 All notable changes to `datumesh-formula`.
 
+## 0.8.0 (2026-12-12)
+
+Built on datumesh-core 0.4.0 and, with the optional `engine` feature, datumesh-engine 0.8.0 and datumesh-store 0.8.0, all from crates.io.
+
 ## 0.7.0
 
 Requires datumesh-engine 0.7.0 and datumesh-store 0.7.0 (the listing release, CONTRACT-http-listing.md). No change of
