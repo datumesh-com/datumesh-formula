@@ -855,10 +855,15 @@ impl core::hash::Hash for datumesh_formula::units::Unit
 pub fn datumesh_formula::units::Unit::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::StructuralPartialEq for datumesh_formula::units::Unit
 pub const datumesh_formula::units::CURRENCIES: &[&str]
+pub const datumesh_formula::units::FIXED: &[&str]
 pub const datumesh_formula::units::PHYSICAL: &[&str]
 pub const datumesh_formula::units::RATIOS: &[&str]
+pub const datumesh_formula::units::SI: &[&str]
+pub const datumesh_formula::units::TIME: &[&str]
+pub const datumesh_formula::units::TONNE: &[&str]
 pub fn datumesh_formula::units::is_currency(&str) -> bool
 pub fn datumesh_formula::units::is_index_unit(&str) -> bool
+pub fn datumesh_formula::units::is_literal(&str) -> bool
 pub fn datumesh_formula::units::is_unit(&str) -> bool
 #[non_exhaustive] pub enum datumesh_formula::Code
 pub datumesh_formula::Code::Absent
@@ -1031,6 +1036,7 @@ pub fn datumesh_formula::ast::Node::fmt(&self, &mut core::fmt::Formatter<'_>) ->
 impl core::marker::StructuralPartialEq for datumesh_formula::ast::Node
 pub enum datumesh_formula::NumUnit
 pub datumesh_formula::NumUnit::Bare
+pub datumesh_formula::NumUnit::Bare::lit: datumesh_formula::check::Lit
 pub datumesh_formula::NumUnit::Bare::zero: bool
 pub datumesh_formula::NumUnit::Known(datumesh_formula::units::Unit)
 pub datumesh_formula::NumUnit::Varies
@@ -1090,9 +1096,12 @@ pub datumesh_formula::Ty::Blob
 pub datumesh_formula::Ty::Bool
 pub datumesh_formula::Ty::Date
 pub datumesh_formula::Ty::Instant
+pub datumesh_formula::Ty::Int
+pub datumesh_formula::Ty::Month
 pub datumesh_formula::Ty::Num(datumesh_formula::NumUnit)
 pub datumesh_formula::Ty::Slice(alloc::boxed::Box<datumesh_formula::Ty>, alloc::vec::Vec<datumesh_formula::KeyTy>)
 pub datumesh_formula::Ty::Str
+pub datumesh_formula::Ty::Year
 impl core::clone::Clone for datumesh_formula::Ty
 pub fn datumesh_formula::Ty::clone(&self) -> Self
 impl core::cmp::Eq for datumesh_formula::Ty
