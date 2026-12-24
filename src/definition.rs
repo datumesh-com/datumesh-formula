@@ -511,8 +511,9 @@ pub fn publish<S: datumesh_store::Store + ?Sized>(
 }
 
 /// A class's draft (K7, the classes round): its keys, its order, its parent (a class hash) and its
-/// methods' signatures by name, before the class is defined. `this` in a method of a class that is
-/// not yet bound is checked against the draft.
+/// methods by name, before the class is defined: each a signature (a method being written, always
+/// the class's own) or a function hash (a method already known, inherited when it is the parent's
+/// own, 16.3). `this` in a method of a class that is not yet bound is checked against the draft.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ClassDraft {
     keys: Value,
@@ -522,7 +523,7 @@ pub struct ClassDraft {
 }
 
 impl ClassDraft {
-    /// Read `{"keys": {...}, "order": [...], "parent": "<class hash>"?, "methods": {name: signature}}`.
+    /// Read `{"keys": {...}, "order": [...], "parent": "<class hash>"?, "methods": {name: signature | function hash}}`.
     pub fn from_value(v: &Value) -> Result<ClassDraft, EnvError> {
         let bad = |why: &str| EnvError(format!("class draft: {why}"));
         let keys = v.get("keys").filter(|k| matches!(k, Value::Object(_))).ok_or_else(|| bad("keys is an object"))?;
@@ -542,30 +543,52 @@ impl ClassDraft {
         Ok(ClassDraft { keys: keys.clone(), order, parent, methods })
     }
 
-    /// The flattened descriptor of the draft as class `class`, with a stored stub function for each of
-    /// its methods (a signature and no body), by name, so that the methods' hashes are the stubs'.
+    /// The flattened descriptor of the draft as class `class`, with a function for each of its
+    /// methods, by name. A method given as a signature is a stub (a signature and no body) with a
+    /// hash of its own; a method given as a function hash is that function, found by `callees`
+    /// (an unknown hash is an error), and it keeps its hash, so that 16.3 decides whether the class
+    /// inherits it.
     fn describe(
         &self,
         class: &str,
         inherited: &BTreeMap<String, String>,
-    ) -> Result<(ClassDescriptor, BTreeMap<String, Callee>), EnvError> {
+        callees: &dyn Callees,
+    ) -> Result<(ClassDescriptor, BTreeMap<String, Callee>), DefineError> {
         let ns = class.rsplit_once('/').map_or(class, |(n, _)| n);
         let mut stubs = BTreeMap::new();
         let mut hashes = Vec::new();
         for (m, sig) in &self.methods {
+            if let Value::String(h) = sig {
+                let Some(descriptor) = callees.function_descriptor(h).map_err(DefineError::Callees)? else {
+                    return Err(DefineError::Callees(format!(
+                        "class draft: the method {m} is the function {h}, which is not known"
+                    )));
+                };
+                hashes.push((m.clone(), Value::String(h.clone())));
+                stubs.insert(
+                    m.clone(),
+                    Callee { fn_hash: h.clone(), start: crate::eval::ZERO_INSTANT.to_string(), descriptor },
+                );
+                continue;
+            }
+            // A method being written is always the class's own, so its stub's hash must be no real
+            // function's, and above all not the parent's (a stub with the parent's hash would be
+            // inherited, 16.3). `code.lang` is any name, so the stub's is `draft_stub`, which no
+            // language runs, and its body names the method: no published function has this content.
             let stub = Value::Object(vec![
                 (
                     "code".to_string(),
                     Value::Object(vec![
-                        ("body".to_string(), Value::String(String::new())),
-                        ("lang".to_string(), Value::String("stored".to_string())),
+                        ("body".to_string(), Value::String(format!("{class}/{m}"))),
+                        ("lang".to_string(), Value::String("draft_stub".to_string())),
                     ]),
                 ),
                 ("inputs".to_string(), Value::Array(Vec::new())),
                 ("signature".to_string(), sig.clone()),
             ]);
-            let fd = FunctionDescriptor::from_value(&stub).map_err(|e| EnvError(e.to_string()))?;
-            let canonical = json::parse(&fd.canonical()).map_err(|e| EnvError(e.to_string()))?;
+            let bad = |e: datumesh_core::Error| DefineError::Formula(Error::new(Code::Syntax, e.to_string()));
+            let fd = FunctionDescriptor::from_value(&stub).map_err(bad)?;
+            let canonical = json::parse(&fd.canonical()).map_err(bad)?;
             hashes.push((m.clone(), Value::String(fd.hash())));
             stubs.insert(
                 m.clone(),
@@ -593,7 +616,8 @@ impl ClassDraft {
         if let Some(p) = &self.parent {
             members.push(("parent".to_string(), Value::String(p.clone())));
         }
-        let desc = ClassDescriptor::from_value(&Value::Object(members)).map_err(|e| EnvError(e.to_string()))?;
+        let desc = ClassDescriptor::from_value(&Value::Object(members))
+            .map_err(|e| DefineError::Formula(Error::new(Code::Syntax, e.to_string())))?;
         Ok((desc, stubs))
     }
 }
@@ -651,8 +675,9 @@ impl Callees for DraftCallees<'_> {
 
 /// Define `source` as the method `name` of the class `class`, whose draft gives the class before it
 /// is defined (K7, the classes round): as [`define_method`], with `this` checked against the draft's
-/// keys and signatures (`this.m` reads `class/m` by name, or the defining class's, 16.3, K5). The
-/// draft's methods are the stub functions of its class; the class itself is not bound.
+/// keys and methods (`this.m` reads `class/m` by name, or the defining class's, 16.3, K5). The
+/// draft's methods are stub functions of its class (given as signatures) or the functions known by
+/// the hashes given; the class itself is not bound.
 pub fn define_method_in_draft(
     class: &str,
     draft: &ClassDraft,
@@ -669,8 +694,7 @@ pub fn define_method_in_draft(
             inherited = pd.methods.clone();
         }
     }
-    let (desc, stubs) =
-        draft.describe(class, &inherited).map_err(|e| DefineError::Formula(Error::new(Code::Syntax, e.0)))?;
+    let (desc, stubs) = draft.describe(class, &inherited, callees)?;
     let hash = desc.hash();
     let wrapped = DraftCallees { class, own: name, desc, hash, stubs, inner: callees };
     define_in(name, source, signature, &BTreeMap::new(), &wrapped, at, Some(class))
