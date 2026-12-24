@@ -281,3 +281,90 @@ fn k10_an_absent_intermediate_is_not_a_parse_error() {
         other => panic!("{other}"),
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// K7 (override by the subclass's own method). A value of the draft's `methods` is either a signature
+// (a method being written now: always the class's own) or a string, the function hash of a method
+// already known, whose signature comes from the callees and whose inheritance is decided by the
+// ordinary rule of 16.3 (the same hash as the parent's is inherited).
+
+/// The signature of a method that takes only the key `k` (the keys of `par`), returning a number.
+fn k_only_sig() -> String {
+    format!(
+        r#"{{"args": {{"k": {{"type": "number", "unit": "1", "valid": false}}}}, "order": ["k"], "returns": {NUM1}}}"#
+    )
+}
+
+/// A subclass of `par` with no key of its own (`keys` and `order` as the parent's), whose `methods`
+/// are given as JSON text.
+fn same_keys_draft(methods: &str) -> ClassDraft {
+    let w = world();
+    ClassDraft::from_value(&v(&format!(
+        r#"{{"keys": {{"k": {{"type": "number", "unit": "1"}}}}, "order": ["k"], "parent": "{}", "methods": {methods}}}"#,
+        datumesh_core::ClassDescriptor::from_value(&w.par).unwrap().hash()
+    )))
+    .unwrap_or_else(|e| panic!("{e}"))
+}
+
+fn define_this_b(
+    draft: &ClassDraft,
+    env: &datumesh_formula::Env,
+) -> Result<datumesh_formula::definition::Definition, String> {
+    define_method_in_draft(SUB, draft, "calc.example.net/sub/c", "this.b() * 2", &v(&k_only_sig()), env, AT)
+        .map_err(|e| e.to_string())
+}
+
+/// A signature-only method with the signature of the parent's stored `b` is the class's own: `this.b()`
+/// reads `sub/b`, not `par/b` (its stub has the parent's hash, which must not make it inherited).
+#[test]
+fn k7_a_signature_only_override_with_an_equal_signature_is_the_classes_own() {
+    let w = world();
+    let draft = same_keys_draft(&format!(r#"{{"b": {}}}"#, k_only_sig()));
+    let env = w.env(&k_only_sig(), false, true);
+    let d = define_this_b(&draft, &env).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(d.compiled.inputs, ["calc.example.net/sub/b"]);
+}
+
+/// A method given as the hash the parent holds is inherited (16.3: the same hash): `this.b()` reads `par/b`.
+#[test]
+fn k7_a_method_given_as_the_parents_hash_is_inherited() {
+    let w = world();
+    let par_b = hash_of(&w.functions[&format!("{PAR}/b")]);
+    let draft = same_keys_draft(&format!(r#"{{"b": "{par_b}"}}"#));
+    let env = w.env(&k_only_sig(), false, true);
+    let d = define_this_b(&draft, &env).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(d.compiled.inputs, ["calc.example.net/par/b"]);
+}
+
+/// A method given as a hash that is not the parent's is the class's own: `this.b()` reads `sub/b`.
+#[test]
+fn k7_a_method_given_as_another_hash_is_the_classes_own() {
+    let w = world();
+    let other = computed("calc.example.net/par/b(k: k) + 1000\n", &["calc.example.net/par/b"], &k_only_sig());
+    let other_hash = hash_of(&other);
+    let draft = same_keys_draft(&format!(r#"{{"b": "{other_hash}"}}"#));
+    let mut env = w.env(&k_only_sig(), false, true);
+    // Known by hash to the callees, under a name that is not the class's.
+    env.add_function("calc.example.net/other/b", &other).unwrap();
+    let d = define_this_b(&draft, &env).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(d.compiled.inputs, ["calc.example.net/sub/b"]);
+    assert_eq!(d.descriptor.body, "calc.example.net/sub/b(k: k) * 2\n");
+}
+
+/// A hash the callees do not know is an error, never a panic.
+#[test]
+fn k7_a_method_given_as_an_unknown_hash_is_an_error() {
+    let w = world();
+    let unknown = "ab".repeat(32);
+    let env = w.env(&k_only_sig(), false, true);
+    let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let draft = ClassDraft::from_value(&v(&format!(
+            r#"{{"keys": {{"k": {{"type": "number", "unit": "1"}}}}, "order": ["k"], "parent": "{}", "methods": {{"b": "{unknown}"}}}}"#,
+            datumesh_core::ClassDescriptor::from_value(&w.par).unwrap().hash()
+        )))
+        .map_err(|e| e.to_string())?;
+        define_this_b(&draft, &env)
+    }));
+    let result = made.unwrap_or_else(|_| panic!("an unknown hash panicked"));
+    assert!(result.is_err(), "an unknown function hash must be refused");
+}
