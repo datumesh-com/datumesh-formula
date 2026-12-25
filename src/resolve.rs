@@ -15,7 +15,7 @@ use datumesh_core::{
     format_object_key, parse_object_key, ClassKey, KeyNormalisation, KeyValue, ObjectKey, Scalar, Type,
 };
 
-use crate::ast::{Ast, Node, NodeId, Op, ReadArg};
+use crate::ast::{lambda_key, Ast, Node, NodeId, Op, ReadArg};
 use crate::builtins::{params, Params, AGGREGATES};
 use crate::classes::{definer, DefinerError};
 use crate::env::{ArgDecl, Env, Signature, UnitDecl, UnitSide};
@@ -51,7 +51,7 @@ pub const MAX_NODES: usize = 65_536;
 /// Resolve a parse tree. Without an environment, aliases are errors and reads must be labelled
 /// (a printed body always is), and callees are not checked.
 pub(crate) fn resolve(tree: &Tree, env: Option<&Env>) -> Result<Ast, Error> {
-    let mut r = Resolver { tree, env, out: Vec::with_capacity(tree.nodes.len()) };
+    let mut r = Resolver { tree, env, out: Vec::with_capacity(tree.nodes.len()), unbound: Vec::new() };
     let root = r.node(tree.root)?;
     let ast = canonical(r.out, root);
     if ast.node_count() > MAX_NODES {
@@ -60,10 +60,20 @@ pub(crate) fn resolve(tree: &Tree, env: Option<&Env>) -> Result<Ast, Error> {
     Ok(ast)
 }
 
+/// The classes the walk of a body needs next and the environment does not have (16.3, "Links in a row"): those of
+/// the first link it cannot follow. Empty when the walk ends, or stops for another reason.
+pub(crate) fn unbound_classes(tree: &Tree, env: &Env) -> Vec<String> {
+    let mut r = Resolver { tree, env: Some(env), out: Vec::new(), unbound: Vec::new() };
+    let _ = r.node(tree.root);
+    r.unbound
+}
+
 struct Resolver<'a> {
     tree: &'a Tree,
     env: Option<&'a Env>,
     out: Vec<Node>,
+    /// The classes of a dispatch that the environment does not have (`unbound_classes`).
+    unbound: Vec<String>,
 }
 
 fn e(code: Code, detail: impl Into<String>) -> Error {
@@ -332,11 +342,21 @@ impl Resolver<'_> {
                 Ok(self.push(Node::Let { name: name.clone(), value: v, body: b }))
             }
             PNode::Lambda(params, body) => {
+                let mut named = Vec::with_capacity(params.len());
                 for p in params {
-                    check_variable(p)?;
+                    let (key, name) = lambda_key(p);
+                    if key != name && !is_name(key) {
+                        return Err(e(Code::Name, format!("not an argument name (SPEC 2.2): {key}")));
+                    }
+                    if key != name && (name == "this" || name == "super") {
+                        return Err(e(Code::Reserved, format!("{name} is reserved (16.3)")));
+                    }
+                    check_variable(name)?;
+                    // `day: day` is `day` (15.5).
+                    named.push(if key == name { name.to_string() } else { p.clone() });
                 }
                 let b = self.node(*body)?;
-                Ok(self.push(Node::Lambda { params: params.clone(), body: b }))
+                Ok(self.push(Node::Lambda { params: named, body: b }))
             }
             PNode::Read { pin: Some(pin), name, args, .. } => {
                 if !self.pins_allowed() {
@@ -765,19 +785,16 @@ impl Resolver<'_> {
             let bound = self.bind(name, Some(sig), pre, args)?;
             return Ok(self.push(Node::Read { fn_name: name.to_string(), fn_hash: None, args: bound }));
         }
-        if desc.lookup.as_deref() == Some(name) || !desc.methods.contains_key(name) {
+        // A method that reads itself (16.3): in the body of `N/m`, `m` is the method being defined, whatever the
+        // class has under that name now.
+        let own = env.method_of.as_deref() == Some(obj.class.as_str()) && env.name == format!("{}/{name}", obj.class);
+        if desc.lookup.as_deref() == Some(name) || !(own || desc.methods.contains_key(name)) {
             return Err(e(Code::Method, format!("{} has no method {name}", obj.class)));
         }
-        let fq = method_name(env, &obj.class, name)?;
-        // A method reads itself only where its class is bound with its hash (a stored override); a
-        // method of a draft (K7) that reads its own name through `this` is a mutual read (16.3).
-        if fq == env.name && !env.functions.contains_key(&fq) {
-            return Err(e(Code::Cycle, format!("{fq} reads itself through its method call (16.3)")));
-        }
-        let want = &desc.methods[name];
+        let fq = if own { env.name.clone() } else { method_name(env, &obj.class, name)? };
         let sig = env.signature_of(&fq).ok_or_else(|| e(Code::Unresolved, format!("{fq} has no binding")))?;
-        if let Some(f) = env.functions.get(&fq) {
-            if f.hash != *want {
+        if let Some(f) = env.functions.get(&fq).filter(|_| !own) {
+            if f.hash != desc.methods[name] {
                 return Err(e(Code::Method, format!("{fq} is not bound to the method's hash")));
             }
         }
@@ -790,6 +807,12 @@ impl Resolver<'_> {
         }
         let pre = self.pre_keys(&obj, &order[..k])?;
         let bound = self.bind(&fq, Some(sig), pre, args)?;
+        // With every argument the method's own, unchanged, it is the cell itself, which can only go in a circle.
+        let same = |x: NodeId, n: &str| matches!(&self.out[x as usize], Node::Var(v) if v == n);
+        let unchanged = bound.iter().all(|(n, a)| matches!(a, ReadArg::Expr(x) if same(*x, n)));
+        if own && unchanged {
+            return Err(e(Code::Cycle, format!("{fq} reads itself with its own arguments, unchanged (16.3)")));
+        }
         Ok(self.push(Node::Read { fn_name: fq, fn_hash: None, args: bound }))
     }
 
@@ -843,6 +866,7 @@ impl Resolver<'_> {
         }
         classes.sort();
         classes.dedup();
+        self.unbound = classes.iter().filter(|c| env.classes.get(c).is_none()).cloned().collect();
         let mut own: Option<Signature> = None;
         for c in &classes {
             let desc = env.classes.get(c).ok_or_else(|| e(Code::Unresolved, format!("{c} is not bound")))?;

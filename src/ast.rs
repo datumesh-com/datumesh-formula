@@ -210,7 +210,9 @@ pub enum Node {
     },
     /// A lambda.
     Lambda {
-        /// The parameters.
+        /// The parameters: the value's name, then the keys' names. A key given another name in the body
+        /// (15.3, provisional) is held as it prints, `key: name`; the JSON form has the name here and the key
+        /// in its member `keys`.
         params: Vec<String>,
         /// The body.
         body: NodeId,
@@ -482,12 +484,24 @@ impl Ast {
                         Node::Lambda { params, body } => {
                             seq.push(Item::Text("{\"body\":"));
                             seq.push(Item::Node(*body));
+                            let mut keys: Vec<(&str, &str)> =
+                                params.iter().map(|p| lambda_key(p)).filter(|(k, n)| k != n).collect();
+                            keys.sort_by_key(|(_, n)| *n);
+                            for (i, &(k, n)) in keys.iter().enumerate() {
+                                seq.push(Item::Text(if i == 0 { ",\"keys\":{" } else { "," }));
+                                seq.push(Item::Str(n));
+                                seq.push(Item::Text(":"));
+                                seq.push(Item::Str(k));
+                            }
+                            if !keys.is_empty() {
+                                seq.push(Item::Text("}"));
+                            }
                             seq.push(Item::Text(",\"node\":\"lambda\",\"params\":["));
                             for (i, p) in params.iter().enumerate() {
                                 if i > 0 {
                                     seq.push(Item::Text(","));
                                 }
-                                seq.push(Item::Str(p));
+                                seq.push(Item::Str(lambda_key(p).1));
                             }
                             seq.push(Item::Text("]}"));
                         }
@@ -525,6 +539,12 @@ impl Ast {
         s.push('\n');
         s
     }
+}
+
+/// A lambda parameter (15.5): the open argument it names and its name in the body, which are one unless it is
+/// held as `key: name`.
+pub(crate) fn lambda_key(param: &str) -> (&str, &str) {
+    param.split_once(": ").unwrap_or((param, param))
 }
 
 /// The precedence level of a node as an operand (1: primary; 12: if, let, lambda).

@@ -78,7 +78,7 @@ impl NumUnit {
     }
 }
 
-/// A key of a slice: an open argument's name, type, unit (numbers) and valid-time flag.
+/// A key of a slice: an open argument's name, type, unit (numbers), valid-time flag and what it holds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct KeyTy {
     /// The argument name.
@@ -89,6 +89,30 @@ pub struct KeyTy {
     pub unit: Option<NumUnit>,
     /// Whether it is a valid-time argument.
     pub valid: bool,
+    /// What a string key holds (15.13, "Keys that can never be equal"): the classes its argument declares, or
+    /// one empty name for a plain string. Empty when it is not known, which joins with anything: a key of
+    /// another type, and every key of a stored body.
+    pub holds: Vec<String>,
+}
+
+/// Two joined keys of one name (15.13, "Keys that can never be equal"): `E_FORMULA_JOIN` when both are known and
+/// have nothing in common, an object's key against a plain string or against the key of another class.
+fn joinable(name: &str, a: &[String], b: &[String], what: &str) -> Result<(), Error> {
+    if a.is_empty() || b.is_empty() || a.iter().any(|c| b.contains(c)) {
+        return Ok(());
+    }
+    let text = |h: &[String]| match h {
+        [plain] if plain.is_empty() => "a plain string".to_string(),
+        classes => format!("the key of {}", classes.join(" or ")),
+    };
+    Err(e(
+        Code::Join,
+        format!(
+            "{what}: {name} holds {} on one side and {} on the other, so no two are ever equal: declare the class on both, or use via",
+            text(a),
+            text(b)
+        ),
+    ))
 }
 
 /// A type of the checker: the six scalars, and slices.
@@ -810,6 +834,9 @@ impl Checker<'_> {
                         if !same {
                             return Err(e(Code::Join, "an operator over two slices with different keys"));
                         }
+                        for (a, b) in lk.iter().zip(rk) {
+                            joinable(&a.name, &a.holds, &b.holds, &format!("a slice {} a slice", op.text()))?;
+                        }
                         let t = self.arith(op, le, re)?;
                         Ok(Ty::Slice(Box::new(t), lk.clone()))
                     }
@@ -858,6 +885,37 @@ impl Checker<'_> {
 
     // ------------------------------------------------------------------------------------
     // Reads.
+
+    /// What an open argument holds (15.13), when a formula is being defined; a stored body joins as it did.
+    fn holds(&self, decl: &ArgDecl) -> Vec<String> {
+        if self.env.stored_body || self.env.evaluating || decl.ty != Type::String {
+            return Vec::new();
+        }
+        decl.extras.classes.clone().unwrap_or_else(|| vec![String::new()])
+    }
+
+    /// The classes a scalar's expression says its object key is of: an argument or a read's return that
+    /// declares them. Empty when it does not say.
+    fn key_classes(&self, id: NodeId) -> Vec<String> {
+        let env = self.env;
+        let classes = match self.ast.node(id) {
+            Node::Var(n) => env.signature.args.get(n).and_then(|d| d.extras.classes.clone()),
+            Node::Read { fn_name, fn_hash, .. } => {
+                let sig = match fn_hash {
+                    Some(h) => crate::resolve::signature_by_hash(env, h),
+                    None => env.signature_of(fn_name),
+                };
+                sig.and_then(|s| s.returns_classes.clone())
+            }
+            Node::Dispatch { classes, method, .. } => classes
+                .first()
+                .and_then(|c| crate::resolve::method_name(env, c, method).ok())
+                .and_then(|fq| env.signature_of(&fq))
+                .and_then(|s| s.returns_classes.clone()),
+            _ => None,
+        };
+        classes.unwrap_or_default()
+    }
 
     fn read(&mut self, id: NodeId) -> Result<Ty, Error> {
         let ast = self.ast;
@@ -949,7 +1007,13 @@ impl Checker<'_> {
                         }),
                         _ => None,
                     };
-                    keys.push(KeyTy { name: name.clone(), ty: decl.ty, unit, valid: decl.valid });
+                    keys.push(KeyTy {
+                        name: name.clone(),
+                        ty: decl.ty,
+                        unit,
+                        valid: decl.valid,
+                        holds: self.holds(decl),
+                    });
                 }
                 Some(t) => {
                     if let (Some(got), Some(u)) = (num_view(t), &decl.unit) {
@@ -968,7 +1032,13 @@ impl Checker<'_> {
                             }),
                             _ => None,
                         };
-                        keys.push(KeyTy { name: name.clone(), ty: decl.ty, unit, valid: decl.valid });
+                        keys.push(KeyTy {
+                            name: name.clone(),
+                            ty: decl.ty,
+                            unit,
+                            valid: decl.valid,
+                            holds: self.holds(decl),
+                        });
                     }
                 }
             }
@@ -1258,7 +1328,7 @@ impl Checker<'_> {
                 return Err(e(Code::Type, format!("versions() takes instants, not {}", x.name())));
             }
         }
-        let key = KeyTy { name: "tx".to_string(), ty: Type::Instant, unit: None, valid: true };
+        let key = KeyTy { name: "tx".to_string(), ty: Type::Instant, unit: None, valid: true, holds: Vec::new() };
         Ok(Ty::Slice(Box::new(t), vec![key]))
     }
 
@@ -1651,7 +1721,7 @@ impl Checker<'_> {
         };
         for bk in bkeys {
             match keys.iter().find(|k| k.name == bk.name) {
-                Some(k) if k.ty == bk.ty => {}
+                Some(k) if k.ty == bk.ty => joinable(&k.name, &k.holds, &bk.holds, &format!("{f}()"))?,
                 _ => {
                     return Err(e(
                         Code::Join,
@@ -1731,7 +1801,10 @@ impl Checker<'_> {
                         same_unit(&xu, ku, &format!("{f}()"))?;
                     }
                 }
-                _ if x.scalar_type() == Some(key.ty) => {}
+                // A link looked up in a plain dimension, or in one of other classes (15.13).
+                _ if x.scalar_type() == Some(key.ty) => {
+                    joinable(&key.name, &key.holds, &self.key_classes(args[1]), &format!("{f}()"))?;
+                }
                 _ => {
                     return Err(e(Code::Type, format!("{f}(): the key is a {}, not a {}", key.ty.as_str(), x.name())));
                 }
@@ -1827,26 +1900,30 @@ impl Checker<'_> {
         };
         let mut pushed = 0;
         let mut result = Ok(());
-        for (i, p) in params.iter().enumerate() {
-            if self.scope.has(p) || params[..i].contains(p) {
+        for (i, param) in params.iter().enumerate() {
+            let (key, p) = crate::ast::lambda_key(param);
+            if self.scope.has(p) {
                 result = Err(e(Code::Shadow, format!("{p} is already a name here")));
                 break;
             }
             let t = if i == 0 {
                 (**elem).clone()
+            } else if params[1..i].iter().any(|q| crate::ast::lambda_key(q).0 == key) {
+                result = Err(e(Code::LambdaParam, format!("the open argument {key} is named twice")));
+                break;
             } else {
-                match keys.iter().find(|k| &k.name == p) {
+                match keys.iter().find(|k| k.name == key) {
                     Some(k) => match k.ty {
                         Type::Number => Ty::Num(k.unit.clone().unwrap_or(NumUnit::Known(Unit::one()))),
                         t => scalar(t),
                     },
                     None => {
-                        result = Err(e(Code::LambdaParam, format!("{p} is not an open argument of the slice")));
+                        result = Err(e(Code::LambdaParam, format!("{key} is not an open argument of the slice")));
                         break;
                     }
                 }
             };
-            self.scope.names.push((p.clone(), t, None));
+            self.scope.names.push((p.to_string(), t, None));
             pushed += 1;
         }
         let r = result.and_then(|_| {

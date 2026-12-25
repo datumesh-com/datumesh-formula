@@ -242,6 +242,13 @@ fn collect_names(
     Ok(names)
 }
 
+/// The classes the walk of `source` needs next and `env` does not have (16.3, "Links in a row"). A body that does
+/// not lex or parse needs none: `define` reports it.
+pub(crate) fn unbound_classes(source: &str, env: &Env) -> Vec<String> {
+    let Ok(tokens) = lex::lex(source) else { return Vec::new() };
+    deep(tokens.len(), || parse::parse(&tokens).map_or_else(|_| Vec::new(), |t| resolve::unbound_classes(&t, env)))
+}
+
 /// Run `f`, on a thread with a large stack when the body is long enough to nest deeply: the
 /// recursive descent at 256 levels needs more than the 2 MiB of a default thread in a debug
 /// build. Where threads cannot be spawned, `f` runs on the caller's stack.
