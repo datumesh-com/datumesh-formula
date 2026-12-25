@@ -2842,7 +2842,7 @@ fn listed_cells(f: &Function, slice: &SliceKey, names: &[String], at: &[Vec<Scal
         };
         out = out.iter().flat_map(|a| values.iter().map(move |v| with(a, v))).collect();
     }
-    out.sort_by(|a, b| cmp_args(a, b));
+    out.sort_by(cmp_args);
     Ok(out)
 }
 

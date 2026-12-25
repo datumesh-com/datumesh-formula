@@ -77,6 +77,9 @@ pub(crate) fn unbound_classes(tree: &Tree, env: &Env) -> Vec<String> {
 /// returns), or outside a method: reserved, as before it could be a value (16.3).
 const THIS_RESERVED: &str = "this is the receiver of a method call (this.m(...)) in a method's body, or an object where a string that names one is expected";
 
+/// The functions a read's object lists are of, and the read's class key arguments (15.13).
+type Lists = (Vec<String>, Vec<(String, ReadArg)>);
+
 struct Resolver<'a> {
     tree: &'a Tree,
     env: Option<&'a Env>,
@@ -506,7 +509,7 @@ impl Resolver<'_> {
 
     /// The object lists a read needs (see [`Resolver::listed`]) and its class key arguments; `None` when it
     /// needs none, or its class has none.
-    fn object_lists(&self, read: NodeId) -> Option<(Vec<String>, Vec<(String, ReadArg)>)> {
+    fn object_lists(&self, read: NodeId) -> Option<Lists> {
         let env = self.env.filter(|env| !env.stored_body && !env.evaluating)?;
         let Node::Read { fn_name, fn_hash: None, args } = &self.out[read as usize] else { return None };
         if args.iter().all(|(_, a)| matches!(a, ReadArg::Expr(_))) || *fn_name == env.name {
@@ -518,8 +521,7 @@ impl Resolver<'_> {
         if !f.signature.order.as_ref().is_some_and(|o| o.starts_with(&list.keys)) {
             return None;
         }
-        let whole =
-            |x: NodeId| literal_text(&self.out, x).and_then(|t| Decimal::parse(t)).is_none_or(|d| d.is_integer());
+        let whole = |x: NodeId| literal_text(&self.out, x).and_then(Decimal::parse).is_none_or(|d| d.is_integer());
         let unbounded = |k: &String| {
             let Some(d) = f.signature.args.get(k).filter(|d| d.extent.is_none()) else { return false };
             match args.iter().find(|(n, _)| n == k).map(|(_, a)| a) {

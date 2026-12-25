@@ -298,7 +298,8 @@ fn load_lists(env: &mut Env, callees: &dyn Callees, at: &str) -> Result<(), Defi
         .iter()
         .filter(|(_, f)| f.lang != "stored")
         .filter_map(|(n, _)| n.rsplit_once('/').map(|(class, _)| class.to_string()))
-        .filter(|class| env.classes.get(class).is_none())
+        // A function straight under a host is no method: `calc.example.net` is not a class name (2.3).
+        .filter(|class| crate::names::is_function_name(class) && env.classes.get(class).is_none())
         .collect();
     for class in read {
         let Some(c) = callees.bound_class(&class, at).map_err(DefineError::Callees)? else { continue };
