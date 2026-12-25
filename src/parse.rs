@@ -257,12 +257,18 @@ pub const FORBIDDEN: &[&str] = &[
 
 /// Parse a lexed body.
 pub(crate) fn parse(tokens: &[Token]) -> Result<Tree, Error> {
-    let mut p = Parser { t: tokens, i: 0, nodes: Vec::new(), depth: 0 };
-    let root = p.expr()?;
-    if p.peek().kind != Kind::End {
-        return Err(p.unexpected("the end"));
+    let mut p = Parser { t: tokens, i: 0, nodes: Vec::new(), depth: 0, bare_this: false };
+    let parsed = p.expr().and_then(|root| match p.peek().kind {
+        Kind::End => Ok(root),
+        _ => Err(p.unexpected("the end")),
+    });
+    match parsed {
+        Ok(root) => Ok(Tree { nodes: p.nodes, root }),
+        // A bare `this` in a body that does not parse is the first failure, as it was before `this` could be a
+        // value (16.3).
+        Err(e) if p.bare_this => Err(err(Code::Reserved, format!("this is reserved (16.3); and then: {}", e.detail))),
+        Err(e) => Err(e),
     }
-    Ok(Tree { nodes: p.nodes, root })
 }
 
 struct Parser<'a> {
@@ -270,6 +276,8 @@ struct Parser<'a> {
     i: usize,
     nodes: Vec<PNode>,
     depth: u32,
+    /// Whether a `this` that is no receiver was read.
+    bare_this: bool,
 }
 
 fn err(code: Code, detail: impl Into<String>) -> Error {
@@ -744,6 +752,7 @@ impl<'a> Parser<'a> {
             // E_FORMULA_RESERVED at the token, whatever follows.
             "this" | "super" if self.peek_at(1).is(".") || (t.text == "this" && !called) => {
                 self.bump();
+                self.bare_this |= !self.peek().is(".");
                 return Ok(self.push(if lower == "this" { PNode::This } else { PNode::Super }));
             }
             "this" | "super" => return Err(err(Code::Reserved, format!("{} is reserved (16.3)", t.text))),

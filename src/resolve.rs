@@ -52,6 +52,9 @@ pub const MAX_NODES: usize = 65_536;
 /// (a printed body always is), and callees are not checked.
 pub(crate) fn resolve(tree: &Tree, env: Option<&Env>) -> Result<Ast, Error> {
     let mut r = Resolver { tree, env, out: Vec::with_capacity(tree.nodes.len()), unbound: Vec::new() };
+    if matches!(tree.get(tree.root), PNode::This) && env.is_some_and(|env| env.signature.returns != Type::String) {
+        return Err(e(Code::Reserved, THIS_RESERVED));
+    }
     let root = r.value_or_object(tree.root)?;
     r.returned_object(root)?;
     let ast = canonical(r.out, root);
@@ -68,6 +71,10 @@ pub(crate) fn unbound_classes(tree: &Tree, env: &Env) -> Vec<String> {
     let _ = r.value_or_object(tree.root);
     r.unbound
 }
+
+/// A bare `this` where no string can stand (an operand of arithmetic, what a body that returns no string
+/// returns), or outside a method: reserved, as before it could be a value (16.3).
+const THIS_RESERVED: &str = "this is the receiver of a method call (this.m(...)) in a method's body, or an object where a string that names one is expected";
 
 struct Resolver<'a> {
     tree: &'a Tree,
@@ -306,11 +313,12 @@ impl Resolver<'_> {
                     cur = *l;
                 }
                 // An operand of `=` and `<>` may be an object (16.3).
-                let names = |op: &BinOp| matches!(op, BinOp::Eq | BinOp::Ne);
-                let first = spine.last().is_some_and(|(op, _)| names(op));
-                let mut acc = if first { self.value_or_object(cur)? } else { self.node(cur)? };
+                let mut acc = match spine.last() {
+                    Some((op, _)) => self.operand(*op, cur)?,
+                    None => self.node(cur)?,
+                };
                 for (op, r) in spine.into_iter().rev() {
-                    let rr = if names(&op) { self.value_or_object(r)? } else { self.node(r)? };
+                    let rr = self.operand(op, r)?;
                     acc = self.push(Node::Op { op: Op::from_binary(op), args: vec![acc, rr] });
                 }
                 Ok(acc)
@@ -321,6 +329,9 @@ impl Resolver<'_> {
                 while let PNode::Neg(x) = self.tree.get(cur) {
                     n += 1;
                     cur = *x;
+                }
+                if matches!(self.tree.get(cur), PNode::This) {
+                    return Err(e(Code::Reserved, THIS_RESERVED));
                 }
                 let mut acc = self.node(cur)?;
                 for _ in 0..n {
@@ -348,9 +359,7 @@ impl Resolver<'_> {
                 Code::Method,
                 "this is a value only where a string that names an object is expected (16.3): an operand of = or <>, a class-typed argument or key, a branch of if, a let value, a return that declares its class",
             )),
-            PNode::This => {
-                Err(e(Code::Reserved, "this is the receiver of a method call (this.m(...)) in a method's body"))
-            }
+            PNode::This => Err(e(Code::Reserved, THIS_RESERVED)),
             PNode::Super => Err(e(Code::Reserved, "super is reserved (16.3)")),
             PNode::If(c, a, b) => {
                 let c = self.node(*c)?;
@@ -697,6 +706,19 @@ impl Resolver<'_> {
             },
             _ => true,
         })
+    }
+
+    /// An operand of a binary operator: of `=` and `<>` it may be an object (16.3).
+    fn operand(&mut self, op: BinOp, x: Id) -> Result<NodeId, Error> {
+        match op {
+            BinOp::Eq | BinOp::Ne => self.value_or_object(x),
+            BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Pow
+                if matches!(self.tree.get(x), PNode::This) =>
+            {
+                Err(e(Code::Reserved, THIS_RESERVED))
+            }
+            _ => self.node(x),
+        }
     }
 
     /// An expression where an object may stand as a value (16.3): the object, or any other expression.
