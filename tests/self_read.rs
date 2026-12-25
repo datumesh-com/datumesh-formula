@@ -146,7 +146,7 @@ fn the_exact_self_read_is_accepted_where_the_method_is_bound() {
     env.method_of = Some(a.to_string());
     let c = datumesh_formula::define("this.spin(n: n)", &env)
         .unwrap_or_else(|e| panic!("{}: {}", e.code.as_str(), e.detail));
-    assert_eq!(c.inputs, [f.clone()]);
+    assert_eq!(c.inputs, [f]);
 }
 
 #[test]
