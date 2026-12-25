@@ -27,8 +27,9 @@ Requires the unreleased datumesh-core with `ClassEnv::allow_generated`.
   parent does not open `E_CLASS_FINAL`, a written `super_` name `E_CLASS_MEMBER`.
 - **`definition::rebuilt_from`** gives a class answer's `rebuilt_from` (16.8) from stored descriptors.
 - **`Ast::children`** is public: a caller's walk of a body meets every kind of node.
-- **`super.a()` is refused when the parent's `a` reads itself** on its own object, directly or through other methods
-  (`E_CLASS_METHOD`, naming both): whether that read is of the parent's `a` or of the subclass's is not settled.
+- **A method that reads itself reads the subclass's.** In `S/super_a`, and in a rebuilt `S/a`, the parent's `a` reads `S/a` where
+  it read itself, as in C++: what `S` adds is added at every step. Methods of a class may read each other: a circle is refused
+  (`E_CLASS_METHOD`) only when every read along it leaves every argument unchanged.
 - **`definition::define_class_generated`** is `define_class` for a class that holds `super_` methods define made.
 - **`super` of a method the parent inherits** names the defining class (`D/m@<hash>`), as 16.3 has said since the classes
   round; it named the parent, whose name has no such cell. Its keys are those the method takes.

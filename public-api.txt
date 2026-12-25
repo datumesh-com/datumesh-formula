@@ -585,6 +585,7 @@ pub fn datumesh_formula::definition::object_list(&str, &dyn datumesh_formula::de
 pub fn datumesh_formula::definition::publish<S: datumesh_store::Store + ?core::marker::Sized>(&S, &datumesh_formula::definition::Definition, &str) -> core::result::Result<alloc::string::String, datumesh_store::error::Error>
 pub fn datumesh_formula::definition::publish_class<S: datumesh_store::Store + ?core::marker::Sized>(&S, &datumesh_formula::definition::ClassDefinition, &str) -> core::result::Result<alloc::string::String, datumesh_store::error::Error>
 pub fn datumesh_formula::definition::rebuilt_from(&str, &datumesh_core::class::ClassDescriptor, &dyn datumesh_formula::definition::Callees) -> core::result::Result<alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>, datumesh_formula::DefineError>
+pub fn datumesh_formula::definition::unchanged_circles(&alloc::collections::btree::map::BTreeMap<alloc::string::String, datumesh_core::json::Value>) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<alloc::string::String>>, datumesh_formula::DefineError>
 pub mod datumesh_formula::eval
 pub enum datumesh_formula::eval::PatternArg
 pub datumesh_formula::eval::PatternArg::Open

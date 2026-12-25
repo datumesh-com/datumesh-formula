@@ -2,9 +2,8 @@
 //! formulas. When a subclass `S` is defined, each formula it inherits that reads, on its own object, a
 //! method `S` overrides is defined again as `S`'s own, with the read replaced; and `super.a()` reads
 //! `S/super_a`, the parent's `a` with the same replacements, when the parent's `a` has such a read. A read
-//! that a method makes of itself is no such read, and follows the method: rebuilt as `S/a`, it reads `S/a`.
-//! `super.a()` of a parent's `a` that reads itself is refused for now: which `a` that read is of is not settled
-//! (one check, `Ancestors::back_to_itself`).
+//! that a method makes of itself is a read of a method by its name as any other: rebuilt as `S/a` or copied as
+//! `S/super_a`, it reads `S/a`.
 //!
 //! The rewriting renames reads in the parse tree of a stored body, which is the print of its canonical
 //! AST (15.6): every read is written out, with every argument labelled, so `this.b()`, the object
@@ -107,10 +106,7 @@ fn reserved(n: usize, m: &str) -> String {
 /// A read of the method's own object, by what it reads.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Target {
-    /// The method itself, by its name, with other arguments of its own (recursion). It follows the method,
-    /// and is no reason to rebuild it.
-    Itself,
-    /// A method by name: `this.m()`. An override of `m` reaches it.
+    /// A method by name: `this.m()`, the method itself too. An override of `m` reaches it.
     This(String),
     /// As `This`, when no class name is bound to the hash of the class that defines `m`, so that the
     /// read cannot be told by its name.
@@ -195,25 +191,19 @@ impl Ancestors {
     /// itself.
     fn body(&self, n: usize, m: &str, callees: &dyn Callees) -> Result<Option<Parsed>, DefineError> {
         let made = (0..n).find_map(|i| self.method(i, &reserved(n - i - 1, m)).map(|h| (i, h)));
-        let (at, hash, named) = match (made, self.method(n, m)) {
-            (Some((i, h)), _) => (i, h, reserved(n - i - 1, m)),
-            (None, Some(h)) => (self.definer(n, m).0, h, m.to_string()),
+        let (at, hash) = match (made, self.method(n, m)) {
+            (Some((i, h)), _) => (i, h),
+            (None, Some(h)) => (self.definer(n, m).0, h),
             (None, None) => return Ok(None),
         };
-        let itself = self.0[at].name.as_ref().map(|c| format!("{c}/{named}"));
         let own_keys = self.keys(n, m).unwrap_or_default();
         let missing = || {
             let why = "is not known here, so the overrides of this class cannot reach it (16.3)";
             class_error(ErrorCode::ClassMethod, m, format!("the function {hash} of the inherited method {m} {why}"))
         };
         let f = callees.function_descriptor(hash).map_err(DefineError::Callees)?.ok_or_else(missing)?;
-        Parsed::of(&f, |tree, name, pin, args| {
-            if pin.is_none() && itself.as_deref() == Some(name) {
-                return reads_own_object(tree, own_keys, own_keys, args).then_some(Target::Itself);
-            }
-            self.target(at, own_keys, tree, name, pin, args)
-        })
-        .map_err(|e| in_method(m, e.into()))
+        Parsed::of(&f, |tree, name, pin, args| self.target(at, own_keys, tree, name, pin, args))
+            .map_err(|e| in_method(m, e.into()))
     }
 
     /// What a read in a formula of the ancestor `at` is of, when it is of the method's own object: the
@@ -248,44 +238,6 @@ impl Ancestors {
             }
         };
         reads_own_object(tree, own_keys, keys, args).then_some(t)
-    }
-
-    /// The way from the `n`th ancestor's method `m` back to itself, by the methods it reads on its own object as the
-    /// class sees them (`own` are those it writes, which are not followed): `[a, a]` for one that reads itself. `None`
-    /// when it does not come back.
-    fn back_to_itself(
-        &self,
-        (n, m): (usize, &str),
-        own: &BTreeSet<String>,
-        callees: &dyn Callees,
-    ) -> Result<Option<Vec<String>>, DefineError> {
-        let start = (n, m.to_string());
-        let mut seen = BTreeSet::new();
-        let mut todo = vec![(start.clone(), vec![m.to_string()])];
-        while let Some((at, path)) = todo.pop() {
-            if !seen.insert(at.clone()) {
-                continue;
-            }
-            let body = match self.body(at.0, &at.1, callees) {
-                Err(DefineError::Callees(e)) => return Err(DefineError::Callees(e)),
-                b => b.ok().flatten(),
-            };
-            for (_, t) in body.iter().flat_map(|b| &b.reads) {
-                let to = match t {
-                    Target::Itself => at.clone(),
-                    Target::This(r) | Target::Unnamed(r) => (0, r.clone()),
-                    Target::Super(k, r) => (*k, r.clone()),
-                };
-                let path: Vec<String> = path.iter().cloned().chain([to.1.clone()]).collect();
-                if to == start {
-                    return Ok(Some(path));
-                }
-                if to.0 > 0 || !own.contains(&to.1) {
-                    todo.push((to, path));
-                }
-            }
-        }
-        Ok(None)
     }
 
     /// The method of an ancestor from the `from`th on that a pinned read is of (`super`), by its hash.
@@ -331,14 +283,12 @@ impl Parsed {
         Ok(Some(Parsed { tree, signature: signature.clone(), reads }))
     }
 
-    /// The body as the method `method` of the class `class`: each read that is `replaced`, and each read
-    /// of itself, is of the class's own method.
-    fn as_seen_by(&self, class: &str, method: &str, replaced: impl Fn(&Target) -> bool) -> Tree {
+    /// The body as the class `class` sees it: each read that is `replaced` is of the class's own method.
+    fn as_seen_by(&self, class: &str, replaced: impl Fn(&Target) -> bool) -> Tree {
         let mut tree = self.tree.clone();
-        for (i, t) in self.reads.iter().filter(|(_, t)| *t == Target::Itself || replaced(t)) {
+        for (i, t) in self.reads.iter().filter(|(_, t)| replaced(t)) {
             if let PNode::Read { name, pin, .. } = &mut tree.nodes[*i] {
                 *name = match t {
-                    Target::Itself => format!("{class}/{method}"),
                     Target::This(m) | Target::Unnamed(m) => format!("{class}/{m}"),
                     Target::Super(n, m) => format!("{class}/{}", reserved(*n, m)),
                 };
@@ -400,7 +350,6 @@ impl Reach {
 
     fn replaced(&self, t: &Target) -> bool {
         match t {
-            Target::Itself => false,
             Target::This(m) | Target::Unnamed(m) => self.own.contains(m) || self.reached.contains(&(0, m.clone())),
             Target::Super(n, m) => self.reached.contains(&(*n, m.clone())),
         }
@@ -437,14 +386,14 @@ impl Reach {
 
     /// The body of an ancestor's method as the class sees it. A replaced read whose method's class has no
     /// name is refused: what the method reads cannot be told, and it is not left static.
-    fn body(&self, class: &str, method: &str, at: &(usize, String)) -> Result<(Tree, &Value), DefineError> {
+    fn body(&self, class: &str, at: &(usize, String)) -> Result<(Tree, &Value), DefineError> {
         let b = &self.bodies[at];
         if let Some((_, Target::Unnamed(m))) =
             b.reads.iter().find(|(_, t)| matches!(t, Target::Unnamed(_)) && self.replaced(t))
         {
             return Err(unnamed(class, m));
         }
-        Ok((b.as_seen_by(class, method, |t| self.replaced(t)), &b.signature))
+        Ok((b.as_seen_by(class, |t| self.replaced(t)), &b.signature))
     }
 }
 
@@ -460,7 +409,7 @@ impl Reach {
 ///
 /// The codes of 16.3 come as [`DefineError::Descriptor`]: `E_CLASS_MEMBER` for a written name that is
 /// reserved, `E_CLASS_FINAL` for a rebuilt method that a final parent does not open, `E_CLASS_METHOD` for
-/// methods that read each other in a circle.
+/// methods that read each other in a circle with their arguments unchanged.
 pub fn define_subclasses(
     specs: &[SubclassSpec],
     callees: &dyn Callees,
@@ -538,42 +487,23 @@ fn define_one(spec: &SubclassSpec, callees: &dyn Callees, at: &str) -> Result<Su
         };
         reads_own_object(tree, keys, method_keys, args).then_some(t)
     };
-    // Whether a parent's method that reads itself would read, called by `super`, itself or this class's own is not
-    // settled: refused.
-    let settled = |m: &String, b: &Parsed| -> Result<(), DefineError> {
-        for (_, t) in &b.reads {
-            let Target::Super(n, a) = t else { continue };
-            if let Some(path) = ancestors.back_to_itself((*n, a), &reach.own, callees)? {
-                let way = if path.len() == 2 { String::new() } else { format!(" ({})", path.join(" reads ")) };
-                let why = "whether that read is of the parent's method or of this class's is not settled";
-                return Err(class_error(
-                    ErrorCode::ClassMethod,
-                    m,
-                    format!("{m} reads super.{a}, and the parent's {a} reads itself{way}: {why} (16.3)"),
-                ));
-            }
-        }
-        Ok(())
-    };
     let mut wanted = Vec::new();
     let mut to_rewrite = BTreeMap::new();
     for (m, _, d) in &own {
         let f = json::parse(&d.bytes).map_err(DefineError::Descriptor)?;
         let Some(b) = Parsed::of(&f, own_target)? else { continue };
-        settled(m, &b)?;
         let supers = reach.supers(&b);
         if !supers.is_empty() {
             wanted.extend(supers);
-            to_rewrite.insert(m.clone(), b.as_seen_by(class, m, |t| reach.replaced(t)));
+            to_rewrite.insert(m.clone(), b.as_seen_by(class, |t| reach.replaced(t)));
         }
     }
     // The methods given by hash are as they were defined: one that reads the parent's method, which this
     // class sees otherwise, is not kept static.
-    let mut given_reads: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut given = BTreeMap::new();
     for (m, h) in written.iter().filter(|(m, _)| reach.own.contains(*m)).filter_map(|(m, v)| Some((m, v.as_str()?))) {
         let Some(f) = callees.function_descriptor(h).map_err(DefineError::Callees)? else { continue };
         let Some(b) = Parsed::of(&f, own_target).map_err(|e| in_method(m, e.into()))? else { continue };
-        settled(m, &b)?;
         for (i, t) in b.reads.iter().filter(|(_, t)| reach.replaced(t)) {
             if let (PNode::Read { pin: Some(_), .. }, Target::Super(_, p)) = (&b.tree.nodes[*i], t) {
                 let why =
@@ -586,11 +516,7 @@ fn define_one(spec: &SubclassSpec, callees: &dyn Callees, at: &str) -> Result<Su
             }
         }
         wanted.extend(reach.supers(&b));
-        let inputs = f.get("inputs").and_then(|i| match i {
-            Value::Array(a) => Some(a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()),
-            _ => None,
-        });
-        given_reads.insert(m.clone(), inputs.unwrap_or_default());
+        given.insert(format!("{class}/{m}"), f);
     }
     // A rebuilt method that the parent itself wrote with `super` reads one too.
     wanted.extend(rebuilt.iter().flat_map(|m| reach.supers(&reach.bodies[&(0, m.clone())])));
@@ -614,12 +540,12 @@ fn define_one(spec: &SubclassSpec, callees: &dyn Callees, at: &str) -> Result<Su
     }
     let made = rebuilt.iter().map(|m| (m.clone(), (0, m.clone())));
     for (m, at) in made.chain(copies.iter().map(|at| (reserved(at.0, &at.1), at.clone()))) {
-        let (tree, sig) = reach.body(class, &m, &at)?;
+        let (tree, sig) = reach.body(class, &at)?;
         let definition = define(&m, &tree, sig)?;
         let from = ancestors.read_as(at.0, &at.1).ok_or_else(|| unnamed(class, &at.1))?;
         functions.push(Built { name: format!("{class}/{m}"), method: m, definition, from: Some(from) });
     }
-    let mut functions = in_reading_order(class, functions, &given_reads)?;
+    let mut functions = in_reading_order(class, functions, given)?;
     // The callees a definition names are the class's functions, not the draft's stubs.
     let hashes: BTreeMap<String, String> =
         functions.iter().map(|f| (f.name.clone(), f.definition.fn_hash.clone())).collect();
@@ -653,7 +579,6 @@ fn check_final(class: &str, ancestors: &Ancestors, reach: &Reach, rebuilt: &[Str
     let mut reads: Vec<String> = Vec::new();
     for (_, t) in reach.bodies[&(0, m.clone())].reads.iter().filter(|(_, t)| reach.replaced(t)) {
         let r = match t {
-            Target::Itself => continue,
             Target::This(r) | Target::Unnamed(r) => r.clone(),
             Target::Super(n, r) => reserved(*n, r),
         };
@@ -671,49 +596,88 @@ fn check_final(class: &str, ancestors: &Ancestors, reach: &Reach, rebuilt: &[Str
     ))
 }
 
-/// The functions, each after those of the class it reads. Methods that read each other in a circle are
-/// `E_CLASS_METHOD`, named; a method that reads itself is not a circle. `given` are the reads of the class's methods given by hash.
+/// The functions, each after those of the class it reads, as far as that can be: methods may read each other with other
+/// arguments, as one may read itself. `given` are the class's methods given by hash.
+///
+/// Methods that read each other in a circle are `E_CLASS_METHOD`, named, when every read along it gives the method
+/// read its arguments unchanged ([`unchanged_circles`]).
 fn in_reading_order(
     class: &str,
-    functions: Vec<Built>,
-    given: &BTreeMap<String, Vec<String>>,
+    mut functions: Vec<Built>,
+    given: BTreeMap<String, Value>,
 ) -> Result<Vec<Built>, DefineError> {
-    let local = |m: &String, inputs: &[String]| -> Vec<String> {
-        let ours = inputs.iter().filter_map(|i| i.strip_prefix(class)?.strip_prefix('/'));
-        ours.filter(|r| r != m).map(str::to_string).collect()
-    };
-    let mut reads: BTreeMap<String, Vec<String>> = given.iter().map(|(m, i)| (m.clone(), local(m, i))).collect();
-    reads.extend(functions.iter().map(|f| (f.method.clone(), local(&f.method, &f.definition.compiled.inputs))));
-    let made: BTreeSet<String> = functions.iter().map(|f| f.method.clone()).collect();
-    let names: Vec<String> = functions.iter().map(|f| f.method.clone()).chain(given.keys().cloned()).collect();
-    let mut done: BTreeSet<String> = BTreeSet::new();
-    let mut order: Vec<String> = Vec::new();
-    while done.len() < names.len() {
-        // Is `r` still to come?
-        let waits = |r: &String| reads.contains_key(r) && !done.contains(r);
-        if let Some(m) = names.iter().find(|m| !done.contains(*m) && !reads[*m].iter().any(waits)) {
-            done.insert(m.clone());
-            order.push(m.clone());
+    let mut bodies = given;
+    for f in &functions {
+        bodies.insert(f.name.clone(), json::parse(&f.definition.bytes).map_err(DefineError::Descriptor)?);
+    }
+    // A circle of methods given by their hashes is not this define's.
+    let made = |n: &String| functions.iter().any(|f| f.name == *n);
+    if let Some(circle) = unchanged_circles(&bodies)?.into_iter().find(|c| c.iter().any(made)) {
+        let methods: Vec<&str> = circle.iter().map(|n| n.rsplit_once('/').map_or(&n[..], |(_, m)| m)).collect();
+        let detail = format!(
+            "the methods {} of {class} read each other in a circle, with their arguments unchanged (16.3)",
+            methods.join(", ")
+        );
+        return Err(class_error(ErrorCode::ClassMethod, methods[0], detail));
+    }
+    let mut out: Vec<Built> = Vec::with_capacity(functions.len());
+    while !functions.is_empty() {
+        let waits = |f: &Built| {
+            f.definition.compiled.inputs.iter().any(|i| *i != f.name && functions.iter().any(|l| l.name == *i))
+        };
+        let next = functions.iter().position(|f| !waits(f)).unwrap_or(0);
+        out.push(functions.remove(next));
+    }
+    Ok(out)
+}
+
+/// The circles among `functions` (descriptors by full name) in which every read gives the function read its arguments
+/// unchanged, each the reader's own of the same name: such a circle comes back to the cell it began at (16.3). With an
+/// argument changed on the way a circle may end, and one that does not is found when it is evaluated (15.12). A function
+/// that reads itself is not looked at.
+pub fn unchanged_circles(functions: &BTreeMap<String, Value>) -> Result<Vec<Vec<String>>, DefineError> {
+    let mut reads: BTreeMap<&String, Vec<&String>> = BTreeMap::new();
+    for (name, function) in functions {
+        let mut out = Vec::new();
+        if let Some(body) = Parsed::of(function, |_, _, _, _| None).map_err(|e| in_method(name, e.into()))? {
+            for node in &body.tree.nodes {
+                let PNode::Read { name: read, alias: false, pin: None, args } = node else { continue };
+                let same = |a: &PArg| match a.value {
+                    PVal::Expr(id) => matches!((body.tree.get(id), &a.label), (PNode::Var(v), Some(l)) if v == l),
+                    _ => false,
+                };
+                let Some((read, _)) = functions.get_key_value(read).filter(|(r, _)| *r != name) else { continue };
+                if args.iter().all(same) {
+                    out.push(read);
+                }
+            }
+        }
+        reads.insert(name, out);
+    }
+    let mut circles = Vec::new();
+    while let Some(first) = reads.keys().next().copied() {
+        if let Some(n) = reads.iter().find(|(_, r)| !r.iter().any(|x| reads.contains_key(x))).map(|(n, _)| *n) {
+            reads.remove(n);
             continue;
         }
-        // Every method left reads one that is left: following them comes round to a circle.
-        let mut path: Vec<String> = names.iter().find(|m| !done.contains(*m)).cloned().into_iter().collect();
-        let circle = loop {
-            let next = path.last().and_then(|m| reads[m].iter().find(|r| waits(r))).cloned().unwrap_or_default();
+        // Every function left reads one that is left: following them comes round to a circle.
+        let mut path = vec![first];
+        let at = loop {
+            let Some(next) = reads[path[path.len() - 1]].iter().find(|x| reads.contains_key(*x)).copied() else {
+                break 0;
+            };
             match path.iter().position(|m| *m == next) {
-                Some(i) => break path.split_off(i),
+                Some(i) => break i,
                 None => path.push(next),
             }
         };
-        if circle.iter().any(|m| made.contains(m)) {
-            let detail = format!("the methods {} of {class} read each other in a circle (16.3)", circle.join(", "));
-            return Err(class_error(ErrorCode::ClassMethod, &circle[0], detail));
+        let circle = path.split_off(at);
+        for n in &circle {
+            reads.remove(n);
         }
-        // A circle of methods given by their hashes is not this define's.
-        done.extend(circle);
+        circles.push(circle.into_iter().cloned().collect());
     }
-    let mut left: BTreeMap<String, Built> = functions.into_iter().map(|f| (f.method.clone(), f)).collect();
-    Ok(order.iter().filter_map(|m| left.remove(m)).collect())
+    Ok(circles)
 }
 
 /// The class's flattened descriptor (16.2), by `define_class` over its source with every hash in place.
@@ -819,8 +783,7 @@ pub fn rebuilt_from(
         };
         let Some(f) = callees.function_descriptor(hash).map_err(DefineError::Callees)? else { continue };
         let Ok(Some(stored)) = Parsed::of(&f, |_, _, _, _| None) else { continue };
-        let seen = body.as_seen_by(name, method, |t| match t {
-            Target::Itself => true,
+        let seen = body.as_seen_by(name, |t| match t {
             Target::This(m) | Target::Unnamed(m) => own(m),
             Target::Super(n, m) => descriptor.methods.contains_key(&reserved(*n, m)),
         });

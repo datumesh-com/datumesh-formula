@@ -28,7 +28,9 @@ use crate::env::{Env, EnvError, Function, ObjectList, Signature};
 use crate::parse::Tree;
 use crate::{check_descriptor, define_tree, Code, Compiled, DefineError, Error};
 
-pub use crate::subclass::{define_subclasses, rebuilt_from, Built, SubclassDefinition, SubclassSpec};
+pub use crate::subclass::{
+    define_subclasses, rebuilt_from, unchanged_circles, Built, SubclassDefinition, SubclassSpec,
+};
 
 /// The latest instant: callees resolved "now and from now on".
 pub const LATEST: &str = "9999-12-31T23:59:59.999999Z";
