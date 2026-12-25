@@ -22,7 +22,7 @@ fn over_with_no_open_argument_is_a_placement_error_that_says_what_to_write() {
     let w = books();
     let env = w.env(F, &sig(&[], ONE));
     let src = format!(r#"sum(over(books.example.org/row/total(row: "R1"), {LIST_NET}))"#);
-    let e = define(&src, &env).err().expect("refused");
+    let e = define(&src, &env).expect_err("refused");
     assert_eq!(e.code.as_str(), "E_FORMULA_PLACEMENT", "{}", e.detail);
     assert!(
         e.detail.contains("row: *") && e.detail.contains("books.example.org/row/total("),
@@ -36,7 +36,7 @@ fn the_unbounded_refusal_says_to_write_over() {
     let w = books();
     // a computed read with an open key, no `from`: `line_total` is a plain function (no class)
     let env = w.env(F, &sig(&[], ONE));
-    let e = define("sum(books.example.org/line_total(region: *, row: *))", &env).err().expect("refused");
+    let e = define("sum(books.example.org/line_total(region: *, row: *))", &env).expect_err("refused");
     assert_eq!(e.code.as_str(), "E_FORMULA_UNBOUNDED", "{}", e.detail);
     assert!(e.detail.contains("over("), "{}", e.detail);
 }

@@ -68,8 +68,8 @@ fn more_than_a_thousand_functions_in_turn_then_the_first_ones_again_give_the_sam
         }
     }
     // The first ones again (dropped from the runtime by now: compiled again): the same bytes.
-    for i in 0..300 {
-        assert_eq!(ask(&e, i), first[i], "f{i} again after more than 1,000 others");
+    for (i, f) in first.iter().take(300).enumerate() {
+        assert_eq!(ask(&e, i), *f, "f{i} again after more than 1,000 others");
     }
     // A function rebound in between: the new figure at once, and the others unchanged.
     m.define(&name(5), "rates.example.org/base() + 5000", SIG, T1);
