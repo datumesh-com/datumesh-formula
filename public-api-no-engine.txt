@@ -29,6 +29,9 @@ pub datumesh_formula::ast::Node::Let::value: datumesh_formula::ast::NodeId
 pub datumesh_formula::ast::Node::Num
 pub datumesh_formula::ast::Node::Num::unit: core::option::Option<alloc::string::String>
 pub datumesh_formula::ast::Node::Num::value: alloc::string::String
+pub datumesh_formula::ast::Node::Object
+pub datumesh_formula::ast::Node::Object::class: alloc::string::String
+pub datumesh_formula::ast::Node::Object::keys: alloc::vec::Vec<(alloc::string::String, datumesh_formula::ast::NodeId)>
 pub datumesh_formula::ast::Node::Op
 pub datumesh_formula::ast::Node::Op::args: alloc::vec::Vec<datumesh_formula::ast::NodeId>
 pub datumesh_formula::ast::Node::Op::op: datumesh_formula::ast::Op
@@ -438,6 +441,15 @@ pub fn datumesh_formula::decimal::stdev_p(&[datumesh_formula::decimal::Decimal])
 pub fn datumesh_formula::decimal::sub(&datumesh_formula::decimal::Decimal, &datumesh_formula::decimal::Decimal) -> core::result::Result<datumesh_formula::decimal::Decimal, datumesh_formula::Code>
 pub fn datumesh_formula::decimal::sum(&[datumesh_formula::decimal::Decimal]) -> core::result::Result<datumesh_formula::decimal::Decimal, datumesh_formula::Code>
 pub mod datumesh_formula::definition
+#[non_exhaustive] pub struct datumesh_formula::definition::Built
+pub datumesh_formula::definition::Built::definition: datumesh_formula::definition::Definition
+pub datumesh_formula::definition::Built::from: core::option::Option<alloc::string::String>
+pub datumesh_formula::definition::Built::method: alloc::string::String
+pub datumesh_formula::definition::Built::name: alloc::string::String
+impl core::clone::Clone for datumesh_formula::definition::Built
+pub fn datumesh_formula::definition::Built::clone(&self) -> Self
+impl core::fmt::Debug for datumesh_formula::definition::Built
+pub fn datumesh_formula::definition::Built::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct datumesh_formula::definition::Callee
 pub datumesh_formula::definition::Callee::descriptor: datumesh_core::json::Value
 pub datumesh_formula::definition::Callee::fn_hash: alloc::string::String
@@ -490,6 +502,24 @@ impl core::clone::Clone for datumesh_formula::definition::Definition
 pub fn datumesh_formula::definition::Definition::clone(&self) -> Self
 impl core::fmt::Debug for datumesh_formula::definition::Definition
 pub fn datumesh_formula::definition::Definition::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+#[non_exhaustive] pub struct datumesh_formula::definition::SubclassDefinition
+pub datumesh_formula::definition::SubclassDefinition::class: alloc::string::String
+pub datumesh_formula::definition::SubclassDefinition::descriptor: datumesh_core::class::ClassDescriptor
+pub datumesh_formula::definition::SubclassDefinition::functions: alloc::vec::Vec<datumesh_formula::definition::Built>
+pub datumesh_formula::definition::SubclassDefinition::rebuilt_from: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>
+impl core::clone::Clone for datumesh_formula::definition::SubclassDefinition
+pub fn datumesh_formula::definition::SubclassDefinition::clone(&self) -> Self
+impl core::fmt::Debug for datumesh_formula::definition::SubclassDefinition
+pub fn datumesh_formula::definition::SubclassDefinition::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct datumesh_formula::definition::SubclassSpec<'a>
+pub datumesh_formula::definition::SubclassSpec::class: &'a str
+pub datumesh_formula::definition::SubclassSpec::draft: &'a datumesh_formula::definition::ClassDraft
+pub datumesh_formula::definition::SubclassSpec::formulas: &'a [(alloc::string::String, alloc::string::String, datumesh_core::json::Value)]
+impl<'a> core::clone::Clone for datumesh_formula::definition::SubclassSpec<'a>
+pub fn datumesh_formula::definition::SubclassSpec<'a>::clone(&self) -> Self
+impl<'a> core::fmt::Debug for datumesh_formula::definition::SubclassSpec<'a>
+pub fn datumesh_formula::definition::SubclassSpec<'a>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'a> core::marker::Copy for datumesh_formula::definition::SubclassSpec<'a>
 pub const datumesh_formula::definition::LATEST: &str
 pub trait datumesh_formula::definition::Callees
 pub fn datumesh_formula::definition::Callees::bound_class(&self, &str, &str) -> core::result::Result<core::option::Option<datumesh_formula::definition::ClassCallee>, alloc::string::String>
@@ -504,9 +534,12 @@ pub fn datumesh_formula::Env::class_descriptor(&self, &str) -> core::result::Res
 pub fn datumesh_formula::Env::class_name(&self, &str) -> core::result::Result<core::option::Option<alloc::string::String>, alloc::string::String>
 pub fn datumesh_formula::Env::function_descriptor(&self, &str) -> core::result::Result<core::option::Option<datumesh_core::json::Value>, alloc::string::String>
 pub fn datumesh_formula::definition::define_class(&str, &[u8], &str, &dyn datumesh_formula::definition::Callees, &str) -> core::result::Result<datumesh_formula::definition::ClassDefinition, datumesh_formula::DefineError>
+pub fn datumesh_formula::definition::define_class_generated(&str, &[u8], &str, &dyn datumesh_formula::definition::Callees, &str, &[&str]) -> core::result::Result<datumesh_formula::definition::ClassDefinition, datumesh_formula::DefineError>
 pub fn datumesh_formula::definition::define_function(&str, &str, &datumesh_core::json::Value, &alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>, &dyn datumesh_formula::definition::Callees, &str) -> core::result::Result<datumesh_formula::definition::Definition, datumesh_formula::DefineError>
 pub fn datumesh_formula::definition::define_method(&str, &str, &str, &datumesh_core::json::Value, &alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>, &dyn datumesh_formula::definition::Callees, &str) -> core::result::Result<datumesh_formula::definition::Definition, datumesh_formula::DefineError>
 pub fn datumesh_formula::definition::define_method_in_draft(&str, &datumesh_formula::definition::ClassDraft, &str, &str, &datumesh_core::json::Value, &dyn datumesh_formula::definition::Callees, &str) -> core::result::Result<datumesh_formula::definition::Definition, datumesh_formula::DefineError>
+pub fn datumesh_formula::definition::define_subclasses(&[datumesh_formula::definition::SubclassSpec<'_>], &dyn datumesh_formula::definition::Callees, &str) -> core::result::Result<alloc::vec::Vec<datumesh_formula::definition::SubclassDefinition>, datumesh_formula::DefineError>
+pub fn datumesh_formula::definition::rebuilt_from(&str, &datumesh_core::class::ClassDescriptor, &dyn datumesh_formula::definition::Callees) -> core::result::Result<alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>, datumesh_formula::DefineError>
 pub mod datumesh_formula::eval
 pub enum datumesh_formula::eval::PatternArg
 pub datumesh_formula::eval::PatternArg::Open
@@ -947,6 +980,9 @@ pub datumesh_formula::Node::Let::value: datumesh_formula::ast::NodeId
 pub datumesh_formula::Node::Num
 pub datumesh_formula::Node::Num::unit: core::option::Option<alloc::string::String>
 pub datumesh_formula::Node::Num::value: alloc::string::String
+pub datumesh_formula::Node::Object
+pub datumesh_formula::Node::Object::class: alloc::string::String
+pub datumesh_formula::Node::Object::keys: alloc::vec::Vec<(alloc::string::String, datumesh_formula::ast::NodeId)>
 pub datumesh_formula::Node::Op
 pub datumesh_formula::Node::Op::args: alloc::vec::Vec<datumesh_formula::ast::NodeId>
 pub datumesh_formula::Node::Op::op: datumesh_formula::ast::Op

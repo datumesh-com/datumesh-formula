@@ -636,7 +636,7 @@ fn in_reading_order(
         // Every method left reads one that is left: following them comes round to a circle.
         let mut path: Vec<String> = names.iter().find(|m| !done.contains(*m)).cloned().into_iter().collect();
         let circle = loop {
-            let next = path.last().and_then(|m| reads[m].iter().find(|r| waits(*r))).cloned().unwrap_or_default();
+            let next = path.last().and_then(|m| reads[m].iter().find(|r| waits(r))).cloned().unwrap_or_default();
             match path.iter().position(|m| *m == next) {
                 Some(i) => break path.split_off(i),
                 None => path.push(next),

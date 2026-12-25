@@ -99,6 +99,8 @@ pub struct Compiled {
     pub(crate) types: Vec<Option<Ty>>,
     /// The classes of the link of each `via` whose values are object keys (15.13), by node.
     pub(crate) via_classes: std::collections::BTreeMap<NodeId, Vec<String>>,
+    /// The classes of the objects written as values (16.3), for the evaluator.
+    pub(crate) object_classes: Classes,
 }
 
 impl Compiled {
@@ -355,5 +357,6 @@ pub(crate) fn define_tree(tree: &parse::Tree, env: &Env) -> Result<Compiled, Err
         asof_dependent: checked.asof_dependent,
         types: checked.types,
         via_classes: checked.via_classes,
+        object_classes: checked.object_classes,
     })
 }

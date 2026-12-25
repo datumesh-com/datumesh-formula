@@ -198,6 +198,15 @@ pub enum Node {
         /// The method's own arguments (the class keys are taken away), ascending by name.
         args: Vec<(String, NodeId)>,
     },
+    /// An object as a value (16.3, provisional): its value is the object's key encoding (16.5). JSON
+    /// `{"class": c, "keys": {...}, "node": "object"}`, printed `<class>(key: value, ...)`, which parses back
+    /// to it only where the class is known.
+    Object {
+        /// The class's full name.
+        class: String,
+        /// The keys, ascending by name.
+        keys: Vec<(String, NodeId)>,
+    },
     /// A built-in call: required arguments positional, optional ones named (in the built-in's
     /// parameter order, which is how they print; the JSON form sorts them).
     Call {
@@ -301,6 +310,7 @@ impl Ast {
             }
             Node::Dispatch { on, args, .. } => std::iter::once(*on).chain(args.iter().map(|(_, n)| *n)).collect(),
             Node::Call { args, named, .. } => args.iter().copied().chain(named.iter().map(|(_, n)| *n)).collect(),
+            Node::Object { keys, .. } => keys.iter().map(|(_, n)| *n).collect(),
             Node::Lambda { body, .. } => vec![*body],
             _ => Vec::new(),
         }
@@ -457,6 +467,20 @@ impl Ast {
                                 seq.push(Item::Str(h));
                             }
                             seq.push(Item::Text(",\"node\":\"read\"}"));
+                        }
+                        Node::Object { class, keys } => {
+                            seq.push(Item::Text("{\"class\":"));
+                            seq.push(Item::Str(class));
+                            seq.push(Item::Text(",\"keys\":{"));
+                            for (i, (k, a)) in keys.iter().enumerate() {
+                                if i > 0 {
+                                    seq.push(Item::Text(","));
+                                }
+                                seq.push(Item::Str(k));
+                                seq.push(Item::Text(":"));
+                                seq.push(Item::Node(*a));
+                            }
+                            seq.push(Item::Text("},\"node\":\"object\"}"));
                         }
                         Node::Call { fn_name, args, named } => {
                             seq.push(Item::Text("{\"args\":["));
@@ -681,6 +705,15 @@ fn print(ast: &Ast) -> String {
                                     seq.push(Item::Text("]"));
                                 }
                             }
+                        }
+                        seq.push(Item::Text(")"));
+                    }
+                    Node::Object { class, keys } => {
+                        seq.push(Item::Text(class));
+                        seq.push(Item::Text("("));
+                        for (i, (k, a)) in keys.iter().enumerate() {
+                            seq.push(Item::Owned(format!("{}{k}: ", if i > 0 { ", " } else { "" })));
+                            seq.push(Item::Node(*a, false));
                         }
                         seq.push(Item::Text(")"));
                     }

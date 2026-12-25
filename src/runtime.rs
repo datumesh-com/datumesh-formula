@@ -291,6 +291,9 @@ fn input_classes(d: &FunctionDescriptor) -> std::collections::BTreeSet<String> {
         .collect();
     out.extend(d.arg_extras.values().filter_map(|x| x.classes.clone()).flatten());
     out.extend(d.returns_classes.iter().flatten().cloned());
+    // An object written as a value (16.3) reads no cell, so its class is no input: the body names it.
+    let named = crate::read_names(&d.body).unwrap_or_default();
+    out.extend(named.into_iter().filter(|n| !d.inputs.contains(n)));
     out
 }
 

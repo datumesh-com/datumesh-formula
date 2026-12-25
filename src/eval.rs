@@ -17,7 +17,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use datumesh_core::json::Value;
-use datumesh_core::{ClassDescriptor, Scalar, Type};
+use datumesh_core::{ClassDescriptor, ClassKey, KeyValue, Scalar, Type};
 
 use crate::ast::{Node, NodeId, Op, ReadArg};
 use crate::builtins::{AGGREGATES, BY_SLICE};
@@ -480,6 +480,9 @@ enum V {
 /// A group of a slice's members: the other keys' values and the group's members.
 type Group<T> = (Vec<V>, Vec<T>);
 
+/// A read's value and the values of the arguments it binds, by name.
+type ReadAndBound = (V, Vec<(String, Scalar)>);
+
 /// A slice value: its keys and its members, ascending by key tuple.
 #[derive(Debug)]
 struct SliceV {
@@ -854,7 +857,46 @@ impl<W: World + ?Sized> Eval<'_, W> {
             Node::Read { .. } => self.read(id, None),
             Node::Dispatch { on, method, classes, args } => self.dispatch(*on, method, classes, args),
             Node::Call { fn_name, args, named } => self.call(id, fn_name, args, named),
+            Node::Object { class, keys } => self.object(class, keys),
             Node::Lambda { .. } | Node::Agg(_) | Node::Key(_) => Err(Code::Type.into()),
+        }
+    }
+
+    /// An object as a value (16.3): its key encoding (16.5), from the values of its keys in ascending order of
+    /// name. A key not canonical under its rule, or not a key of its class, is `E_FORMULA_KEY`; an encoding
+    /// longer than a string may be is `E_FORMULA_RANGE`.
+    fn object(&mut self, class: &str, keys: &[(String, NodeId)]) -> R<V, W::Error> {
+        let mut pairs = Vec::with_capacity(keys.len());
+        for (name, x) in keys {
+            let v = self.node(*x)?;
+            let classes = self.object_classes();
+            let value = match (classes.get(class).and_then(|d| d.keys.get(name)), &v) {
+                (Some(ClassKey::Scalar { ty, .. }), v) => KeyValue::Scalar(typed(v, *ty)?),
+                (Some(ClassKey::Class(_)), V::Str(t)) => {
+                    let o = datumesh_core::parse_object_key(t).map_err(|_| Stop::Code(Code::Key))?;
+                    if datumesh_core::format_object_key(&o) != *t {
+                        return Err(Code::Key.into());
+                    }
+                    KeyValue::Object(o)
+                }
+                _ => return Err(Code::Type.into()),
+            };
+            pairs.push((name.clone(), value));
+        }
+        let obj = datumesh_core::ObjectKey::new(class, pairs).map_err(|_| Stop::Code(Code::Key))?;
+        crate::resolve::check_encoding(self.object_classes(), &obj).map_err(|_| Stop::Code(Code::Key))?;
+        let text = datumesh_core::format_object_key(&obj);
+        if text.len() > text::MAX_STRING_BYTES {
+            return Err(Code::Range.into());
+        }
+        Ok(V::Str(text))
+    }
+
+    /// The classes of the objects the body writes as values.
+    fn object_classes(&self) -> &crate::Classes {
+        match &self.over {
+            Some(c) => &c.object_classes,
+            None => &self.c.object_classes,
         }
     }
 
@@ -1817,7 +1859,7 @@ impl<W: World + ?Sized> Eval<'_, W> {
     }
 
     /// A read node of a slice (its node already charged), with the values of the arguments it binds.
-    fn read_keeping_bound(&mut self, id: NodeId) -> R<(V, Vec<(String, Scalar)>), W::Error> {
+    fn read_keeping_bound(&mut self, id: NodeId) -> R<ReadAndBound, W::Error> {
         let Node::Read { fn_name, fn_hash, .. } = self.c.ast.node(id) else { return Err(Code::Type.into()) };
         let (fn_name, pin) = (fn_name.clone(), fn_hash.clone());
         let f = match &pin {

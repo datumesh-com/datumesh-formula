@@ -17,10 +17,10 @@ use datumesh_core::{
 
 use crate::ast::{lambda_key, Ast, Node, NodeId, Op, ReadArg};
 use crate::builtins::{params, Params, AGGREGATES};
-use crate::classes::{definer, DefinerError};
+use crate::classes::{definer, Classes, DefinerError};
 use crate::env::{ArgDecl, Env, Signature, UnitDecl, UnitSide};
 use crate::names::is_name;
-use crate::parse::{Id, PArg, PNode, PVal, Tree};
+use crate::parse::{BinOp, Id, PArg, PNode, PVal, Tree};
 use crate::{Code, Error};
 
 /// The function a method `name` of the class `class` reads (16.3, K5): `D/name`, where D is the class
@@ -52,7 +52,8 @@ pub const MAX_NODES: usize = 65_536;
 /// (a printed body always is), and callees are not checked.
 pub(crate) fn resolve(tree: &Tree, env: Option<&Env>) -> Result<Ast, Error> {
     let mut r = Resolver { tree, env, out: Vec::with_capacity(tree.nodes.len()), unbound: Vec::new() };
-    let root = r.node(tree.root)?;
+    let root = r.value_or_object(tree.root)?;
+    r.returned_object(root)?;
     let ast = canonical(r.out, root);
     if ast.node_count() > MAX_NODES {
         return Err(Error::new(Code::Limit, "more than 65,536 nodes"));
@@ -64,7 +65,7 @@ pub(crate) fn resolve(tree: &Tree, env: Option<&Env>) -> Result<Ast, Error> {
 /// the first link it cannot follow. Empty when the walk ends, or stops for another reason.
 pub(crate) fn unbound_classes(tree: &Tree, env: &Env) -> Vec<String> {
     let mut r = Resolver { tree, env: Some(env), out: Vec::new(), unbound: Vec::new() };
-    let _ = r.node(tree.root);
+    let _ = r.value_or_object(tree.root);
     r.unbound
 }
 
@@ -121,6 +122,17 @@ struct Key {
     value: Option<KeyValue>,
 }
 
+/// Where an object is written, which says what its keys may be (16.3).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Place {
+    /// In a class-typed position, with literal keys: it is its key encoding.
+    Literal,
+    /// The receiver of a method: scalar keys of any expression (K7), class-typed keys as in `Literal`, or `this`.
+    Receiver,
+    /// A value: keys of any expression.
+    Value,
+}
+
 /// An object (16.3): its class and every key bound.
 struct Obj {
     class: String,
@@ -151,8 +163,8 @@ fn decode(text: &str) -> Result<ObjectKey, Error> {
 /// class), and each string value is canonical under its key's normalisation. Key names or types not
 /// the class's are `E_FORMULA_TYPE`; a string not canonical is `E_FORMULA_KEY`. A class not bound
 /// here is not checked.
-fn check_encoding(env: &Env, obj: &ObjectKey) -> Result<(), Error> {
-    let Some(desc) = env.classes.get(&obj.class) else { return Ok(()) };
+pub(crate) fn check_encoding(classes: &Classes, obj: &ObjectKey) -> Result<(), Error> {
+    let Some(desc) = classes.get(&obj.class) else { return Ok(()) };
     if !obj.keys.keys().eq(desc.keys.keys()) {
         return Err(e(Code::Type, format!("the keys of {} are not its class's", obj.class)));
     }
@@ -163,7 +175,7 @@ fn check_encoding(env: &Env, obj: &ObjectKey) -> Result<(), Error> {
                     rule.check(t).map_err(|_| e(Code::Key, format!("{t:?} is not canonical under {rule}")))?;
                 }
             }
-            (Some(ClassKey::Class(c)), KeyValue::Object(o)) if o.class == *c => check_encoding(env, o)?,
+            (Some(ClassKey::Class(c)), KeyValue::Object(o)) if o.class == *c => check_encoding(classes, o)?,
             _ => return Err(e(Code::Type, format!("the key {k} of {} is not of its type", obj.class))),
         }
     }
@@ -192,6 +204,7 @@ fn children_of(n: &Node) -> Vec<NodeId> {
         }
         Node::Dispatch { on, args, .. } => std::iter::once(*on).chain(args.iter().map(|(_, x)| *x)).collect(),
         Node::Call { args, named, .. } => args.iter().copied().chain(named.iter().map(|(_, x)| *x)).collect(),
+        Node::Object { keys, .. } => keys.iter().map(|(_, x)| *x).collect(),
         Node::Lambda { body, .. } => vec![*body],
         _ => Vec::new(),
     }
@@ -224,6 +237,9 @@ fn renamed(n: &Node, f: &dyn Fn(NodeId) -> NodeId) -> Node {
             classes: classes.clone(),
             args: args.iter().map(|(k, x)| (k.clone(), f(*x))).collect(),
         },
+        Node::Object { class, keys } => {
+            Node::Object { class: class.clone(), keys: keys.iter().map(|(k, x)| (k.clone(), f(*x))).collect() }
+        }
         Node::Call { fn_name, args, named } => Node::Call {
             fn_name: fn_name.clone(),
             args: args.iter().map(|x| f(*x)).collect(),
@@ -289,9 +305,12 @@ impl Resolver<'_> {
                     spine.push((*op, *r));
                     cur = *l;
                 }
-                let mut acc = self.node(cur)?;
+                // An operand of `=` and `<>` may be an object (16.3).
+                let names = |op: &BinOp| matches!(op, BinOp::Eq | BinOp::Ne);
+                let first = spine.last().is_some_and(|(op, _)| names(op));
+                let mut acc = if first { self.value_or_object(cur)? } else { self.node(cur)? };
                 for (op, r) in spine.into_iter().rev() {
-                    let rr = self.node(r)?;
+                    let rr = if names(&op) { self.value_or_object(r)? } else { self.node(r)? };
                     acc = self.push(Node::Op { op: Op::from_binary(op), args: vec![acc, rr] });
                 }
                 Ok(acc)
@@ -325,19 +344,23 @@ impl Resolver<'_> {
             PNode::KeyLit(w) => {
                 Err(e(Code::Reserved, format!("{w} is a key literal: a string only where a string key or argument is")))
             }
+            PNode::This if self.env.is_some_and(|env| env.method_of.is_some()) => Err(e(
+                Code::Method,
+                "this is a value only where a string that names an object is expected (16.3): an operand of = or <>, a class-typed argument or key, a branch of if, a let value, a return that declares its class",
+            )),
             PNode::This => {
                 Err(e(Code::Reserved, "this is the receiver of a method call (this.m(...)) in a method's body"))
             }
             PNode::Super => Err(e(Code::Reserved, "super is reserved (16.3)")),
             PNode::If(c, a, b) => {
                 let c = self.node(*c)?;
-                let a = self.node(*a)?;
-                let b = self.node(*b)?;
+                let a = self.value_or_object(*a)?;
+                let b = self.value_or_object(*b)?;
                 Ok(self.push(Node::If { cond: c, then: a, els: b }))
             }
             PNode::Let(name, v, b) => {
                 check_variable(name)?;
-                let v = self.node(*v)?;
+                let v = self.value_or_object(*v)?;
                 let b = self.node(*b)?;
                 Ok(self.push(Node::Let { name: name.clone(), value: v, body: b }))
             }
@@ -602,13 +625,18 @@ impl Resolver<'_> {
     fn arg_expr(&mut self, decl: Option<&ArgDecl>, x: Id) -> Result<NodeId, Error> {
         let Some(d) = decl else { return self.node(x) };
         if let Some(classes) = &d.extras.classes {
+            if let Some(class) = self.written_object(x) {
+                if !classes.contains(&class) {
+                    return Err(e(Code::Type, format!("{class} is not one of the classes of this position")));
+                }
+                if !self.literal_object(x) {
+                    return self.object_value(&class, x);
+                }
+            }
             match self.tree.get(x) {
                 PNode::Read { name, alias, pin: None, args } if self.class_named(name, *alias).is_some() => {
                     let class = self.class_named(name, *alias).unwrap_or_default();
-                    if !classes.contains(&class) {
-                        return Err(e(Code::Type, format!("{class} is not one of the classes of this position")));
-                    }
-                    let obj = self.object(&class, args, false)?;
+                    let obj = self.object(&class, args, Place::Literal)?;
                     let text = self.encode_key(&obj)?;
                     return Ok(self.push(Node::Str(text)));
                 }
@@ -619,7 +647,7 @@ impl Resolver<'_> {
                         return Err(e(Code::Type, format!("{} is not one of the classes of this position", obj.class)));
                     }
                     if let Some(env) = self.env {
-                        check_encoding(env, &obj)?;
+                        check_encoding(&env.classes, &obj)?;
                     }
                     return Ok(self.push(Node::Str(text)));
                 }
@@ -643,9 +671,90 @@ impl Resolver<'_> {
         Ok(n)
     }
 
+    /// The class of the object the tree writes at `x`: `this`, or a class's name with keys.
+    fn written_object(&self, x: Id) -> Option<String> {
+        match self.tree.get(x) {
+            PNode::This => self.env?.method_of.clone(),
+            PNode::Read { name, alias, pin: None, .. } => self.class_named(name, *alias),
+            _ => None,
+        }
+    }
+
+    /// Whether the object written at `x` has literal keys only, so that a class-typed position holds its
+    /// encoding (16.5). A key that is no expression is for [`Resolver::object`] to refuse.
+    fn literal_object(&self, x: Id) -> bool {
+        let PNode::Read { args, .. } = self.tree.get(x) else { return false };
+        args.iter().all(|a| match &a.value {
+            PVal::Expr(k) => match self.tree.get(*k) {
+                PNode::Str(_)
+                | PNode::KeyLit(_)
+                | PNode::Num { .. }
+                | PNode::Date(_)
+                | PNode::Instant(_)
+                | PNode::Bool(_) => true,
+                PNode::Neg(n) => matches!(self.tree.get(*n), PNode::Num { .. }),
+                _ => self.written_object(*k).is_some() && self.literal_object(*k),
+            },
+            _ => true,
+        })
+    }
+
+    /// An expression where an object may stand as a value (16.3): the object, or any other expression.
+    fn value_or_object(&mut self, x: Id) -> Result<NodeId, Error> {
+        match self.written_object(x) {
+            Some(class) => self.object_value(&class, x),
+            None => {
+                // A let has the value of its body, so an object may stand there where the let does.
+                let PNode::Let(name, v, b) = self.tree.get(x) else { return self.node(x) };
+                check_variable(name)?;
+                let v = self.value_or_object(*v)?;
+                let b = self.value_or_object(*b)?;
+                Ok(self.push(Node::Let { name: name.clone(), value: v, body: b }))
+            }
+        }
+    }
+
+    /// The object written at `x`, of the class `class`, as a value: the keys of `this` are the method's own
+    /// key arguments.
+    fn object_value(&mut self, class: &str, x: Id) -> Result<NodeId, Error> {
+        let keys = match self.tree.get(x) {
+            PNode::Read { args, .. } => {
+                self.object(class, args, Place::Value)?.keys.into_iter().map(|(n, k)| (n, k.node)).collect()
+            }
+            _ => {
+                let desc = self.env.and_then(|env| env.classes.get(class));
+                let desc = desc.ok_or_else(|| e(Code::Unresolved, format!("{class} is not bound")))?;
+                desc.keys.keys().map(|k| (k.clone(), self.push(Node::Var(k.clone())))).collect()
+            }
+        };
+        Ok(self.push(Node::Object { class: class.to_string(), keys }))
+    }
+
+    /// An object the body returns is of a class its return declares (16.3), else it is no value.
+    fn returned_object(&self, id: NodeId) -> Result<(), Error> {
+        match &self.out[id as usize] {
+            Node::If { then, els, .. } => {
+                self.returned_object(*then)?;
+                self.returned_object(*els)
+            }
+            Node::Let { body, .. } => self.returned_object(*body),
+            Node::Object { class, .. } => {
+                let declared = self.env.and_then(|env| env.signature.returns_classes.as_ref());
+                if declared.is_some_and(|c| c.contains(class)) {
+                    return Ok(());
+                }
+                Err(e(
+                    Code::Method,
+                    format!("the body returns an object of {class}, which its return does not declare"),
+                ))
+            }
+            _ => Ok(()),
+        }
+    }
+
     /// An object `name(keys)` (16.3, 16.5): its keys bound positionally by the class's `order`
     /// or labelled, every key once, each checked against its declaration and normalisation.
-    fn object(&mut self, name: &str, args: &[PArg], receiver: bool) -> Result<Obj, Error> {
+    fn object(&mut self, name: &str, args: &[PArg], place: Place) -> Result<Obj, Error> {
         let env = self.env.ok_or_else(|| e(Code::Unresolved, format!("{name} is not bound")))?;
         let desc = env.classes.get(name).ok_or_else(|| e(Code::Unresolved, format!("{name} is not a class")))?;
         let mut keys: BTreeMap<String, Key> = BTreeMap::new();
@@ -673,7 +782,7 @@ impl Resolver<'_> {
                 return Err(e(Code::Placement, "an object has no * or range"));
             };
             let ck = desc.keys.get(&label).ok_or_else(|| e(Code::ArgUnknown, format!("{name} has no key {label}")))?;
-            let key = self.key_value(ck, *x, receiver)?;
+            let key = self.key_value(ck, *x, place)?;
             keys.insert(label, key);
         }
         for n in desc.keys.keys() {
@@ -685,12 +794,16 @@ impl Resolver<'_> {
     }
 
     /// The value of one key of an object, by the key's declaration (16.1, 16.5).
-    fn key_value(&mut self, ck: &ClassKey, x: Id, receiver: bool) -> Result<Key, Error> {
+    fn key_value(&mut self, ck: &ClassKey, x: Id, place: Place) -> Result<Key, Error> {
         match ck {
             ClassKey::Scalar { ty, key_normalisation, .. } => {
                 let (ty, rule) = (*ty, *key_normalisation);
-                // A receiver's key may be any expression (K7, 16.3): the plain read's argument.
-                if receiver
+                // A receiver's key may be any expression (K7, 16.3): the plain read's argument; so may a value's.
+                if place == Place::Value && !matches!(self.tree.get(x), PNode::Str(_) | PNode::KeyLit(_)) {
+                    let id = self.node(x)?;
+                    return Ok(Key { node: id, value: None });
+                }
+                if place == Place::Receiver
                     && !matches!(
                         self.tree.get(x),
                         PNode::Str(_)
@@ -712,6 +825,10 @@ impl Resolver<'_> {
                     PNode::Date(s) if ty == Type::Date => Node::Date(s.clone()),
                     PNode::Instant(s) if ty == Type::Instant => Node::Instant(s.clone()),
                     PNode::Bool(b) if ty == Type::Boolean => Node::Bool(*b),
+                    PNode::Neg(n) if ty == Type::Number && matches!(self.tree.get(*n), PNode::Num { .. }) => {
+                        let PNode::Num { text, unit } = self.tree.get(*n) else { unreachable!("a number") };
+                        Node::Num { value: format!("-{text}"), unit: unit.clone() }
+                    }
                     PNode::Var(_) | PNode::Neg(_) | PNode::Not(_) | PNode::Bin(..) | PNode::Call { .. } => {
                         return Err(e(Code::Placement, "an object's key is a literal"));
                     }
@@ -726,11 +843,19 @@ impl Resolver<'_> {
                 let id = self.push(node);
                 Ok(Key { node: id, value: Some(KeyValue::Scalar(scalar)) })
             }
+            // An object as the value of a class-typed key (16.3): `this`, or in a value any object.
+            ClassKey::Class(cname)
+                if self.written_object(x).as_ref() == Some(cname)
+                    && !self.literal_object(x)
+                    && (place == Place::Value || matches!(self.tree.get(x), PNode::This)) =>
+            {
+                Ok(Key { node: self.object_value(cname, x)?, value: None })
+            }
             ClassKey::Class(cname) => match self.tree.get(x) {
                 PNode::Read { name, alias, pin: None, args }
                     if self.class_named(name, *alias).as_deref() == Some(cname.as_str()) =>
                 {
-                    let obj = self.object(cname, args, false)?;
+                    let obj = self.object(cname, args, Place::Literal)?;
                     let ok = object_key(&obj)?;
                     let text = format_object_key(&ok);
                     let id = self.push(Node::Str(text));
@@ -742,11 +867,13 @@ impl Resolver<'_> {
                         return Err(e(Code::Type, format!("{} is not {cname}", ok.class)));
                     }
                     if let Some(env) = self.env {
-                        check_encoding(env, &ok)?;
+                        check_encoding(&env.classes, &ok)?;
                     }
                     let id = self.push(Node::Str(s.clone()));
                     Ok(Key { node: id, value: Some(KeyValue::Object(ok)) })
                 }
+                _ if self.written_object(x).is_some() => Err(e(Code::Type, format!("a key of class {cname}"))),
+                _ if place == Place::Value => Ok(Key { node: self.node(x)?, value: None }),
                 PNode::Read { .. } => Err(e(Code::Type, format!("a key of class {cname}"))),
                 _ => Err(e(Code::Placement, "an object's key is a literal")),
             },
@@ -778,7 +905,7 @@ impl Resolver<'_> {
             }
             PNode::Read { name: cname, alias, pin: None, args: oargs } if self.class_named(cname, *alias).is_some() => {
                 let class = self.class_named(cname, *alias).unwrap_or_default();
-                self.object(&class, oargs, true)?
+                self.object(&class, oargs, Place::Receiver)?
             }
             _ => return self.dispatch(recv, name, qualified, args),
         };
@@ -1088,6 +1215,14 @@ impl Resolver<'_> {
                     format!("the aggregate of {callee}() is one of sum, count, mean, min, max, first, last, median, stdev, stdev_p"),
                 )),
             };
+        }
+        // A branch of if(c, a, b) may be an object (16.3).
+        if callee == "if" && param != "condition" {
+            if let PVal::Expr(x) = v {
+                if self.written_object(*x).is_some() {
+                    return self.value_or_object(*x);
+                }
+            }
         }
         if param == "along" {
             if let PVal::Expr(x) = v {

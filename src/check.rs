@@ -5,11 +5,12 @@
 
 use std::collections::BTreeSet;
 
-use datumesh_core::Type;
+use datumesh_core::{ClassKey, Type};
 
 use crate::ast::{Ast, Node, NodeId, Op, ReadArg};
 use crate::builtins::{AGGREGATES, BY_SLICE, LOOKUPS, METHODS, ROLLS, WEEKENDS};
 use crate::calendar::{self, CONVENTIONS};
+use crate::classes::Classes;
 use crate::decimal::Decimal;
 use crate::env::{ArgDecl, Env, Extent, Signature, UnitDecl, UnitSide};
 use crate::units::{self, Unit};
@@ -185,6 +186,8 @@ pub(crate) struct Checked {
     pub(crate) types: Vec<Option<Ty>>,
     /// The classes of the link of each `via` whose values are object keys (15.13), by node.
     pub(crate) via_classes: std::collections::BTreeMap<NodeId, Vec<String>>,
+    /// The classes of the objects written as values, and of their class-typed keys (16.3).
+    pub(crate) object_classes: Classes,
 }
 
 fn e(code: Code, detail: impl Into<String>) -> Error {
@@ -289,6 +292,9 @@ struct Checker<'a> {
     via_classes: std::collections::BTreeMap<NodeId, Vec<String>>,
     /// The values of the names `let` binds, innermost last (to find the classes of a link bound by `let`).
     lets: Vec<(String, NodeId)>,
+    object_classes: Classes,
+    /// Lambda parameters that hold object keys, with the classes they may be of.
+    linked: Vec<(String, Vec<String>)>,
 }
 
 /// Check a resolved body against its environment.
@@ -318,6 +324,8 @@ pub(crate) fn check(ast: &Ast, env: &Env) -> Result<Checked, Error> {
         types: vec![None; ast.nodes.len()],
         via_classes: Default::default(),
         lets: Vec::new(),
+        object_classes: Classes::new(),
+        linked: Vec::new(),
     };
     let ty = c.node(ast.root)?;
     let ty = c.returns(&ty, &env.signature)?;
@@ -327,6 +335,7 @@ pub(crate) fn check(ast: &Ast, env: &Env) -> Result<Checked, Error> {
         asof_dependent: c.asof_dependent,
         types: c.types,
         via_classes: c.via_classes,
+        object_classes: c.object_classes,
     })
 }
 
@@ -445,6 +454,9 @@ impl Checker<'_> {
                     }
                     let rt = self.node(r)?;
                     let lt = acc.clone();
+                    if matches!(op, Op::Eq | Op::Ne) {
+                        self.object_operands([l, r], [&lt, &rt])?;
+                    }
                     acc = self.binary(op, &lt, &rt).map_err(|err| self.operand_hint(err, [l, r], [&lt, &rt]))?;
                     self.types[nid as usize] = Some(acc.clone());
                 }
@@ -566,6 +578,7 @@ impl Checker<'_> {
                 self.scope.names.pop();
                 r
             }
+            Node::Object { class, keys } => self.object(class, keys),
             Node::Lambda { .. } => Err(e(Code::Placement, "a lambda is only an argument of map or filter")),
             Node::Agg(n) => Err(e(Code::Enum, format!("{n} is an aggregate of scan or window only"))),
             Node::Key(n) => Err(e(Code::Along, format!("{n} names a dimension only in along"))),
@@ -930,6 +943,99 @@ impl Checker<'_> {
             _ => None,
         };
         classes.unwrap_or_default()
+    }
+
+    /// An object as a value (16.3): its keys have the types and units the class declares; its value is a string.
+    fn object(&mut self, class: &str, keys: &[(String, NodeId)]) -> Result<Ty, Error> {
+        let env = self.env;
+        let desc = env.classes.get(class).ok_or_else(|| e(Code::Unresolved, format!("{class} is not bound")))?;
+        for (name, x) in keys {
+            let what = format!("the key {name} of {class}");
+            let t = self.scalar_of(*x)?;
+            match desc.keys.get(name) {
+                Some(ClassKey::Scalar { ty, unit, .. }) => {
+                    let t = self.fit(&t, *ty, &what)?;
+                    if let (Some(got), Some(datumesh_core::Unit::Literal(u))) = (num_view(&t), unit) {
+                        same_unit(&got, &NumUnit::atom(u), &what)?;
+                    }
+                }
+                _ => {
+                    self.fit(&t, Type::String, &what)?;
+                }
+            }
+        }
+        // The rules its keys are checked by when it is evaluated: its class's, and those of class-typed keys.
+        let mut todo = vec![class.to_string()];
+        while let Some(c) = todo.pop() {
+            let Some(d) = env.classes.get(&c).filter(|_| self.object_classes.get(&c).is_none()) else { continue };
+            todo.extend(d.keys.values().filter_map(|k| match k {
+                ClassKey::Class(n) => Some(n.clone()),
+                _ => None,
+            }));
+            self.object_classes.insert(&c, d.clone());
+        }
+        Ok(Ty::Str)
+    }
+
+    /// Whether an expression is an object written as a value: itself, a name bound to one, or a branch.
+    fn is_object(&self, id: NodeId) -> bool {
+        match self.ast.node(id) {
+            Node::Object { .. } => true,
+            Node::Var(n) => self.lets.iter().rev().find(|(m, _)| m == n).is_some_and(|(_, v)| self.is_object(*v)),
+            Node::If { then, els, .. } => self.is_object(*then) || self.is_object(*els),
+            _ => false,
+        }
+    }
+
+    /// The classes a scalar names an object of, as `key_classes` and through names and branches. Empty when it
+    /// does not say.
+    fn named_classes(&self, id: NodeId) -> Vec<String> {
+        match self.ast.node(id) {
+            Node::Object { class, .. } => vec![class.clone()],
+            Node::Var(n) => {
+                if let Some((_, classes)) = self.linked.iter().rev().find(|(m, _)| m == n) {
+                    return classes.clone();
+                }
+                match self.lets.iter().rev().find(|(m, _)| m == n) {
+                    Some((_, v)) => self.named_classes(*v),
+                    None => self.key_classes(id),
+                }
+            }
+            Node::If { then, els, .. } => {
+                let (mut a, b) = (self.named_classes(*then), self.named_classes(*els));
+                if a.is_empty() || b.is_empty() {
+                    return Vec::new();
+                }
+                a.extend(b);
+                a
+            }
+            _ => self.key_classes(id),
+        }
+    }
+
+    /// An object compared by `=` or `<>` (16.3): with a string, else it is no value (`E_FORMULA_METHOD`); and, when
+    /// a formula is defined, not with a link to other classes only (`E_FORMULA_JOIN`).
+    fn object_operands(&self, ids: [NodeId; 2], tys: [&Ty; 2]) -> Result<(), Error> {
+        for i in 0..2 {
+            let written = matches!(self.ast.node(ids[i]), Node::Object { .. });
+            if written && !tys[1 - i].is_slice() && *tys[1 - i] != Ty::Str {
+                return Err(e(
+                    Code::Method,
+                    format!("an object is compared with a string, not a {}", tys[1 - i].name()),
+                ));
+            }
+        }
+        if self.env.stored_body || self.env.evaluating || !ids.iter().any(|id| self.is_object(*id)) {
+            return Ok(());
+        }
+        let (a, b) = (self.named_classes(ids[0]), self.named_classes(ids[1]));
+        if a.is_empty() || b.is_empty() || a.iter().any(|c| b.contains(c)) {
+            return Ok(());
+        }
+        Err(e(
+            Code::Join,
+            format!("a comparison of the key of {} with the key of {} is never true", a.join(" or "), b.join(" or ")),
+        ))
     }
 
     fn read(&mut self, id: NodeId) -> Result<Ty, Error> {
@@ -1857,6 +1963,7 @@ impl Checker<'_> {
                 };
                 sig.is_some_and(|s| s.returns_classes.is_some())
             }
+            Node::Object { .. } => true,
             // A `via` or `recorded` has the target's value, not the link's.
             Node::Call { fn_name, .. } if matches!(fn_name.as_str(), "via" | "recorded") => false,
             Node::Var(n) => self.lets.iter().rev().find(|(m, _)| m == n).is_some_and(|(_, v)| self.hides_classes(*v)),
@@ -1939,13 +2046,11 @@ impl Checker<'_> {
                 if open.len() != 1 || sig.args[open[0]].ty != Type::String {
                     return Err(e(Code::Join, "via(): a plain link needs a target with one open string argument"));
                 }
-                if classes_checked {
-                    if sig.args[open[0]].extras.classes.is_some() {
-                        return Err(e(
-                            Code::Join,
-                            "via(): a plain link never equals the key of an object the target's argument names",
-                        ));
-                    }
+                if classes_checked && sig.args[open[0]].extras.classes.is_some() {
+                    return Err(e(
+                        Code::Join,
+                        "via(): a plain link never equals the key of an object the target's argument names",
+                    ));
                 }
             }
         }
@@ -2103,6 +2208,7 @@ impl Checker<'_> {
             return Err(e(Code::Type, format!("the second argument of {f}() is a lambda")));
         };
         let mut pushed = 0;
+        let linked = self.linked.len();
         let mut result = Ok(());
         for (i, param) in params.iter().enumerate() {
             let (key, p) = crate::ast::lambda_key(param);
@@ -2127,6 +2233,13 @@ impl Checker<'_> {
                     }
                 }
             };
+            let classes: Vec<String> = match keys.iter().find(|k| i > 0 && k.name == key) {
+                Some(k) => k.holds.iter().filter(|c| !c.is_empty()).cloned().collect(),
+                None => self.link_classes(args[0]).unwrap_or_default(),
+            };
+            if !classes.is_empty() {
+                self.linked.push((p.to_string(), classes));
+            }
             self.scope.names.push((p.to_string(), t, None));
             pushed += 1;
         }
@@ -2139,6 +2252,7 @@ impl Checker<'_> {
         for _ in 0..pushed {
             self.scope.names.pop();
         }
+        self.linked.truncate(linked);
         let bt = r?;
         if bt.is_slice() {
             return Err(e(Code::SliceValue, "a lambda returns a scalar"));
