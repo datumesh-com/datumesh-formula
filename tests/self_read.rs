@@ -95,7 +95,6 @@ fn every_spelling_of_the_read_of_itself_is_the_same_body() {
     for src in [
         "if n <= 1 then 1 else n * this.fact(n - 1)",
         "if n <= 1 then 1 else n * this.fact(n: n - 1)",
-        "if n <= 1 then 1 else n * this.fact(id: id, n: n - 1)",
         "if n <= 1 then 1 else n * calc.example.net/fresh/fact(id, n - 1)",
     ] {
         assert_eq!(ok(src, FACT).fn_hash, want, "{src}");
@@ -116,10 +115,38 @@ fn the_method_that_reads_itself_gives_120_for_5() {
 
 #[test]
 fn the_exact_self_read_through_this_is_refused_at_define() {
-    for src in ["this.spin(n: n)", "this.spin(n)", "this.spin(id: id, n: n)"] {
+    for src in ["this.spin(n: n)", "this.spin(n)"] {
         let e = def(src, SPIN).unwrap_err();
         assert_eq!(e.code(), "E_FORMULA_CYCLE", "{src}: {e}");
     }
+}
+
+/// A method call may not label a key (16.3): `this.spin(id: id, ...)` is a duplicate, whatever the method.
+#[test]
+fn a_method_call_may_not_label_a_key() {
+    let e = def("this.spin(id: id, n: n + 1)", SPIN).unwrap_err();
+    assert_eq!(e.code(), "E_FORMULA_ARG_DUPLICATE", "{e}");
+}
+
+/// Where the method is bound already (its class holds its hash, its function is in the environment), the exact
+/// self-read through `this` is accepted, as `super` pinned to the parent's hash is: only a method first written in a
+/// draft is refused.
+#[test]
+fn the_exact_self_read_is_accepted_where_the_method_is_bound() {
+    let mut w = W::new();
+    let a = "calc.example.net/bound";
+    let f = format!("{a}/spin");
+    w.stored(&f, &[("id", KEY_ID), ("n", ARG_N)], ONE);
+    let d = format!(
+        r#"{{"keys":{{"id":{{"type":"string","key_normalisation":"none"}}}},"methods":{{"spin":"{}"}},"order":["id"],"steward":{{"namespace":"calc.example.net","process":"https://calc.example.net/classes/change"}}}}"#,
+        w.fn_hash(&f)
+    );
+    w.classes.insert(a.to_string(), parse(&d));
+    let mut env = w.env(&f, &msig());
+    env.method_of = Some(a.to_string());
+    let c = datumesh_formula::define("this.spin(n: n)", &env)
+        .unwrap_or_else(|e| panic!("{}: {}", e.code.as_str(), e.detail));
+    assert_eq!(c.inputs, [f.clone()]);
 }
 
 #[test]

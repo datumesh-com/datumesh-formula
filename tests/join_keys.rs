@@ -100,9 +100,14 @@ fn refusal(w: &W, src: &str, returns: &str) -> (String, String) {
 
 /// Refused with `E_FORMULA_JOIN`, the text naming `code` and each of `names`.
 fn join_refused(w: &W, src: &str, returns: &str, names: &[&str]) {
+    join_refused_arg(w, src, returns, "code", names)
+}
+
+/// The same, the open argument being called `arg`.
+fn join_refused_arg(w: &W, src: &str, returns: &str, arg: &str, names: &[&str]) {
     let (code, detail) = refusal(w, src, returns);
     assert_eq!(code, "E_FORMULA_JOIN", "{src}: {detail}");
-    assert!(detail.contains("code"), "{src}: the message names the argument: {detail}");
+    assert!(detail.contains(arg), "{src}: the message names the argument: {detail}");
     for n in names {
         assert!(detail.contains(n), "{src}: the message names {n}: {detail}");
     }
@@ -317,8 +322,8 @@ fn class_keys_world() -> W {
 #[test]
 fn a_methods_link_key_against_a_classs_own_plain_key_is_refused() {
     let w = class_keys_world();
-    join_refused(&w, "sum(books.example.org/p/amt(c: *) * books.example.org/r/m(c: *))", ONE, &[D]);
-    join_refused(&w, "sum(books.example.org/r/m(c: *) * books.example.org/p/amt(c: *))", ONE, &[D]);
+    join_refused_arg(&w, "sum(books.example.org/p/amt(c: *) * books.example.org/r/m(c: *))", ONE, "c", &[D]);
+    join_refused_arg(&w, "sum(books.example.org/r/m(c: *) * books.example.org/p/amt(c: *))", ONE, "c", &[D]);
 }
 
 #[test]

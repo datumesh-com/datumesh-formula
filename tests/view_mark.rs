@@ -514,10 +514,10 @@ fn inside_a_slice_pattern() {
     assert_eq!(c.inputs, ["calc.example.net/leaf"]);
     // A range on another argument.
     let c = ok(
-        "count(calc.example.net/leaf_two(company: *, scenario: [\"a\"..\"b\"]))",
+        "sum(calc.example.net/leaf_two(company: *, scenario: [\"a\"..\"b\"]))",
         &sig(&format!(r#"{COMPANY}, {DATE_VIEW}"#), r#""company", "date""#),
     );
-    assert_eq!(c.body, "count(calc.example.net/leaf_two(company: *, date: date, scenario: [\"a\"..\"b\"]))\n");
+    assert_eq!(c.body, "sum(calc.example.net/leaf_two(company: *, date: date, scenario: [\"a\"..\"b\"]))\n");
     // The class's objects: a method read over every object.
     let c = ok("sum(calc.example.net/company/revenue(id: *))", &caller_view());
     assert_eq!(c.body, "sum(calc.example.net/company/revenue(date: date, id: *))\n");
@@ -594,7 +594,7 @@ fn the_fill_comes_before_the_default_inside_a_formula() {
     let by_default = ok("calc.example.net/leaf_default(company: company)", &caller_without());
     assert!(by_default.asof_dependent, "{}", by_default.body);
     assert!(by_default.body.contains("date: date_of(asof())"), "{}", by_default.body);
-    assert!(!by_default.body.contains("date: date"), "{}", by_default.body);
+    assert_eq!(by_default.body, "calc.example.net/leaf_default(company: company, date: date_of(asof()))\n");
     // A literal default beside the mark: the fill first, the literal when the caller has none.
     let caller = sig(
         &format!(r#"{COMPANY}, "basis": {{"type": "string", "valid": false, "view": true}}"#),
