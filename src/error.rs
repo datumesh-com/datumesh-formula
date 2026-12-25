@@ -105,6 +105,9 @@ codes! {
     /// name is bound to the parent's hash in the definer's environment. A class code, not a formula
     /// one, returned by define.
     ClassParent => "E_CLASS_PARENT",
+    /// A stored value of another type than its function declares (8.1, 10.2; provisional, the class layer): the
+    /// evaluation fails with it and never uses the value. A code of 10.2, not a formula one.
+    ValueType => "E_RETURN_TYPE",
 }
 
 impl Code {
@@ -134,7 +137,8 @@ impl Code {
     /// depth, and since spec-0.5.0 the other evaluation codes that are neither faults nor
     /// `E_FORMULA_NOT_COVERED`: an unresolved name (a binding absent as of the read, 15.8), a
     /// dispatch whose method is bound to another hash (16.6), and an unsupported read. A mesh
-    /// answers these with an `error` envelope and `E_EVAL_UNAVAILABLE`.
+    /// answers these with an `error` envelope and `E_EVAL_UNAVAILABLE`, but for a stored value of the wrong type,
+    /// which it answers with `E_RETURN_TYPE`.
     pub const fn is_mesh_failure(self) -> bool {
         matches!(
             self,
@@ -145,6 +149,7 @@ impl Code {
                 | Code::Unresolved
                 | Code::Dispatch
                 | Code::Unsupported
+                | Code::ValueType
         )
     }
 }

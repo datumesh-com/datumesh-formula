@@ -337,12 +337,19 @@ impl Runtime for FormulaRuntime {
                 Arg::Slice => return Err(runtime_error(Code::Type, &format!("argument {k} is open"))),
             }
         }
-        let mut world = EngineWorld { rt: self, p: &p, inputs, budget, budget_error: None };
+        let mut world = EngineWorld { rt: self, p: &p, inputs, budget, budget_error: None, wrong: None };
         let r = eval::evaluate_value(&p.compiled, &p.function, &args, &mut world);
         let budget_error = world.budget_error.take();
+        let wrong = world.wrong.take();
         let r = r.map_err(|s| match s {
             Stop::World(e) => e,
             Stop::Code(Code::Budget) => budget_error.unwrap_or(EvalError::BudgetExceeded { fuel: budget.limit() }),
+            // A stored value of the wrong type (8.1): the core's code, which a mesh answers in its `error` envelope.
+            Stop::Code(Code::ValueType) => EvalError::InvalidInput(datumesh_core::Error::new(
+                datumesh_core::ErrorCode::ReturnType,
+                "$.value",
+                wrong.unwrap_or_else(|| "a stored value is of another type than its function declares".to_string()),
+            )),
             Stop::Code(c) => match Fault::from_code(c.as_str()) {
                 Some(f) => EvalError::Fault(f),
                 None => runtime_error(c, "evaluation"),
@@ -379,6 +386,8 @@ struct EngineWorld<'a> {
     budget: &'a mut Budget,
     /// The budget's error, for `E_FORMULA_BUDGET`.
     budget_error: Option<EvalError>,
+    /// The stored value of the wrong type, for `E_RETURN_TYPE`.
+    wrong: Option<String>,
 }
 
 fn core_args(args: &Args) -> datumesh_core::Args {
@@ -455,6 +464,14 @@ impl World for EngineWorld<'_> {
         let args = core_args(&cell.args);
         let vs = self.inputs.read_versions(&cell.name, &args, from, to).map_err(stop)?;
         Ok(vs.into_iter().map(version).collect())
+    }
+
+    fn wrong_type(&mut self, name: &str, declared: datumesh_core::Type, given: datumesh_core::Type) {
+        self.wrong = Some(format!(
+            "{name} returns {}, and a stored value of it is of type {}",
+            declared.as_str(),
+            given.as_str()
+        ));
     }
 
     fn charge(&mut self, n: u64) -> Result<(), Code> {

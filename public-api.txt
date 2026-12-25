@@ -727,6 +727,7 @@ pub fn datumesh_formula::eval::World::read_pinned(&mut self, &str, &datumesh_for
 pub fn datumesh_formula::eval::World::rebound(&mut self, &str, &datumesh_formula::eval::Binding) -> core::result::Result<core::option::Option<alloc::rcs::arc::Arc<datumesh_formula::Compiled>>, datumesh_formula::eval::Stop<Self::Error>>
 pub fn datumesh_formula::eval::World::versions(&mut self, &datumesh_formula::eval::CellKey, &str, &str) -> core::result::Result<alloc::vec::Vec<datumesh_formula::eval::Version>, datumesh_formula::eval::Stop<Self::Error>>
 pub fn datumesh_formula::eval::World::withdrawn_in_slice(&mut self, &datumesh_formula::eval::SliceKey) -> core::result::Result<alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, datumesh_formula::eval::Stop<Self::Error>>
+pub fn datumesh_formula::eval::World::wrong_type(&mut self, &str, datumesh_core::model::Type, datumesh_core::model::Type)
 impl datumesh_formula::eval::World for datumesh_formula::memory::MemoryWorld
 pub type datumesh_formula::memory::MemoryWorld::Error = never
 pub fn datumesh_formula::memory::MemoryWorld::asof(&mut self) -> core::result::Result<alloc::string::String, datumesh_formula::eval::Stop<Self::Error>>
@@ -962,6 +963,7 @@ pub datumesh_formula::Code::UnknownFunction
 pub datumesh_formula::Code::UnknownName
 pub datumesh_formula::Code::Unresolved
 pub datumesh_formula::Code::Unsupported
+pub datumesh_formula::Code::ValueType
 impl datumesh_formula::Code
 pub const datumesh_formula::Code::ALL: &'static [datumesh_formula::Code]
 pub const fn datumesh_formula::Code::as_str(self) -> &'static str
