@@ -739,9 +739,10 @@ impl<'a> Parser<'a> {
             }
             "and" | "or" if called => return self.call(&lower),
             "then" | "else" | "in" | "and" | "or" => return Err(self.unexpected("an expression")),
-            // `this` and `super` are operands only as the receiver of a method call (16.3, the
-            // `.` that postfix takes). A bare one is E_FORMULA_RESERVED at its token, whatever follows.
-            "this" | "super" if self.peek_at(1).is(".") => {
+            // `this` and `super` are the receiver of a method call (16.3, the `.` that postfix takes). `this` is
+            // also an object as a value (16.3), where the resolver allows one. A bare `super`, and `this(`, are
+            // E_FORMULA_RESERVED at the token, whatever follows.
+            "this" | "super" if self.peek_at(1).is(".") || (t.text == "this" && !called) => {
                 self.bump();
                 return Ok(self.push(if lower == "this" { PNode::This } else { PNode::Super }));
             }

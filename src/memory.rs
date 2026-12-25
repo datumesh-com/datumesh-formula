@@ -645,7 +645,8 @@ pub fn run_vector(v: &Value) -> Result<Result<VectorResult, Code>, EnvError> {
     }
     world.fuel = Fuel::new(limit);
     let key = CellKey { name: name.to_string(), args };
-    let r = world.compute(&key, asof);
+    // Cells read each other up to `max_depth` deep, which needs more than a default thread's stack.
+    let r = crate::deep(usize::MAX, || world.compute(&key, asof));
     let evaluated = world.evaluated();
     Ok(r.map(|computed| VectorResult { computed, fuel_used: world.fuel.used, evaluated }))
 }
