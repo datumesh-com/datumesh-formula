@@ -13,6 +13,7 @@
 //!
 //! Names are provisional. Not tested here: the recording side (http and local tests of this round).
 
+mod common;
 #[path = "links_world/mod.rs"]
 mod links_world;
 
