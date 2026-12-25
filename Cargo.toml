@@ -53,5 +53,5 @@ required-features = ["engine"]
 
 # The class layer's branches (never in a release): core with super_ and view, the engine with kept lists.
 [patch.crates-io]
-datumesh-core = { git = "https://github.com/datumesh-com/datumesh-core", rev = "031c6e2b506f8363ca5235d62caa98a48bc11007" }
+datumesh-core = { git = "https://github.com/datumesh-com/datumesh-core", rev = "7bd890332e15440d9dcaa46dfe4ff7d85f928deb" }
 datumesh-engine = { git = "https://github.com/datumesh-com/datumesh-engine", rev = "4c95896b994c698ea6f80d051265e25882fd1b1d" }

@@ -158,7 +158,7 @@ dependencies = [
 [[package]]
 name = "datumesh-core"
 version = "0.4.1"
-source = "git+https://github.com/datumesh-com/datumesh-core?rev=031c6e2b506f8363ca5235d62caa98a48bc11007#031c6e2b506f8363ca5235d62caa98a48bc11007"
+source = "git+https://github.com/datumesh-com/datumesh-core?rev=7bd890332e15440d9dcaa46dfe4ff7d85f928deb#7bd890332e15440d9dcaa46dfe4ff7d85f928deb"
 dependencies = [
  "curve25519-dalek",
  "sha2",
