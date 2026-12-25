@@ -71,11 +71,14 @@ struct Prepared {
     compiled: Arc<Compiled>,
 }
 
+/// A compiled function with the descriptor it was compiled from.
+type OfDescriptor = (Arc<FunctionDescriptor>, Arc<Prepared>);
+
 /// The formula runtime: `Engine::builder(..).runtime(Arc::new(FormulaRuntime::new(store)))`.
 pub struct FormulaRuntime {
     callees: Arc<dyn Callees + Send + Sync>,
     /// By function hash, with the descriptor of that hash.
-    prepared: Mutex<HashMap<String, (Arc<FunctionDescriptor>, Arc<Prepared>)>>,
+    prepared: Mutex<HashMap<String, OfDescriptor>>,
     /// Descriptors compiled against the bindings an evaluation saw: (function hash, callee
     /// hashes) to the compiled body.
     prepared_at: Mutex<HashMap<PreparedKey, Arc<Prepared>>>,
