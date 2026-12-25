@@ -1275,7 +1275,7 @@ impl<W: World + ?Sized> Eval<'_, W> {
             for k in &keys {
                 key.push(from_scalar(args.get(&k.name).ok_or(Stop::Code(Code::Absent))?)?);
             }
-            ms.push((key, self.value_of(&slice.name, &f, v)?));
+            ms.push((key, self.value_of(&slice.name, f, v)?));
         }
         ms.sort_by(|a, b| cmp_keys(&a.0, &b.0));
         Ok(V::Slice(Rc::new(SliceV { keys, members: ms })))
