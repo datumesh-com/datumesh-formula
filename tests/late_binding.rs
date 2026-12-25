@@ -521,7 +521,7 @@ fn a_read_of_another_objects_method_is_not_replaced() {
 fn slices_defaults_ifs_and_lets() {
     // v overridden: sl (a slice over v with the open n), dflt (n only; d takes its default), branch (a let and an if)
     let v_over = ("v", "n + 1", sig_v());
-    let (w, s) = sub(&[v_over.clone()]);
+    let (w, s) = sub(std::slice::from_ref(&v_over));
     assert_eq!(
         body(&s, "sl"),
         "sum(calc.example.net/s/v(d: date_of(asof()), n: *, x: x))\n",
@@ -535,7 +535,7 @@ fn slices_defaults_ifs_and_lets() {
     assert!(body(&s, "branch").contains("calc.example.net/s/v(d: date_of(asof()), n: n, x: x)"));
     assert!(body(&s, "branch").contains("calc.example.net/p/b(x: x)"), "b is not overridden: still P's");
     // print and parse back: every rebuilt body, defined again as the S method of that name, has the same hash
-    let draft = draft_of(&w, &[v_over.clone()]);
+    let draft = draft_of(&w, std::slice::from_ref(&v_over));
     let _ = draft;
     for b in &s.functions {
         if b.from.is_none() {
@@ -570,7 +570,7 @@ fn slices_defaults_ifs_and_lets() {
 #[test]
 fn a_circle_is_refused_at_define() {
     let w = world();
-    let e = define_sub(&w, S, &[("b", "this.a() + 1", sig_x())], &w.env).err().expect("refused");
+    let e = define_sub(&w, S, &[("b", "this.a() + 1", sig_x())], &w.env).expect_err("refused");
     assert_eq!(e.code(), "E_CLASS_METHOD", "{e}");
     let named = words(&e.to_string());
     assert!(named.contains("a") && named.contains("b"), "the circle's methods are named: {e}");
@@ -581,7 +581,7 @@ fn a_circle_is_refused_at_define() {
 fn a_reserved_name_is_refused() {
     let w = world();
     for name in ["super_a", "super_x", "super_super_a"] {
-        let e = define_sub(&w, S, &[(name, "1", sig_x())], &w.env).err().expect("refused");
+        let e = define_sub(&w, S, &[(name, "1", sig_x())], &w.env).expect_err("refused");
         assert_eq!(e.code(), "E_CLASS_MEMBER", "{name}: {e}");
     }
     // names that merely contain the prefix are fine
@@ -593,7 +593,7 @@ fn a_reserved_name_is_refused() {
 #[test]
 fn a_final_parent_refuses_a_rebuilt_method_that_is_not_open() {
     let w = world_named(P, &Options { final_open: Some(&["b"]), ..DEFAULT });
-    let e = define_sub(&w, S, &[b1010()], &w.env).err().expect("refused");
+    let e = define_sub(&w, S, &[b1010()], &w.env).expect_err("refused");
     assert_eq!(e.code(), "E_CLASS_FINAL", "{e}");
     let named = words(&e.to_string());
     assert!(named.contains("a") && named.contains("b"), "{e}");

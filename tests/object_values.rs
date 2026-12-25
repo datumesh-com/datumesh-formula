@@ -51,7 +51,7 @@ fn world() -> W {
     let mut w = W::new();
     let none = r#"{"type":"string","key_normalisation":"none"}"#.to_string();
     add_class(&mut w, CP, &two_keys(), &[none.clone(), none.clone()]);
-    add_class(&mut w, ZZ, &[("k", KEY_S)], &[none.clone()]);
+    add_class(&mut w, ZZ, &[("k", KEY_S)], std::slice::from_ref(&none));
     add_class(
         &mut w,
         CN,
@@ -67,7 +67,7 @@ fn world() -> W {
     for n in [QUOTED, "Bob", "محمد، [x] (y), \"z\""] {
         for (r, name) in [("r1", n), ("r2", n), ("r3", "Other")] {
             w.put_s(
-                &format!("books.example.org/row_customer"),
+                "books.example.org/row_customer",
                 &[("company", "acme"), ("row", &format!("{r}{}", n.len()))],
                 "string",
                 &enc(name),
@@ -196,7 +196,7 @@ fn in_if_and_let() {
     assert_eq!(value_text(&r), enc("Bob"));
     let r = meth(
         &w,
-        &format!("count(filter(books.example.org/row_customer(company: company, row: *), c -> c != this))"),
+        "count(filter(books.example.org/row_customer(company: company, row: *), c -> c != this))",
         COUNT,
         QUOTED,
     )
