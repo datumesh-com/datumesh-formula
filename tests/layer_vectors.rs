@@ -1,4 +1,4 @@
-//! The class layer's vectors (datumesh-spec-over `vectors/**/*layer-*`, made by `tools/gen_vectors_class_layer.py`; 71 of
+//! The class layer's vectors (datumesh-spec-over `vectors/**/*layer-*`, made by `tools/gen_vectors_class_layer.py`; 96 of
 //! them, descriptions beginning "class-layer: "), vendored in `tests/vectors-layer/` (a copy of those files, so the counts
 //! of `spec-vectors/` stay). Run here: the kinds `formula` (define: ast, body, inputs; or the code), `formula-eval`
 //! (memory world) and the new `subclass`.
@@ -9,7 +9,7 @@
 //! `env.classes` by the `parent` hash), calls `define_subclasses` (the entry point of `late_binding.rs`), and compares every
 //! made function (body, `fn_hash`, inputs; none more, none fewer) with `methods`, then `rebuilt_from`, `class_hash` and
 //! `flattened`; an invalid one compares the code.
-//! The counts: 71 files: formula 8 + 12, formula-eval 24 + 3, subclass 8 + 7 (the others, class and function, are core's).
+//! The counts: 96 files: formula 8 + 12, formula-eval 45 + 4, subclass 15 + 3 (the others, class and function, are core's).
 
 mod common;
 
@@ -64,7 +64,7 @@ fn the_layer_formula_vectors() {
 #[test]
 fn the_layer_formula_eval_vectors() {
     let all = layer_vectors("formula-eval");
-    assert_eq!((all.iter().filter(|(_, v)| valid(v)).count(), all.iter().filter(|(_, v)| !valid(v)).count()), (24, 3));
+    assert_eq!((all.iter().filter(|(_, v)| valid(v)).count(), all.iter().filter(|(_, v)| !valid(v)).count()), (45, 4));
     let t = common::check::tally(all, |p, v| common::check::eval_vector("formula-eval", p, v));
     t.report("class-layer formula-eval vectors");
     assert!(t.failures.is_empty());
@@ -213,7 +213,7 @@ fn subclass_vector(path: &str, v: &Value) -> Result<(), String> {
 #[test]
 fn the_layer_subclass_vectors() {
     let all = layer_vectors("subclass");
-    assert_eq!((all.iter().filter(|(_, v)| valid(v)).count(), all.iter().filter(|(_, v)| !valid(v)).count()), (8, 7));
+    assert_eq!((all.iter().filter(|(_, v)| valid(v)).count(), all.iter().filter(|(_, v)| !valid(v)).count()), (15, 3));
     let t = common::check::tally(all, subclass_vector);
     t.report("class-layer subclass vectors");
     assert!(t.failures.is_empty(), "{:?}", t.failures);
@@ -224,5 +224,5 @@ fn the_layer_subclass_vectors() {
 fn the_vendored_set_is_the_whole_set() {
     let n: usize =
         ["formula", "formula-eval", "subclass", "class", "function"].iter().map(|k| layer_vectors(k).len()).sum();
-    assert_eq!(n, 71);
+    assert_eq!(n, 96);
 }

@@ -2,15 +2,12 @@
 //! the example of the spec, evaluated in the memory world. The figures are the spec's; if the code disagrees, the code is
 //! to be looked at, not the figures.
 //!
-//! P (key `account`): stored `moves(account, day)` 10, 20, 30 on 2026-01-01, 02, 03; `balance` =
-//! `if day <= 2026-01-01 then this.moves(day) else this.balance(day - 1 d) + this.moves(day)`; `peek` reads `balance` of
-//! ANOTHER object (account "z").
-//! RULING (25 Dec): `super.a()` is REFUSED, `E_CLASS_METHOD` naming the method and `a`, when the parent's `a` reads itself on
-//! its own object (directly, or through other methods that come back to `a`), whatever else S overrides. A read of `a` on another
-//! object is not refused. Where only `moves` is overridden, `balance` is rebuilt (a method of S that is rebuilt, not written, reads
-//! itself as S/balance): S/balance 110, 230, 360; P/balance 10, 30, 60. Case 3: `rebuilt_from` names a method whose author wrote
-//! exactly the text the rebuild would give. NOT TESTED: "through other methods that come back to `a`": two methods of P cannot
-//! read each other (a function cannot be defined after itself), so the world has no such parent.
+//! P (key `account`): stored `moves(account, day)` 100, 50, -20, 30, 40 on 2026-01-01 .. 05; `balance` =
+//! `if day <= 2026-01-01 then this.moves(day) else this.balance(day - 1 d) + this.moves(day)`; `peek` reads `balance` of ANOTHER
+//! object. RULING (owner, 25 Dec, "the C++ rule", SPEC 16.3 "A method that reads itself", "Circles"): a read the parent's `a`
+//! makes of itself is a read of `a` by name: in `S/super_a`, and in a rebuilt `S/a`, it is of `S/a`. A circle is refused
+//! (`E_CLASS_METHOD`) only when every read along it passes every argument unchanged. The figures are the reference tool's; if
+//! the code disagrees the test is not to be bent.
 //! Uses the one new entry point of `late_binding.rs` (`define_subclasses`, `SubclassSpec`).
 
 mod common;
@@ -24,7 +21,8 @@ use links_world::*;
 
 const P: &str = "books.example.org/acct";
 const S: &str = "books.example.org/sacct";
-const DAYS: [&str; 3] = ["2026-01-01", "2026-01-02", "2026-01-03"];
+const T: &str = "books.example.org/tacct";
+const DAYS: [&str; 5] = ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04", "2026-01-05"];
 
 fn sig_day() -> Value {
     parse(&sig(&[("account", KEY_S), ("day", KEY_D)], ONE))
@@ -49,7 +47,7 @@ fn draft(parent: Option<&str>, methods: &[&str]) -> ClassDraft {
 fn world() -> (W, String) {
     let mut w = W::new();
     w.stored(&format!("{P}/moves"), &[("account", KEY_S), ("day", KEY_D)], ONE);
-    for (d, v) in DAYS.iter().zip(["10", "20", "30"]) {
+    for (d, v) in DAYS.iter().zip(["100", "50", "-20", "30", "40"]) {
         w.put(&format!("{P}/moves"), &[("account", "string", "a"), ("day", "date", d)], "number", v, TX);
     }
     let src = "if day <= 2026-01-01 then this.moves(day) else this.balance(day - 1 d) + this.moves(day)";
@@ -88,9 +86,10 @@ fn world() -> (W, String) {
     (w, h)
 }
 
-/// Define S over P with these written methods (the functions and the class go into the world on success).
-fn try_sub(
+/// Define `class` over the parent `parent_hash` with these written methods (the functions and the class go into the world).
+fn try_sub_of(
     w: &mut W,
+    class: &str,
     parent_hash: &str,
     written: &[(&str, &str)],
 ) -> Result<datumesh_formula::definition::SubclassDefinition, datumesh_formula::DefineError> {
@@ -99,13 +98,21 @@ fn try_sub(
     let formulas: Vec<(String, String, Value)> =
         written.iter().map(|(m, s)| (m.to_string(), s.to_string(), sig_day())).collect();
     let env = w.env(F, &sig(&[], ONE));
-    let mut out = define_subclasses(&[SubclassSpec { class: S, draft: &d, formulas: &formulas }], &env, ASOF)?;
+    let mut out = define_subclasses(&[SubclassSpec { class, draft: &d, formulas: &formulas }], &env, ASOF)?;
     let out = out.remove(0);
     for b in &out.functions {
         w.funcs.insert(b.name.clone(), parse(std::str::from_utf8(&b.definition.bytes).unwrap()));
     }
-    w.classes.insert(S.to_string(), parse(std::str::from_utf8(&out.descriptor.canonical()).unwrap()));
+    w.classes.insert(class.to_string(), parse(std::str::from_utf8(&out.descriptor.canonical()).unwrap()));
     Ok(out)
+}
+
+fn try_sub(
+    w: &mut W,
+    parent_hash: &str,
+    written: &[(&str, &str)],
+) -> Result<datumesh_formula::definition::SubclassDefinition, datumesh_formula::DefineError> {
+    try_sub_of(w, S, parent_hash, written)
 }
 
 fn with_sub(
@@ -114,16 +121,6 @@ fn with_sub(
     written: &[(&str, &str)],
 ) -> datumesh_formula::definition::SubclassDefinition {
     try_sub(w, parent_hash, written).unwrap_or_else(|e| panic!("{e}"))
-}
-
-/// Refused as `E_CLASS_METHOD`, the text naming the method (`balance`) and `super` or its reading.
-fn refused(written: &[(&str, &str)], method: &str) {
-    let (mut w, ph) = world();
-    let e = try_sub(&mut w, &ph, written).err().unwrap_or_else(|| panic!("{written:?}: accepted"));
-    assert_eq!(e.code(), "E_CLASS_METHOD", "{e}");
-    let words: Vec<String> =
-        e.to_string().split(|c: char| !(c.is_alphanumeric() || c == '_')).map(str::to_string).collect();
-    assert!(words.iter().any(|x| x == method), "the text names {method}: {e}");
 }
 
 fn values(w: &W, function: &str) -> Vec<String> {
@@ -141,42 +138,134 @@ fn has(out: &datumesh_formula::definition::SubclassDefinition, m: &str) -> bool 
     out.functions.iter().any(|b| b.method == m)
 }
 
-/// `super.balance()` where the parent's balance reads itself on its own object: refused, whatever else S overrides.
-#[test]
-fn super_on_a_method_that_reads_itself_is_refused() {
-    // moves and balance overridden (the old case 1)
-    refused(&[("moves", "super.moves(day) + 100"), ("balance", "super.balance(day) + 1")], "balance");
-    // balance alone (the old case 2)
-    refused(&[("balance", "super.balance(day) + 1")], "balance");
-    // a new method of S that reads super.balance
-    refused(&[("report", "super.balance(day) * 2")], "balance");
-    refused(&[("moves", "super.moves(day) + 100"), ("report", "super.balance(day) * 2")], "balance");
-    // super on a method that does not read itself is as before (moves is stored)
-    let (mut w, ph) = world();
-    with_sub(&mut w, &ph, &[("moves", "super.moves(day) + 100")]);
+fn on_five_days(w: &W, function: &str) -> Vec<String> {
+    values(w, function)
 }
 
-/// A read of `balance` on ANOTHER object in the parent (`peek`) is not refused.
+fn day5(w: &W, function: &str) -> String {
+    on_five_days(w, function)[4].clone()
+}
+
+/// The owner's example: S writes `balance` = `super.balance(day) + 10`. S/super_balance reads S/balance (the parent's read of
+/// itself is of the object's own); S/balance reads S/super_balance: a circle of methods, none of cells.
+#[test]
+fn super_on_a_method_that_reads_itself_follows_the_subclass() {
+    let (mut w, ph) = world();
+    assert_eq!(on_five_days(&w, &format!("{P}/balance")), ["100", "150", "130", "160", "200"]);
+    let out = with_sub(&mut w, &ph, &[("balance", "super.balance(day) + 10")]);
+    assert!(has(&out, "super_balance"));
+    let body = |m: &str| out.functions.iter().find(|b| b.method == m).unwrap().definition.descriptor.body.clone();
+    assert!(body("super_balance").contains(&format!("{S}/balance(")), "{}", body("super_balance"));
+    assert!(body("balance").contains(&format!("{S}/super_balance(")), "{}", body("balance"));
+    assert_eq!(on_five_days(&w, &format!("{S}/super_balance")), ["100", "160", "150", "190", "240"]);
+    assert_eq!(on_five_days(&w, &format!("{S}/balance")), ["110", "170", "160", "200", "250"]);
+    assert_eq!(
+        on_five_days(&w, &format!("{P}/balance")),
+        ["100", "150", "130", "160", "200"],
+        "the parent's cells did not change"
+    );
+}
+
+/// Only `moves` overridden (+100): `balance` is rebuilt and reads itself as S/balance.
+#[test]
+fn only_moves_overridden_rebuilds_balance() {
+    let (mut w, ph) = world();
+    let out = with_sub(&mut w, &ph, &[("moves", "super.moves(day) + 100")]);
+    assert!(has(&out, "balance") && !has(&out, "super_balance"));
+    assert_eq!(on_five_days(&w, &format!("{S}/balance")), ["200", "350", "430", "560", "700"]);
+    assert_eq!(out.rebuilt_from.get("balance").map(String::as_str), Some(format!("{P}/balance").as_str()));
+}
+
+/// Three levels: T writes `balance` = `super.balance(day) + 1` over S's (+10): 255 on day 5.
+#[test]
+fn three_levels_with_balance_at_both() {
+    let (mut w, ph) = world();
+    let s = with_sub(&mut w, &ph, &[("balance", "super.balance(day) + 10")]);
+    let sh = s.descriptor.hash();
+    try_sub_of(&mut w, T, &sh, &[("balance", "super.balance(day) + 1")]).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(day5(&w, &format!("{T}/balance")), "255");
+}
+
+/// `before` = `super.balance(day - 1 d)` in S: 190 on day 5 (S/super_balance of day 4).
+#[test]
+fn a_super_call_with_another_day() {
+    let (mut w, ph) = world();
+    with_sub(&mut w, &ph, &[("balance", "super.balance(day) + 10"), ("before", "super.balance(day - 1 d)")]);
+    assert_eq!(day5(&w, &format!("{S}/before")), "190");
+}
+
+/// A new method `next` = `super.balance(day) + 1`, nothing overridden: the parent's cell by its hash (no `super_balance`), 201
+/// on day 5.
+#[test]
+fn a_new_method_with_nothing_overridden_reads_the_parents_cell() {
+    let (mut w, ph) = world();
+    let out = with_sub(&mut w, &ph, &[("next", "super.balance(day) + 1")]);
+    assert!(
+        !has(&out, "super_balance") && !has(&out, "balance"),
+        "{:?}",
+        out.functions.iter().map(|b| &b.method).collect::<Vec<_>>()
+    );
+    let b = &out.functions.iter().find(|b| b.method == "next").unwrap().definition.descriptor.body;
+    assert!(b.contains(&format!("{P}/balance@")), "the parent's function by its hash: {b}");
+    assert_eq!(day5(&w, &format!("{S}/next")), "201");
+}
+
+/// A circle that changes nothing is refused: S's `moves` reads the rebuilt `balance`, which reads `moves` of the same day.
+#[test]
+fn a_circle_that_changes_no_argument_is_refused() {
+    let (mut w, ph) = world();
+    let e = try_sub(&mut w, &ph, &[("moves", "this.balance(day) + 1")]).err().expect("refused");
+    assert_eq!(e.code(), "E_CLASS_METHOD", "{e}");
+    let words: Vec<String> =
+        e.to_string().split(|c: char| !(c.is_alphanumeric() || c == '_')).map(str::to_string).collect();
+    assert!(words.iter().any(|x| x == "moves") && words.iter().any(|x| x == "balance"), "names the methods: {e}");
+}
+
+/// A read of `balance` on ANOTHER object in the parent (`peek`) is not a circle and not refused.
 #[test]
 fn super_on_a_method_that_reads_another_objects_balance_is_not_refused() {
     let (mut w, ph) = world();
     with_sub(&mut w, &ph, &[("peek", "super.peek(day) + 1")]);
 }
 
-/// Only `moves` is overridden: `balance` is rebuilt, and (a method that is rebuilt, not written, reads itself as S/balance).
+/// A parent whose `total` comes back through `part` (the two plain functions defined first, the class made of their hashes):
+/// S's `total` = `super.total(day) + 1` is 101, 102, 103 (the parent's `part` reads `S/total` of the day before).
 #[test]
-fn a_rebuilt_balance_reads_itself() {
+fn a_parent_whose_total_comes_back_through_part() {
+    let mut w = W::new();
+    w.stored(&format!("{P}/moves"), &[("account", KEY_S), ("day", KEY_D)], ONE);
+    for (d, v) in DAYS.iter().zip(["100", "50", "-20", "30", "40"]) {
+        w.put(&format!("{P}/moves"), &[("account", "string", "a"), ("day", "date", d)], "number", v, TX);
+    }
+    let args = [("account", KEY_S), ("day", KEY_D)];
+    w.stored(&format!("{P}/part"), &args, ONE);
+    w.formula(&format!("{P}/total"), &format!("{P}/part(account: account, day: day)"), &args, ONE);
+    w.formula(
+        &format!("{P}/part"),
+        &format!("if day <= 2026-01-01 then {P}/moves(account: account, day: day) else {P}/total(account: account, day: day - 1 d)"),
+        &args,
+        ONE,
+    );
+    let ms: Vec<String> =
+        ["moves", "part", "total"].iter().map(|m| format!("\"{m}\":\"{}\"", w.fn_hash(&format!("{P}/{m}")))).collect();
+    let class = parse(&format!(
+        r#"{{"keys":{{"account":{{"key_normalisation":"none","type":"string"}}}},"methods":{{{}}},"order":["account"],"steward":{{"namespace":"{HOST}","process":"https://{HOST}/classes/change"}}}}"#,
+        ms.join(",")
+    ));
+    let ph = datumesh_core::ClassDescriptor::from_value(&class).unwrap().hash();
+    w.classes.insert(P.to_string(), class);
+    with_sub(&mut w, &ph, &[("total", "super.total(day) + 1")]);
+    assert_eq!(on_five_days(&w, &format!("{S}/total"))[..3], ["101", "102", "103"]);
+}
+
+/// `up` = `this.down(day + 1 d)` and `down` = `this.up(day - 1 d)`: a day changes on the way, so define accepts them; the cell
+/// comes back to itself, `E_FORMULA_CYCLE` when it is evaluated.
+#[test]
+fn a_circle_that_changes_the_day_is_accepted_and_is_a_cycle_when_evaluated() {
     let (mut w, ph) = world();
-    assert_eq!(values(&w, &format!("{P}/balance")), ["10", "30", "60"]);
-    let out = with_sub(&mut w, &ph, &[("moves", "super.moves(day) + 100")]);
-    assert!(has(&out, "balance") && !has(&out, "super_balance"), "balance is rebuilt; no super copy");
-    assert_eq!(values(&w, &format!("{S}/moves")), ["110", "120", "130"]);
-    assert_eq!(values(&w, &format!("{S}/balance")), ["110", "230", "360"]);
-    let b = &out.functions.iter().find(|b| b.method == "balance").unwrap().definition.descriptor.body;
-    assert!(b.contains(&format!("{S}/balance(")) && b.contains(&format!("{S}/moves(")), "{b}");
-    assert!(!b.contains(&format!("{P}/")), "{b}");
-    assert_eq!(out.rebuilt_from.get("balance").map(String::as_str), Some(format!("{P}/balance").as_str()));
-    assert_eq!(values(&w, &format!("{P}/balance")), ["10", "30", "60"]);
+    with_sub(&mut w, &ph, &[("up", "this.down(day + 1 d)"), ("down", "this.up(day - 1 d)")]);
+    let r = w.run(&format!("{S}/up"), &[("account", "string", "a"), ("day", "date", "2026-01-03")], ASOF, None);
+    assert_eq!(r.err().as_deref(), Some("E_FORMULA_CYCLE"));
 }
 
 /// A method whose author wrote exactly the text the rebuild would give is the same function, and is named in `rebuilt_from`.
@@ -193,5 +282,5 @@ fn rebuilt_from_names_a_method_written_as_the_rebuild_would_be() {
         "{:?}",
         out.rebuilt_from
     );
-    assert_eq!(values(&w, &format!("{S}/balance")), ["110", "230", "360"]);
+    assert_eq!(day5(&w, &format!("{S}/balance")), "700");
 }

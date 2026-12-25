@@ -1,0 +1,111 @@
+{
+  "id": "subclass/layer-circle-that-changes",
+  "kind": "subclass",
+  "description": "class-layer: up reads down a day later, and down reads up a day earlier: accepted, since the day changes.",
+  "valid": true,
+  "name": "books.example.org/s",
+  "input": "{\n  \"keys\": {},\n  \"methods\": {\n    \"up\": {\n      \"formula\": \"this.down(day + 1 d)\",\n      \"signature\": {\n        \"args\": {\n          \"account\": {\n            \"type\": \"string\",\n            \"valid\": false\n          },\n          \"day\": {\n            \"type\": \"date\",\n            \"valid\": false\n          }\n        },\n        \"order\": [\n          \"account\",\n          \"day\"\n        ],\n        \"returns\": {\n          \"type\": \"number\",\n          \"unit\": \"1\"\n        }\n      }\n    },\n    \"down\": {\n      \"formula\": \"this.up(day - 1 d)\",\n      \"signature\": {\n        \"args\": {\n          \"account\": {\n            \"type\": \"string\",\n            \"valid\": false\n          },\n          \"day\": {\n            \"type\": \"date\",\n            \"valid\": false\n          }\n        },\n        \"order\": [\n          \"account\",\n          \"day\"\n        ],\n        \"returns\": {\n          \"type\": \"number\",\n          \"unit\": \"1\"\n        }\n      }\n    }\n  },\n  \"order\": [],\n  \"steward\": {\n    \"namespace\": \"books.example.org\",\n    \"process\": \"https://books.example.org/classes/change\"\n  },\n  \"parent\": \"4f912b0ebfdf42bea548bfc9e7cc512590aedfc688d6be093ca55bd698054d9e\"\n}",
+  "env": {
+    "aliases": {},
+    "classes": {
+      "books.example.org/p": {
+        "keys": {
+          "account": {
+            "key_normalisation": "none",
+            "type": "string"
+          }
+        },
+        "methods": {
+          "balance": "afa54257e550ce09429b887eda0db81681f71df8b17fa8c5f2910dc144867314",
+          "moves": "7b012ac0055100824a8b86acd63ceaa34e4c648c06b3b4f6d482b1ee103d4397"
+        },
+        "order": [
+          "account"
+        ],
+        "steward": {
+          "namespace": "books.example.org",
+          "process": "https://books.example.org/classes/change"
+        }
+      }
+    },
+    "functions": {
+      "books.example.org/p/moves": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "string",
+              "valid": false
+            },
+            "day": {
+              "type": "date",
+              "valid": false
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "books.example.org/p/balance": {
+        "code": {
+          "body": "if day <= 2026-01-01 then books.example.org/p/moves(account: account, day: day) else books.example.org/p/balance(account: account, day: day - 1 d) + books.example.org/p/moves(account: account, day: day)\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "books.example.org/p/balance",
+          "books.example.org/p/moves"
+        ],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "string",
+              "valid": false
+            },
+            "day": {
+              "type": "date",
+              "valid": false
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      }
+    },
+    "descriptors": []
+  },
+  "rebuilt_from": {},
+  "flattened": "{\"keys\":{\"account\":{\"key_normalisation\":\"none\",\"type\":\"string\"}},\"methods\":{\"balance\":\"afa54257e550ce09429b887eda0db81681f71df8b17fa8c5f2910dc144867314\",\"down\":\"28638d20659725da4ea1c60c9842d3f481801540d5dcd9158d1fcbdfb14792f8\",\"moves\":\"7b012ac0055100824a8b86acd63ceaa34e4c648c06b3b4f6d482b1ee103d4397\",\"up\":\"0ccb21edd3d372989268231c84cb7dda3ba14dc855214a0ff7631483b3703919\"},\"order\":[\"account\"],\"parent\":\"4f912b0ebfdf42bea548bfc9e7cc512590aedfc688d6be093ca55bd698054d9e\",\"steward\":{\"namespace\":\"books.example.org\",\"process\":\"https://books.example.org/classes/change\"}}",
+  "class_hash": "d497b2866d8dd2f9e470aeae7ab83ccd29cb529b2d0d8af2627832174a1f2fe7",
+  "methods": {
+    "up": {
+      "body": "books.example.org/s/down(account: account, day: day + 1 d)\n",
+      "fn_hash": "0ccb21edd3d372989268231c84cb7dda3ba14dc855214a0ff7631483b3703919",
+      "inputs": [
+        "books.example.org/s/down"
+      ]
+    },
+    "down": {
+      "body": "books.example.org/s/up(account: account, day: day - 1 d)\n",
+      "fn_hash": "28638d20659725da4ea1c60c9842d3f481801540d5dcd9158d1fcbdfb14792f8",
+      "inputs": [
+        "books.example.org/s/up"
+      ]
+    }
+  }
+}

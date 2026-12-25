@@ -1,8 +1,8 @@
 {
-  "id": "invalid/subclass-layer-super-comes-back",
+  "id": "subclass/layer-super-comes-back",
   "kind": "subclass",
-  "description": "class-layer: total reads part, and part reads total at the day before: total comes back to itself.",
-  "valid": false,
+  "description": "class-layer: total reads part, and part reads total at the day before: both follow S.",
+  "valid": true,
   "name": "books.example.org/s",
   "input": "{\n  \"keys\": {},\n  \"methods\": {\n    \"total\": {\n      \"formula\": \"super.total(day) + 1\",\n      \"signature\": {\n        \"args\": {\n          \"account\": {\n            \"type\": \"string\",\n            \"valid\": false\n          },\n          \"day\": {\n            \"type\": \"date\",\n            \"valid\": false\n          }\n        },\n        \"order\": [\n          \"account\",\n          \"day\"\n        ],\n        \"returns\": {\n          \"type\": \"number\",\n          \"unit\": \"1\"\n        }\n      }\n    }\n  },\n  \"order\": [],\n  \"steward\": {\n    \"namespace\": \"books.example.org\",\n    \"process\": \"https://books.example.org/classes/change\"\n  },\n  \"parent\": \"0792afcf062aff383cf7d825056dc1a5af36db0709e1c488de925a2d7e907bae\"\n}",
   "env": {
@@ -149,5 +149,34 @@
     },
     "descriptors": []
   },
-  "error": "E_CLASS_METHOD"
+  "rebuilt_from": {
+    "super_total": "books.example.org/p/total",
+    "part": "books.example.org/p/part"
+  },
+  "flattened": "{\"keys\":{\"account\":{\"key_normalisation\":\"none\",\"type\":\"string\"}},\"methods\":{\"moves\":\"7b012ac0055100824a8b86acd63ceaa34e4c648c06b3b4f6d482b1ee103d4397\",\"part\":\"a1a225ccc0ee262a973a3ba356457040f814c67348b12306029d8fa8b3ef7963\",\"super_total\":\"a15e978a2a78f99dcbd9d37a6dd284e73a8cd477ed86b5025e5fb0620d1e54e9\",\"total\":\"b226356ac021056e794a516546777c2018b6eb45b1cab0ac648bad7580e768f1\"},\"order\":[\"account\"],\"parent\":\"0792afcf062aff383cf7d825056dc1a5af36db0709e1c488de925a2d7e907bae\",\"steward\":{\"namespace\":\"books.example.org\",\"process\":\"https://books.example.org/classes/change\"}}",
+  "class_hash": "dd5c1653a7a5a2c43877c36acf7e64b1ada95cdda1dd54ae66eab094af3d4361",
+  "methods": {
+    "total": {
+      "body": "books.example.org/s/super_total(account: account, day: day) + 1\n",
+      "fn_hash": "b226356ac021056e794a516546777c2018b6eb45b1cab0ac648bad7580e768f1",
+      "inputs": [
+        "books.example.org/s/super_total"
+      ]
+    },
+    "part": {
+      "body": "if day <= 2026-01-01 then books.example.org/p/moves(account: account, day: day) else books.example.org/s/total(account: account, day: day - 1 d)\n",
+      "fn_hash": "a1a225ccc0ee262a973a3ba356457040f814c67348b12306029d8fa8b3ef7963",
+      "inputs": [
+        "books.example.org/p/moves",
+        "books.example.org/s/total"
+      ]
+    },
+    "super_total": {
+      "body": "books.example.org/s/part(account: account, day: day)\n",
+      "fn_hash": "a15e978a2a78f99dcbd9d37a6dd284e73a8cd477ed86b5025e5fb0620d1e54e9",
+      "inputs": [
+        "books.example.org/s/part"
+      ]
+    }
+  }
 }
