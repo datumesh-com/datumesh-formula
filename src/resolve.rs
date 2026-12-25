@@ -811,11 +811,13 @@ impl Resolver<'_> {
             return Err(e(Code::Method, format!("{pname} has no method {name}")));
         }
         let hash = pdesc.methods[name].clone();
-        let fq = format!("{pname}/{name}");
+        // An inherited method of the parent is its defining class's (K5).
+        let fq = method_name(env, pname, name)?;
         let sig =
             signature_by_hash(env, &hash).ok_or_else(|| e(Code::Unresolved, format!("{fq}@{hash} is not known")))?;
-        let pre: Vec<(String, NodeId)> =
-            pdesc.order.iter().map(|k| (k.clone(), self.push(Node::Var(k.clone())))).collect();
+        // The keys the method takes first: the leading keys of the parent that its signature has (16.2 step 6).
+        let keys = pdesc.order.iter().take_while(|k| sig.args.contains_key(*k));
+        let pre: Vec<(String, NodeId)> = keys.map(|k| (k.clone(), self.push(Node::Var(k.clone())))).collect();
         let bound = self.bind(&fq, Some(sig), pre, args)?;
         Ok(self.push(Node::Read { fn_name: fq, fn_hash: Some(hash), args: bound }))
     }

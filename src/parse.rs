@@ -73,7 +73,7 @@ impl BinOp {
 }
 
 /// A read or call argument value.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) enum PVal {
     Expr(Id),
     Open,
@@ -81,14 +81,14 @@ pub(crate) enum PVal {
 }
 
 /// A read or call argument: an optional label and a value.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct PArg {
     pub(crate) label: Option<String>,
     pub(crate) value: PVal,
 }
 
 /// A parse-tree node.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) enum PNode {
     Num {
         text: String,
@@ -135,6 +135,7 @@ pub(crate) enum PNode {
 }
 
 /// The parse tree: an arena and its root.
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Tree {
     pub(crate) nodes: Vec<PNode>,
     pub(crate) root: Id,

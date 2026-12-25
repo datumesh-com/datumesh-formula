@@ -46,6 +46,7 @@ mod parse;
 mod resolve;
 #[cfg(feature = "engine")]
 pub mod runtime;
+mod subclass;
 pub mod text;
 pub mod units;
 
@@ -161,16 +162,24 @@ pub(crate) fn name_hint(
 /// and parsing it.
 #[cfg(feature = "engine")]
 pub(crate) fn pinned_reads(source: &str) -> Result<Vec<(String, String)>, Error> {
+    Ok(tree_pins(&parse_tree(source)?))
+}
+
+/// The parse tree of a body.
+pub(crate) fn parse_tree(source: &str) -> Result<parse::Tree, Error> {
     let tokens = lex::lex(source)?;
-    let tree = deep(tokens.len(), || parse::parse(&tokens))?;
-    Ok(tree
-        .nodes
+    deep(tokens.len(), || parse::parse(&tokens))
+}
+
+/// The pinned reads (16.3, `super`) of a parse tree, as (function name, function hash).
+pub(crate) fn tree_pins(tree: &parse::Tree) -> Vec<(String, String)> {
+    tree.nodes
         .iter()
         .filter_map(|node| match node {
             parse::PNode::Read { name, pin: Some(pin), .. } => Some((name.clone(), pin.clone())),
             _ => None,
         })
-        .collect())
+        .collect()
 }
 
 /// The names `source` reads, as written, after lexing and parsing it (datumesh-formula 0.6.2,
@@ -180,31 +189,29 @@ pub(crate) fn pinned_reads(source: &str) -> Result<Vec<(String, String)>, Error>
 /// is not itself a read (a variable, or a method's result) yields no method name, since its class
 /// is known only after type checking; the reads inside it are still listed.
 pub fn read_names(source: &str) -> Result<std::collections::BTreeSet<String>, Error> {
-    collect_names(source, &|alias: &str| Some(format!("@{alias}")), None)
+    Ok(collect_names(&parse_tree(source)?, &|alias: &str| Some(format!("@{alias}")), None))
 }
 
-/// The fully qualified names `source` reads (aliases resolved through `aliases`; an unknown
-/// alias is left for resolution to report), after lexing and parsing it. Since spec-0.5.0 a
+/// The fully qualified names a parsed body reads (aliases resolved through `aliases`; an unknown
+/// alias is left for resolution to report). Since spec-0.5.0 a
 /// class name an object is written with, and the functions of its methods (`N/m`, 16.3), are
 /// names too; `this` is the class `method_of`. Class names are looked up as classes by the
 /// caller, functions as functions.
 pub(crate) fn read_names_resolved(
-    source: &str,
+    tree: &parse::Tree,
     aliases: &std::collections::BTreeMap<String, String>,
     method_of: Option<&str>,
-) -> Result<std::collections::BTreeSet<String>, Error> {
-    collect_names(source, &|alias: &str| aliases.get(alias).cloned(), method_of)
+) -> std::collections::BTreeSet<String> {
+    collect_names(tree, &|alias: &str| aliases.get(alias).cloned(), method_of)
 }
 
 /// The collector both `read_names` and `read_names_resolved` use: `alias_name` gives an alias's
 /// name (`None` leaves it out), `method_of` the class of `this`.
 fn collect_names(
-    source: &str,
+    tree: &parse::Tree,
     alias_name: &dyn Fn(&str) -> Option<String>,
     method_of: Option<&str>,
-) -> Result<std::collections::BTreeSet<String>, Error> {
-    let tokens = lex::lex(source)?;
-    let tree = deep(tokens.len(), || parse::parse(&tokens))?;
+) -> std::collections::BTreeSet<String> {
     let mut names = std::collections::BTreeSet::new();
     for node in &tree.nodes {
         match node {
@@ -239,7 +246,7 @@ fn collect_names(
             _ => {}
         }
     }
-    Ok(names)
+    names
 }
 
 /// Run `f`, on a thread with a large stack when the body is long enough to nest deeply: the
@@ -305,10 +312,13 @@ pub fn check_descriptor(name: &str, descriptor: &Value, env: &Env) -> Result<Com
 /// Define a formula: lex, parse, resolve and check `source` against `env` (15.2-15.10), reporting
 /// the first failure with its code (15.11).
 pub fn define(source: &str, env: &Env) -> Result<Compiled, Error> {
-    let tokens = lex::lex(source)?;
-    let (ast, checked) = deep(tokens.len(), || -> Result<(Ast, check::Checked), Error> {
-        let tree = parse::parse(&tokens)?;
-        let ast = resolve::resolve(&tree, Some(env))?;
+    define_tree(&parse_tree(source).map_err(|e| env_name_hint(e, env))?, env)
+}
+
+/// As [`define`], for a parsed body.
+pub(crate) fn define_tree(tree: &parse::Tree, env: &Env) -> Result<Compiled, Error> {
+    let (ast, checked) = deep(tree.nodes.len(), || -> Result<(Ast, check::Checked), Error> {
+        let ast = resolve::resolve(tree, Some(env))?;
         let checked = check::check(&ast, env)?;
         Ok((ast, checked))
     })

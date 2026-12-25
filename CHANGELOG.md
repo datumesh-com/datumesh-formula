@@ -2,6 +2,20 @@
 
 All notable changes to `datumesh-formula`.
 
+## Unreleased: late binding and `super` (the class layer, SPEC 16.3)
+
+Requires the unreleased datumesh-core with `ClassEnv::allow_generated`.
+
+- **An override reaches the parent's formulas.** `definition::define_subclasses` defines a list of classes with their formula
+  methods: each inherited formula that reads an overridden method of its own object is defined again as the subclass's, in
+  turn, and `super.a()` reads the class's `super_a` when the parent's `a` has such a read. It gives the functions in the
+  order they are read, the flattened descriptor, and `rebuilt_from`. A circle is `E_CLASS_METHOD`, a rebuilt method a final
+  parent does not open `E_CLASS_FINAL`, a written `super_` name `E_CLASS_MEMBER`.
+- **`definition::rebuilt_from`** gives a class answer's `rebuilt_from` (16.8) from stored descriptors.
+- **`definition::define_class_generated`** is `define_class` for a class that holds `super_` methods define made.
+- **`super` of a method the parent inherits** names the defining class (`D/m@<hash>`), as 16.3 has said since the classes
+  round; it named the parent, whose name has no such cell. Its keys are those the method takes.
+
 ## 0.8.0 (2026-12-12)
 
 Built on datumesh-core 0.4.0 and, with the optional `engine` feature, datumesh-engine 0.8.0 and datumesh-store 0.8.0, all from crates.io.

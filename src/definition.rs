@@ -21,11 +21,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use datumesh_core::json::{self, Value};
-use datumesh_core::{ClassDescriptor, ClassEnv, FunctionDescriptor};
+use datumesh_core::{is_reserved_method, ClassDescriptor, ClassEnv, FunctionDescriptor};
 
 use crate::classes::definer;
-use crate::env::{Env, EnvError, Signature};
-use crate::{check_descriptor, define, Code, Compiled, DefineError, Error};
+use crate::env::{Env, EnvError, Function, Signature};
+use crate::parse::Tree;
+use crate::{check_descriptor, define_tree, Code, Compiled, DefineError, Error};
+
+pub use crate::subclass::{define_subclasses, rebuilt_from, Built, SubclassDefinition, SubclassSpec};
 
 /// The latest instant: callees resolved "now and from now on".
 pub const LATEST: &str = "9999-12-31T23:59:59.999999Z";
@@ -334,7 +337,7 @@ pub fn define_function(
     callees: &dyn Callees,
     at: &str,
 ) -> Result<Definition, DefineError> {
-    define_in(name, source, signature, aliases, callees, at, None)
+    define_in(name, Body::Text(source), signature, aliases, callees, at, None)
 }
 
 /// Define `source` as the formula function `name` of the class `class`'s method (16.3): as
@@ -350,12 +353,19 @@ pub fn define_method(
     callees: &dyn Callees,
     at: &str,
 ) -> Result<Definition, DefineError> {
-    define_in(name, source, signature, aliases, callees, at, Some(class))
+    define_in(name, Body::Text(source), signature, aliases, callees, at, Some(class))
+}
+
+/// The body to define: its text, or a parsed body that define itself made from stored ones (a method
+/// rebuilt for a subclass, 16.3), whose pinned reads are of functions `callees` knows by hash.
+enum Body<'a> {
+    Text(&'a str),
+    Rebuilt(&'a Tree),
 }
 
 fn define_in(
     name: &str,
-    source: &str,
+    body: Body,
     signature: &Value,
     aliases: &BTreeMap<String, String>,
     callees: &dyn Callees,
@@ -375,8 +385,15 @@ fn define_in(
     let mut env = Env::new(name, sig);
     env.aliases = aliases.clone();
     env.method_of = method_of.map(str::to_string);
-    let names =
-        crate::read_names_resolved(source, aliases, method_of).map_err(|e| crate::name_hint(e, &[], aliases))?;
+    let parsed;
+    let (tree, rebuilt) = match body {
+        Body::Text(source) => {
+            parsed = crate::parse_tree(source).map_err(|e| crate::name_hint(e, &[], aliases))?;
+            (&parsed, false)
+        }
+        Body::Rebuilt(tree) => (tree, true),
+    };
+    let names = crate::read_names_resolved(tree, aliases, method_of);
     let mut used = BTreeMap::new();
     if let Some(class) = method_of {
         load_class(&mut env, class, callees, at)?;
@@ -400,7 +417,14 @@ fn define_in(
         }
     }
     load_parent_methods(&mut env, callees)?;
-    let compiled = define(source, &env)?;
+    if rebuilt {
+        for (_, h) in crate::tree_pins(tree) {
+            if let Some(v) = callees.function_descriptor(&h).map_err(DefineError::Callees)? {
+                env.pinned.insert(h, Function::from_value(&v).map_err(|e| DefineError::Callees(e.0))?);
+            }
+        }
+    }
+    let compiled = define_tree(tree, &env)?;
     let value = descriptor_value(&compiled.body, &compiled.inputs, signature);
     let descriptor = FunctionDescriptor::from_value(&value).map_err(DefineError::Descriptor)?;
     let bytes = descriptor.canonical();
@@ -436,6 +460,9 @@ pub struct ClassDefinition {
 /// functions by function hash ([`Callees::function_descriptor`]). `definer` is the namespace
 /// defining (`E_CLASS_OWNER`). The core's codes come back as [`DefineError::Descriptor`]. Since
 /// spec-0.5.0.
+///
+/// The author's formulas are defined before this: a class with a parent, or with formula sources, goes
+/// through [`define_subclasses`] first, which rebuilds the parent's formulas an override reaches (16.3).
 pub fn define_class(
     name: &str,
     source: &[u8],
@@ -443,8 +470,22 @@ pub fn define_class(
     callees: &dyn Callees,
     at: &str,
 ) -> Result<ClassDefinition, DefineError> {
+    define_class_generated(name, source, definer, callees, at, &[])
+}
+
+/// As [`define_class`], for a class whose `methods` hold the reserved methods `generated`
+/// (`super_...`, 16.3) that [`define_subclasses`] made. Any other reserved name is `E_CLASS_MEMBER`.
+pub fn define_class_generated(
+    name: &str,
+    source: &[u8],
+    definer: &str,
+    callees: &dyn Callees,
+    at: &str,
+    generated: &[&str],
+) -> Result<ClassDefinition, DefineError> {
     let _ = at;
     let mut env = ClassEnv::new(definer);
+    env.allow_generated(generated);
     // What the author names: the parent and the interfaces (classes), and the methods and extent
     // functions (functions). A text that is not JSON is the core's to refuse.
     let mut classes: Vec<String> = Vec::new();
@@ -516,14 +557,18 @@ pub fn publish<S: datumesh_store::Store + ?Sized>(
 /// own, 16.3). `this` in a method of a class that is not yet bound is checked against the draft.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ClassDraft {
-    keys: Value,
-    order: Vec<String>,
-    parent: Option<String>,
-    methods: BTreeMap<String, Value>,
+    pub(crate) keys: Value,
+    pub(crate) order: Vec<String>,
+    pub(crate) parent: Option<String>,
+    pub(crate) methods: BTreeMap<String, Value>,
+    /// The class's other members as given (`steward`, `final`, `open`, ...): [`define_subclasses`]
+    /// puts them in the class it defines.
+    pub(crate) others: Vec<(String, Value)>,
 }
 
 impl ClassDraft {
-    /// Read `{"keys": {...}, "order": [...], "parent": "<class hash>"?, "methods": {name: signature | function hash}}`.
+    /// Read `{"keys": {...}, "order": [...], "parent": "<class hash>"?, "methods": {name: signature | function hash}}`,
+    /// and the class's other members (`steward`, `final`, ...), which only [`define_subclasses`] reads.
     pub fn from_value(v: &Value) -> Result<ClassDraft, EnvError> {
         let bad = |why: &str| EnvError(format!("class draft: {why}"));
         let keys = v.get("keys").filter(|k| matches!(k, Value::Object(_))).ok_or_else(|| bad("keys is an object"))?;
@@ -540,7 +585,14 @@ impl ClassDraft {
         for (name, sig) in v.get("methods").and_then(Value::as_object).ok_or_else(|| bad("methods is an object"))? {
             methods.insert(name.clone(), sig.clone());
         }
-        Ok(ClassDraft { keys: keys.clone(), order, parent, methods })
+        let others = v
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter(|(k, _)| !["keys", "order", "parent", "methods"].contains(&k.as_str()))
+            .cloned()
+            .collect();
+        Ok(ClassDraft { keys: keys.clone(), order, parent, methods, others })
     }
 
     /// The flattened descriptor of the draft as class `class`, with a function for each of its
@@ -554,7 +606,6 @@ impl ClassDraft {
         inherited: &BTreeMap<String, String>,
         callees: &dyn Callees,
     ) -> Result<(ClassDescriptor, BTreeMap<String, Callee>), DefineError> {
-        let ns = class.rsplit_once('/').map_or(class, |(n, _)| n);
         let mut stubs = BTreeMap::new();
         let mut hashes = Vec::new();
         for (m, sig) in &self.methods {
@@ -595,9 +646,10 @@ impl ClassDraft {
                 Callee { fn_hash: fd.hash(), start: crate::eval::ZERO_INSTANT.to_string(), descriptor: canonical },
             );
         }
-        // A flattened class has its parent's methods too, by the parent's hashes (16.2).
+        // A flattened class has its parent's methods too, by the parent's hashes (16.2), but not the
+        // reserved ones (16.3).
         for (m, h) in inherited {
-            if !self.methods.contains_key(m) {
+            if !self.methods.contains_key(m) && !is_reserved_method(m) {
                 hashes.push((m.clone(), Value::String(h.clone())));
             }
         }
@@ -605,13 +657,7 @@ impl ClassDraft {
             ("keys".to_string(), self.keys.clone()),
             ("order".to_string(), Value::Array(self.order.iter().map(|o| Value::String(o.clone())).collect())),
             ("methods".to_string(), Value::Object(hashes)),
-            (
-                "steward".to_string(),
-                Value::Object(vec![
-                    ("namespace".to_string(), Value::String(ns.to_string())),
-                    ("process".to_string(), Value::String(format!("https://{ns}/classes/change"))),
-                ]),
-            ),
+            ("steward".to_string(), stand_in_steward(class)),
         ];
         if let Some(p) = &self.parent {
             members.push(("parent".to_string(), Value::String(p.clone())));
@@ -620,6 +666,15 @@ impl ClassDraft {
             .map_err(|e| DefineError::Formula(Error::new(Code::Syntax, e.to_string())))?;
         Ok((desc, stubs))
     }
+}
+
+/// The steward of a draft that gives none: the class's own namespace.
+pub(crate) fn stand_in_steward(class: &str) -> Value {
+    let ns = class.rsplit_once('/').map_or(class, |(n, _)| n);
+    Value::Object(vec![
+        ("namespace".to_string(), Value::String(ns.to_string())),
+        ("process".to_string(), Value::String(format!("https://{ns}/classes/change"))),
+    ])
 }
 
 /// The callees of a draft's class: the draft's class, and its stub methods, with the rest as the
@@ -687,6 +742,31 @@ pub fn define_method_in_draft(
     callees: &dyn Callees,
     at: &str,
 ) -> Result<Definition, DefineError> {
+    define_draft_body(class, draft, name, Body::Text(source), signature, callees, at)
+}
+
+/// As [`define_method_in_draft`], for a body that [`define_subclasses`] made from stored ones.
+pub(crate) fn define_rebuilt_in_draft(
+    class: &str,
+    draft: &ClassDraft,
+    name: &str,
+    body: &Tree,
+    signature: &Value,
+    callees: &dyn Callees,
+    at: &str,
+) -> Result<Definition, DefineError> {
+    define_draft_body(class, draft, name, Body::Rebuilt(body), signature, callees, at)
+}
+
+fn define_draft_body(
+    class: &str,
+    draft: &ClassDraft,
+    name: &str,
+    body: Body,
+    signature: &Value,
+    callees: &dyn Callees,
+    at: &str,
+) -> Result<Definition, DefineError> {
     // The parent's methods, by the parent's hashes, which the draft's flattened descriptor carries (K5).
     let mut inherited = BTreeMap::new();
     if let Some(p) = &draft.parent {
@@ -697,5 +777,5 @@ pub fn define_method_in_draft(
     let (desc, stubs) = draft.describe(class, &inherited, callees)?;
     let hash = desc.hash();
     let wrapped = DraftCallees { class, own: name, desc, hash, stubs, inner: callees };
-    define_in(name, source, signature, &BTreeMap::new(), &wrapped, at, Some(class))
+    define_in(name, body, signature, &BTreeMap::new(), &wrapped, at, Some(class))
 }
