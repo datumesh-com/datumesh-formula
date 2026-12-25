@@ -534,6 +534,7 @@ pub fn datumesh_formula::Env::callee(&self, &str, &str) -> core::result::Result<
 pub fn datumesh_formula::Env::class_descriptor(&self, &str) -> core::result::Result<core::option::Option<datumesh_core::class::ClassDescriptor>, alloc::string::String>
 pub fn datumesh_formula::Env::class_name(&self, &str) -> core::result::Result<core::option::Option<alloc::string::String>, alloc::string::String>
 pub fn datumesh_formula::Env::function_descriptor(&self, &str) -> core::result::Result<core::option::Option<datumesh_core::json::Value>, alloc::string::String>
+pub fn datumesh_formula::definition::add_object_lists(&mut datumesh_formula::Env, &dyn datumesh_formula::definition::Callees, &str) -> core::result::Result<(), datumesh_formula::DefineError>
 pub fn datumesh_formula::definition::applying_from(&str, &str, &datumesh_core::json::Value, &[alloc::string::String], &str) -> core::result::Result<alloc::string::String, datumesh_formula::DefineError>
 pub fn datumesh_formula::definition::define_class(&str, &[u8], &str, &dyn datumesh_formula::definition::Callees, &str) -> core::result::Result<datumesh_formula::definition::ClassDefinition, datumesh_formula::DefineError>
 pub fn datumesh_formula::definition::define_class_generated(&str, &[u8], &str, &dyn datumesh_formula::definition::Callees, &str, &[&str]) -> core::result::Result<datumesh_formula::definition::ClassDefinition, datumesh_formula::DefineError>
@@ -1187,6 +1188,7 @@ pub datumesh_formula::Env::name: alloc::string::String
 pub datumesh_formula::Env::signature: datumesh_formula::Signature
 impl datumesh_formula::Env
 pub fn datumesh_formula::Env::add_function(&mut self, &str, &datumesh_core::json::Value) -> core::result::Result<(), datumesh_formula::EnvError>
+pub fn datumesh_formula::Env::add_pinned(&mut self, &datumesh_core::json::Value) -> core::result::Result<(), datumesh_formula::EnvError>
 pub fn datumesh_formula::Env::class_by_hash(&self, &str) -> core::option::Option<datumesh_core::class::ClassDescriptor>
 pub fn datumesh_formula::Env::from_value(&datumesh_core::json::Value) -> core::result::Result<datumesh_formula::Env, datumesh_formula::EnvError>
 pub fn datumesh_formula::Env::lang_of(&self, &str) -> core::option::Option<&str>
@@ -1318,5 +1320,6 @@ pub const datumesh_formula::MAX_NODES: usize
 pub fn datumesh_formula::canonical_ast(&str, core::option::Option<&datumesh_formula::Env>) -> core::result::Result<datumesh_formula::ast::Ast, datumesh_formula::Error>
 pub fn datumesh_formula::check_descriptor(&str, &datumesh_core::json::Value, &datumesh_formula::Env) -> core::result::Result<datumesh_formula::Compiled, datumesh_formula::DefineError>
 pub fn datumesh_formula::define(&str, &datumesh_formula::Env) -> core::result::Result<datumesh_formula::Compiled, datumesh_formula::Error>
+pub fn datumesh_formula::pinned_reads(&str) -> core::result::Result<alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, datumesh_formula::Error>
 pub fn datumesh_formula::read_names(&str) -> core::result::Result<alloc::collections::btree::set::BTreeSet<alloc::string::String>, datumesh_formula::Error>
 pub type datumesh_formula::NodeId = u32
