@@ -201,12 +201,16 @@ impl W {
         let fs: Vec<String> = self
             .funcs
             .iter()
-            .map(|(n, d)| format!(r#"{}:{{"bound":"{T0}","descriptor":{}}}"#, jstr(n), String::from_utf8(d.to_jcs()).unwrap()))
+            .map(|(n, d)| {
+                format!(r#"{}:{{"bound":"{T0}","descriptor":{}}}"#, jstr(n), String::from_utf8(d.to_jcs()).unwrap())
+            })
             .collect();
         let cs: Vec<String> = self
             .classes
             .iter()
-            .map(|(n, d)| format!(r#"{}:{{"bound":"{T0}","descriptor":{}}}"#, jstr(n), String::from_utf8(d.to_jcs()).unwrap()))
+            .map(|(n, d)| {
+                format!(r#"{}:{{"bound":"{T0}","descriptor":{}}}"#, jstr(n), String::from_utf8(d.to_jcs()).unwrap())
+            })
             .collect();
         let rs: Vec<String> = self.receipts.iter().map(|r| String::from_utf8(r.to_jcs()).unwrap()).collect();
         let a: Vec<String> = args.iter().map(|(k, t, v)| format!("{}:{}", jstr(k), typed(t, v))).collect();
@@ -222,7 +226,13 @@ impl W {
     }
 
     /// Evaluate the cell of a defined function: a code is `Err`.
-    pub fn run(&self, cell: &str, args: &[(&str, &str, &str)], asof: &str, fuel: Option<u64>) -> Result<VectorResult, String> {
+    pub fn run(
+        &self,
+        cell: &str,
+        args: &[(&str, &str, &str)],
+        asof: &str,
+        fuel: Option<u64>,
+    ) -> Result<VectorResult, String> {
         run_vector(&self.vector(cell, args, asof, fuel)).unwrap().map_err(|c| c.as_str().to_string())
     }
 
@@ -290,9 +300,10 @@ impl W {
             let args = c.get("args").unwrap();
             let matches = pattern.iter().all(|(k, p)| match p {
                 None => args.get(k).is_some(),
-                Some((t, v)) => args
-                    .get(k)
-                    .is_some_and(|a| a.get("type").and_then(Value::as_str) == Some(*t) && a.get("value").and_then(Value::as_str) == Some(*v)),
+                Some((t, v)) => args.get(k).is_some_and(|a| {
+                    a.get("type").and_then(Value::as_str) == Some(*t)
+                        && a.get("value").and_then(Value::as_str) == Some(*v)
+                }),
             });
             if !matches {
                 continue;

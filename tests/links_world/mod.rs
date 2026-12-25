@@ -201,12 +201,16 @@ impl W {
         let fs: Vec<String> = self
             .funcs
             .iter()
-            .map(|(n, d)| format!(r#"{}:{{"bound":"{T0}","descriptor":{}}}"#, jstr(n), String::from_utf8(d.to_jcs()).unwrap()))
+            .map(|(n, d)| {
+                format!(r#"{}:{{"bound":"{T0}","descriptor":{}}}"#, jstr(n), String::from_utf8(d.to_jcs()).unwrap())
+            })
             .collect();
         let cs: Vec<String> = self
             .classes
             .iter()
-            .map(|(n, d)| format!(r#"{}:{{"bound":"{T0}","descriptor":{}}}"#, jstr(n), String::from_utf8(d.to_jcs()).unwrap()))
+            .map(|(n, d)| {
+                format!(r#"{}:{{"bound":"{T0}","descriptor":{}}}"#, jstr(n), String::from_utf8(d.to_jcs()).unwrap())
+            })
             .collect();
         let rs: Vec<String> = self.receipts.iter().map(|r| String::from_utf8(r.to_jcs()).unwrap()).collect();
         let a: Vec<String> = args.iter().map(|(k, t, v)| format!("{}:{}", jstr(k), typed(t, v))).collect();
@@ -222,7 +226,13 @@ impl W {
     }
 
     /// Evaluate the cell of a defined function: a code is `Err`.
-    pub fn run(&self, cell: &str, args: &[(&str, &str, &str)], asof: &str, fuel: Option<u64>) -> Result<VectorResult, String> {
+    pub fn run(
+        &self,
+        cell: &str,
+        args: &[(&str, &str, &str)],
+        asof: &str,
+        fuel: Option<u64>,
+    ) -> Result<VectorResult, String> {
         run_vector(&self.vector(cell, args, asof, fuel)).unwrap().map_err(|c| c.as_str().to_string())
     }
 
@@ -290,9 +300,10 @@ impl W {
             let args = c.get("args").unwrap();
             let matches = pattern.iter().all(|(k, p)| match p {
                 None => args.get(k).is_some(),
-                Some((t, v)) => args
-                    .get(k)
-                    .is_some_and(|a| a.get("type").and_then(Value::as_str) == Some(*t) && a.get("value").and_then(Value::as_str) == Some(*v)),
+                Some((t, v)) => args.get(k).is_some_and(|a| {
+                    a.get("type").and_then(Value::as_str) == Some(*t)
+                        && a.get("value").and_then(Value::as_str) == Some(*v)
+                }),
             });
             if !matches {
                 continue;
@@ -383,7 +394,11 @@ pub fn rows_world() -> W {
     // A slice with a key named `by`, and one whose unit depends on a key.
     w.stored("books.example.org/by_keyed", &[("by", KEY_S), ("row", KEY_S)], EUR);
     w.stored("books.example.org/held", &[("accession", KEY_S), ("unit", KEY_S)], EUR);
-    w.stored("books.example.org/size", &[("accession", KEY_S), ("unit", KEY_S)], r#"{"type":"number","unit":{"arg":"unit"}}"#);
+    w.stored(
+        "books.example.org/size",
+        &[("accession", KEY_S), ("unit", KEY_S)],
+        r#"{"type":"number","unit":{"arg":"unit"}}"#,
+    );
     // A date that is a valid-time argument, beside a row; and a `by` whose open argument is a number.
     w.stored("books.example.org/dated", &[("day", VALID_D), ("row", KEY_S)], EUR);
     w.stored("books.example.org/by_num", &[("row", KEY_N)], DATE);
@@ -494,7 +509,12 @@ pub fn docs_world() -> W {
         w.put_s("books.example.org/row_net", &[("company", COMPANY), ("row", r)], "number", n);
     }
     let put_link = |w: &mut W, f: &str, r: &str, company: &str, d: &str| {
-        w.put_s(&format!("books.example.org/{f}"), &[("company", COMPANY), ("row", r)], "string", &obj(DOC, company, "document", d));
+        w.put_s(
+            &format!("books.example.org/{f}"),
+            &[("company", COMPANY), ("row", r)],
+            "string",
+            &obj(DOC, company, "document", d),
+        );
     };
     for (r, d) in ROW_DOC {
         put_link(&mut w, "row_doc", r, COMPANY, d);
@@ -504,8 +524,18 @@ pub fn docs_world() -> W {
     put_link(&mut w, "row_doc_x", "r7", "other", "d2");
     put_link(&mut w, "row_doc_miss", "r1", COMPANY, "d1");
     put_link(&mut w, "row_doc_miss", "r8", COMPANY, "d9");
-    w.put_s("books.example.org/row_mixed", &[("company", COMPANY), ("row", "r1")], "string", &obj(DOC, COMPANY, "document", "d1"));
-    w.put_s("books.example.org/row_mixed", &[("company", COMPANY), ("row", "r2")], "string", &obj(INV, COMPANY, "document", "i1"));
+    w.put_s(
+        "books.example.org/row_mixed",
+        &[("company", COMPANY), ("row", "r1")],
+        "string",
+        &obj(DOC, COMPANY, "document", "d1"),
+    );
+    w.put_s(
+        "books.example.org/row_mixed",
+        &[("company", COMPANY), ("row", "r2")],
+        "string",
+        &obj(INV, COMPANY, "document", "i1"),
+    );
     for (d, date) in DOC_DATE {
         w.put_s("books.example.org/doc_date", &[("company", COMPANY), ("document", d)], "date", date);
         if d != "i1" {
@@ -515,7 +545,12 @@ pub fn docs_world() -> W {
     w.put_s("books.example.org/doc_date", &[("company", "other"), ("document", "d2")], "date", "2030-01-01");
     for (d, v) in DOC_VENDOR {
         w.put_s("books.example.org/doc_vendor_plain", &[("company", COMPANY), ("document", d)], "string", v);
-        w.put_s("books.example.org/doc_vendor", &[("company", COMPANY), ("document", d)], "string", &obj(VENDOR, COMPANY, "vendor", v));
+        w.put_s(
+            "books.example.org/doc_vendor",
+            &[("company", COMPANY), ("document", d)],
+            "string",
+            &obj(VENDOR, COMPANY, "vendor", v),
+        );
     }
     for (v, c) in VENDOR_COUNTRY {
         w.put_s("books.example.org/vendor_country", &[("vendor", v)], "string", c);
@@ -615,8 +650,6 @@ pub const LOW_BODY: &str = "let moved = books.example.org/mv_net(row: *) * map(b
 
 pub const LOW_ARGS: [(&str, &str); 3] = [("account", KEY_S), ("from", KEY_D), ("to", KEY_D)];
 
-
 // The composite of the `via` tests: the net of the rows whose document is dated by `as_at`.
 pub const COMPOSITE: &str = "sum(books.example.org/row_net(company: company, row: *) * map(filter(via(books.example.org/row_doc(company: company, row: *), books.example.org/doc_date(company: company, document: *)), d -> d <= as_at), d -> 1))";
 pub const COMPOSITE_ARGS: [(&str, &str); 2] = [("company", KEY_S), ("as_at", KEY_D)];
-

@@ -114,7 +114,9 @@ fn parse_of_print_is_the_ast_without_an_environment() {
 fn a_plain_string_link() {
     let w = docs_world();
     // row_plain names the document by its number; doc_date_plain has one open argument, a string.
-    for (r, d) in [("r1", "2025-01-15"), ("r2", "2025-02-15"), ("r3", "2025-02-15"), ("r4", "2025-03-15"), ("r5", "2025-01-15")] {
+    for (r, d) in
+        [("r1", "2025-01-15"), ("r2", "2025-02-15"), ("r3", "2025-02-15"), ("r4", "2025-03-15"), ("r5", "2025-01-15")]
+    {
         assert_eq!(ok(&w, &format!("at(via({PLAIN_LINK}, {PLAIN_TARGET}), \"{r}\")"), DATE), d, "{r}");
     }
     // The result has the keys of the link: one member for each of its members.
@@ -126,7 +128,9 @@ fn a_plain_string_link() {
 #[test]
 fn a_class_typed_link_of_one_class() {
     let w = docs_world();
-    for (r, d) in [("r1", "2025-01-15"), ("r2", "2025-02-15"), ("r3", "2025-02-15"), ("r4", "2025-03-15"), ("r5", "2025-01-15")] {
+    for (r, d) in
+        [("r1", "2025-01-15"), ("r2", "2025-02-15"), ("r3", "2025-02-15"), ("r4", "2025-03-15"), ("r5", "2025-01-15")]
+    {
         assert_eq!(ok(&w, &format!("at(via({LINK}, {TARGET}), \"{r}\")"), DATE), d, "{r}");
     }
     assert_eq!(ok(&w, &format!("last(via({LINK}, {TARGET}))"), DATE), "2025-01-15", "the last key is r5");
@@ -204,11 +208,21 @@ fn filter_and_map_over_its_result() {
         "3"
     );
     // The days from a date, a number in days, mapped.
-    assert_eq!(ok(&w, &format!("max(map(via({LINK}, {TARGET}), d -> d - 2025-01-01))"), r#"{"type":"number","unit":"d"}"#), "73");
+    assert_eq!(
+        ok(&w, &format!("max(map(via({LINK}, {TARGET}), d -> d - 2025-01-01))"), r#"{"type":"number","unit":"d"}"#),
+        "73"
+    );
 }
 
 fn composite(w: &W, as_at: &str, asof: &str) -> Result<datumesh_formula::memory::VectorResult, String> {
-    w.eval_with(COMPOSITE, &COMPOSITE_ARGS, &[("company", "string", COMPANY), ("as_at", "date", as_at)], EUR, asof, None)
+    w.eval_with(
+        COMPOSITE,
+        &COMPOSITE_ARGS,
+        &[("company", "string", COMPANY), ("as_at", "date", as_at)],
+        EUR,
+        asof,
+        None,
+    )
 }
 
 #[test]
@@ -260,7 +274,11 @@ fn a_target_that_is_not_a_read_is_a_placement_error() {
     // A read with no open argument is not what the text asks for ("with at least one open argument"):
     // read as `E_FORMULA_PLACEMENT`, as for `over` in the design (4.1), the code the text gives for "not a read".
     assert_eq!(
-        w.refused(&format!("count(via({LINK}, books.example.org/doc_date(company: \"acme\", document: \"d1\")))"), &[], COUNT),
+        w.refused(
+            &format!("count(via({LINK}, books.example.org/doc_date(company: \"acme\", document: \"d1\")))"),
+            &[],
+            COUNT
+        ),
         "E_FORMULA_PLACEMENT"
     );
 }
@@ -282,7 +300,9 @@ fn the_keys_of_every_class_must_fit_the_target() {
     // An argument that the target binds and the class does not have as a key.
     assert_eq!(
         w.refused(
-            &format!("count(via({LINK}, books.example.org/doc_date_kind(company: \"acme\", document: *, kind: \"x\")))"),
+            &format!(
+                "count(via({LINK}, books.example.org/doc_date_kind(company: \"acme\", document: *, kind: \"x\")))"
+            ),
             &[],
             COUNT
         ),
@@ -297,12 +317,20 @@ fn a_plain_string_link_needs_one_string_open_argument() {
     let w = docs_world();
     // Two open arguments.
     assert_eq!(
-        w.refused(&format!("count(via({PLAIN_LINK}, books.example.org/doc_date(company: *, document: *)))"), &[], COUNT),
+        w.refused(
+            &format!("count(via({PLAIN_LINK}, books.example.org/doc_date(company: *, document: *)))"),
+            &[],
+            COUNT
+        ),
         "E_FORMULA_JOIN"
     );
     // One open argument of another type.
     assert_eq!(
-        w.refused(&format!("count(via({PLAIN_LINK}, books.example.org/doc_date_n(company: \"acme\", document: *)))"), &[], COUNT),
+        w.refused(
+            &format!("count(via({PLAIN_LINK}, books.example.org/doc_date_n(company: \"acme\", document: *)))"),
+            &[],
+            COUNT
+        ),
         "E_FORMULA_JOIN"
     );
 }
@@ -312,12 +340,13 @@ fn the_link_is_a_slice_of_strings() {
     let w = docs_world();
     // A slice of numbers, a slice of dates and a single cell.
     assert_eq!(w.refused(&format!("count(via({NET_R}, {TARGET}))"), &[], COUNT), "E_FORMULA_TYPE");
+    assert_eq!(w.refused(&format!("count(via({TARGET}, {PLAIN_TARGET}))"), &[], COUNT), "E_FORMULA_TYPE");
     assert_eq!(
-        w.refused(&format!("count(via({TARGET}, {PLAIN_TARGET}))"), &[], COUNT),
-        "E_FORMULA_TYPE"
-    );
-    assert_eq!(
-        w.refused(&format!("count(via(books.example.org/row_doc(company: \"acme\", row: \"r1\"), {TARGET}))"), &[], COUNT),
+        w.refused(
+            &format!("count(via(books.example.org/row_doc(company: \"acme\", row: \"r1\"), {TARGET}))"),
+            &[],
+            COUNT
+        ),
         "E_FORMULA_TYPE"
     );
 }
@@ -329,7 +358,6 @@ fn arity_is_two_and_the_result_is_a_slice() {
     assert_eq!(w.refused(&format!("count(via({LINK}, {TARGET}, {TARGET}))"), &[], COUNT), "E_FORMULA_ARITY");
     assert_eq!(w.refused(&format!("via({LINK}, {TARGET})"), &[], DATE), "E_FORMULA_SLICE_VALUE");
 }
-
 
 #[test]
 fn a_link_value_that_is_no_key_of_a_class_it_may_name_is_a_dispatch_key_fault() {

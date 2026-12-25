@@ -216,8 +216,18 @@ fn last_by_and_first_by_refuse_a_link_against_a_plain_key() {
     let w = world();
     for f in ["last_by", "first_by"] {
         // The slice is plain and `by` holds a link, and the other way round.
-        join_refused(&w, &format!("{f}(books.example.org/d/g(code: *), books.example.org/j/fdate(code: *))"), ONE, &[D]);
-        join_refused(&w, &format!("{f}(books.example.org/j/f(code: *), books.example.org/d/gdate(code: *))"), ONE, &[D]);
+        join_refused(
+            &w,
+            &format!("{f}(books.example.org/d/g(code: *), books.example.org/j/fdate(code: *))"),
+            ONE,
+            &[D],
+        );
+        join_refused(
+            &w,
+            &format!("{f}(books.example.org/j/f(code: *), books.example.org/d/gdate(code: *))"),
+            ONE,
+            &[D],
+        );
     }
 }
 
@@ -225,7 +235,12 @@ fn last_by_and_first_by_refuse_a_link_against_a_plain_key() {
 fn last_by_and_first_by_refuse_two_links_with_no_class_in_common() {
     let w = world();
     for f in ["last_by", "first_by"] {
-        join_refused(&w, &format!("{f}(books.example.org/j/f(code: *), books.example.org/j/fdate_e(code: *))"), ONE, &[D, E]);
+        join_refused(
+            &w,
+            &format!("{f}(books.example.org/j/f(code: *), books.example.org/j/fdate_e(code: *))"),
+            ONE,
+            &[D, E],
+        );
     }
 }
 
@@ -278,7 +293,13 @@ fn class_keys_world() -> W {
     for (name, key, method, kdecl, arg) in [
         ("books.example.org/p", "c", "amt", format!(r#"{{"class":{}}}"#, jstr(D)), ld.clone()),
         ("books.example.org/q", "c", "amt", format!(r#"{{"class":{}}}"#, jstr(D)), ld.clone()),
-        ("books.example.org/r", "c", "m", r#"{"type":"string","key_normalisation":"none"}"#.to_string(), KEY_S.to_string()),
+        (
+            "books.example.org/r",
+            "c",
+            "m",
+            r#"{"type":"string","key_normalisation":"none"}"#.to_string(),
+            KEY_S.to_string(),
+        ),
     ] {
         let f = format!("{name}/{method}");
         w.stored(&f, &[(key, &arg)], ONE);
@@ -349,7 +370,9 @@ fn every_formula_vector_is_unchanged() {
 
 #[test]
 fn every_formula_eval_vector_is_unchanged() {
-    let t = common::check::tally(common::vectors_of_kind("formula-eval"), |p, v| common::check::eval_vector("formula-eval", p, v));
+    let t = common::check::tally(common::vectors_of_kind("formula-eval"), |p, v| {
+        common::check::eval_vector("formula-eval", p, v)
+    });
     t.report("formula-eval vectors");
     assert!(t.failures.is_empty(), "{}", t.failures.join("\n"));
 }

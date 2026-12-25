@@ -63,7 +63,11 @@ fn recorded_parses_and_checks_as_a_boolean_with_the_keys_of_the_link() {
     w.body_of(&format!("count(recorded({PLAIN_LINK}, {PLAIN_TARGET}))"), &[], COUNT);
     let mut w2 = docs_world();
     w2.stored("books.example.org/doc_amount", &[("company", KEY_S), ("document", KEY_S)], EUR);
-    w2.body_of(&format!("count(recorded({LINK}, books.example.org/doc_amount(company: \"acme\", document: *)))"), &[], COUNT);
+    w2.body_of(
+        &format!("count(recorded({LINK}, books.example.org/doc_amount(company: \"acme\", document: *)))"),
+        &[],
+        COUNT,
+    );
 }
 
 #[test]
@@ -171,7 +175,12 @@ fn recorded_joins_with_any_slice_over_the_links_keys_and_leaves_members_out() {
     // which has no date; its net is 50.
     let mut w = docs_world();
     w.put_s("books.example.org/row_net", &[("company", COMPANY), ("row", "r6")], "number", "50");
-    w.put_s("books.example.org/row_doc", &[("company", COMPANY), ("row", "r6")], "string", &obj(DOC, COMPANY, "document", "d9"));
+    w.put_s(
+        "books.example.org/row_doc",
+        &[("company", COMPANY), ("row", "r6")],
+        "string",
+        &obj(DOC, COMPANY, "document", "d9"),
+    );
     let have = format!("sum({NET_R} * map(filter(recorded({LINK}, {TARGET}), ok -> ok), ok -> 1))");
     let lack = format!("sum({NET_R} * map(filter(recorded({LINK}, {TARGET}), ok -> not ok), ok -> 1))");
     assert_eq!(ok(&w, &have, EUR), "1500");
@@ -219,7 +228,9 @@ fn the_keys_of_every_class_must_fit_the_target() {
     assert_eq!(w.refused(&format!("count(recorded({l}, {TARGET}))"), &[], COUNT), "E_FORMULA_JOIN");
     assert_eq!(
         w.refused(
-            &format!("count(recorded({LINK}, books.example.org/doc_date_kind(company: \"acme\", document: *, kind: \"x\")))"),
+            &format!(
+                "count(recorded({LINK}, books.example.org/doc_date_kind(company: \"acme\", document: *, kind: \"x\")))"
+            ),
             &[],
             COUNT
         ),
@@ -232,11 +243,19 @@ fn the_keys_of_every_class_must_fit_the_target() {
 fn a_plain_string_link_needs_one_string_open_argument() {
     let w = docs_world();
     assert_eq!(
-        w.refused(&format!("count(recorded({PLAIN_LINK}, books.example.org/doc_date(company: *, document: *)))"), &[], COUNT),
+        w.refused(
+            &format!("count(recorded({PLAIN_LINK}, books.example.org/doc_date(company: *, document: *)))"),
+            &[],
+            COUNT
+        ),
         "E_FORMULA_JOIN"
     );
     assert_eq!(
-        w.refused(&format!("count(recorded({PLAIN_LINK}, books.example.org/doc_date_n(company: \"acme\", document: *)))"), &[], COUNT),
+        w.refused(
+            &format!("count(recorded({PLAIN_LINK}, books.example.org/doc_date_n(company: \"acme\", document: *)))"),
+            &[],
+            COUNT
+        ),
         "E_FORMULA_JOIN"
     );
 }
@@ -247,7 +266,11 @@ fn the_link_is_a_slice_of_strings() {
     assert_eq!(w.refused(&format!("count(recorded({NET_R}, {TARGET}))"), &[], COUNT), "E_FORMULA_TYPE");
     assert_eq!(w.refused(&format!("count(recorded({TARGET}, {PLAIN_TARGET}))"), &[], COUNT), "E_FORMULA_TYPE");
     assert_eq!(
-        w.refused(&format!("count(recorded(books.example.org/row_doc(company: \"acme\", row: \"r1\"), {TARGET}))"), &[], COUNT),
+        w.refused(
+            &format!("count(recorded(books.example.org/row_doc(company: \"acme\", row: \"r1\"), {TARGET}))"),
+            &[],
+            COUNT
+        ),
         "E_FORMULA_TYPE"
     );
 }
@@ -380,9 +403,8 @@ fn a_refused_form_bound_as_a_stored_body_is_false_at_evaluation() {
         &[("document", r#"{"type":"string","classes":["books.example.org/doc"],"valid":false}"#)],
         DATE,
     );
-    let body = jstr(&format!(
-        "count(filter(recorded({PLAIN_LINK}, books.example.org/by_object(document: *)), ok -> ok))\n"
-    ));
+    let body =
+        jstr(&format!("count(filter(recorded({PLAIN_LINK}, books.example.org/by_object(document: *)), ok -> ok))\n"));
     let d = format!(
         r#"{{"code":{{"body":{body},"lang":"formula"}},"inputs":["books.example.org/by_object","books.example.org/row_plain"],"signature":{}}}"#,
         sig(&[], COUNT)
@@ -390,4 +412,3 @@ fn a_refused_form_bound_as_a_stored_body_is_false_at_evaluation() {
     w.funcs.insert("books.example.org/raw_recorded".to_string(), parse(&d));
     assert_eq!(value_text(&w.run("books.example.org/raw_recorded", &[], ASOF, None).unwrap()), "0");
 }
-

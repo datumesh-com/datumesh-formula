@@ -190,6 +190,8 @@ fn every_formula_vector_is_unchanged() {
     let t = common::check::tally(common::vectors_of_kind("formula"), common::check::formula_vector);
     t.report("formula vectors");
     assert!(t.failures.is_empty(), "{}", t.failures.join("\n"));
-    let t = common::check::tally(common::vectors_of_kind("formula-eval"), |p, v| common::check::eval_vector("formula-eval", p, v));
+    let t = common::check::tally(common::vectors_of_kind("formula-eval"), |p, v| {
+        common::check::eval_vector("formula-eval", p, v)
+    });
     assert!(t.failures.is_empty(), "{}", t.failures.join("\n"));
 }

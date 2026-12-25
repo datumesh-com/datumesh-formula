@@ -1768,11 +1768,7 @@ impl<W: World + ?Sized> Eval<'_, W> {
             let found = seen[text].clone();
             members.push((
                 key.clone(),
-                if recorded {
-                    V::Bool(found.is_some())
-                } else {
-                    found.ok_or(Stop::Code(Code::Absent))?
-                },
+                if recorded { V::Bool(found.is_some()) } else { found.ok_or(Stop::Code(Code::Absent))? },
             ));
         }
         Ok(V::Slice(Rc::new(SliceV { keys: link.keys.clone(), members })))

@@ -1784,7 +1784,7 @@ impl Checker<'_> {
         };
         for bk in bkeys {
             match keys.iter().find(|k| k.name == bk.name) {
-                Some(k) if k.ty == bk.ty => {}
+                Some(k) if k.ty == bk.ty => joinable(&k.name, &k.holds, &bk.holds, "group()")?,
                 _ => {
                     return Err(e(
                         Code::Join,
@@ -1806,7 +1806,18 @@ impl Checker<'_> {
         let by_unit = num_view(belem);
         let t = self.aggregate_type(agg, elem)?;
         let mut out: Vec<KeyTy> = keys.iter().filter(|k| !bkeys.iter().any(|b| b.name == k.name)).cloned().collect();
-        out.push(KeyTy { name: "by".to_string(), ty: by_ty, unit: by_unit, valid: false });
+        // What the key `by` holds (15.13, "Keys that can never be equal"): the classes of its values' links, a plain
+        // string, or nothing known where an expression hides a link.
+        let holds = if by_ty != Type::String || self.env.stored_body || self.env.evaluating {
+            Vec::new()
+        } else {
+            match self.link_classes(args[1]) {
+                Some(classes) => classes,
+                None if self.hides_classes(args[1]) => Vec::new(),
+                None => vec![String::new()],
+            }
+        };
+        out.push(KeyTy { name: "by".to_string(), ty: by_ty, unit: by_unit, valid: false, holds });
         out.sort_by(|a, b| a.name.cmp(&b.name));
         Ok(Ty::Slice(Box::new(t), out))
     }
@@ -1930,7 +1941,10 @@ impl Checker<'_> {
                 }
                 if classes_checked {
                     if sig.args[open[0]].extras.classes.is_some() {
-                        return Err(e(Code::Join, "via(): a plain link never equals the key of an object the target's argument names"));
+                        return Err(e(
+                            Code::Join,
+                            "via(): a plain link never equals the key of an object the target's argument names",
+                        ));
                     }
                 }
             }

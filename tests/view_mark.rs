@@ -65,7 +65,9 @@ fn functions() -> Vec<(String, String)> {
         (
             "calc.example.net/leaf_literal".into(),
             stored(
-                &format!(r#"{COMPANY}, "basis": {{"type": "string", "valid": false, "view": true, "default": "gaap"}}"#),
+                &format!(
+                    r#"{COMPANY}, "basis": {{"type": "string", "valid": false, "view": true, "default": "gaap"}}"#
+                ),
                 r#""company", "basis""#,
             ),
         ),
@@ -144,10 +146,7 @@ fn caller_instant() -> String {
     sig(&format!(r#"{COMPANY}, "date": {{"type": "instant", "valid": true, "view": true}}"#), r#""company", "date""#)
 }
 fn caller_other_name() -> String {
-    sig(
-        &format!(r#"{COMPANY}, "day": {{"type": "date", "valid": true, "view": true}}"#),
-        r#""company", "day""#,
-    )
+    sig(&format!(r#"{COMPANY}, "day": {{"type": "date", "valid": true, "view": true}}"#), r#""company", "day""#)
 }
 
 fn def(src: &str, caller: &str) -> Result<Compiled, String> {
@@ -217,9 +216,15 @@ fn the_filled_body_is_the_function_written_out_and_parses_back() {
     let callees = env("calc.example.net/unused", &caller_view(), None);
     let signature = json::parse(caller_view().as_bytes()).unwrap();
     let no_aliases = Default::default();
-    let short =
-        define_function("calc.example.net/caller", "calc.example.net/leaf(company: company)", &signature, &no_aliases, &callees, AT)
-            .unwrap();
+    let short = define_function(
+        "calc.example.net/caller",
+        "calc.example.net/leaf(company: company)",
+        &signature,
+        &no_aliases,
+        &callees,
+        AT,
+    )
+    .unwrap();
     let full = define_function(
         "calc.example.net/caller",
         "calc.example.net/leaf(company: company, date: date)",
@@ -361,9 +366,15 @@ fn an_explicit_argument_wins() {
     )
     .unwrap();
     world.add_function("calc.example.net/mid", &mid.descriptor.to_value()).unwrap();
-    let top =
-        define_function("calc.example.net/top", "calc.example.net/mid(company: company)", &signature, &no_aliases, &world, AT)
-            .unwrap();
+    let top = define_function(
+        "calc.example.net/top",
+        "calc.example.net/mid(company: company)",
+        &signature,
+        &no_aliases,
+        &world,
+        AT,
+    )
+    .unwrap();
     assert_eq!(top.compiled.body, "calc.example.net/mid(company: company, date: date)\n");
 }
 
@@ -427,7 +438,9 @@ fn this_m_takes_the_view_argument() {
     assert_eq!(c.body, "calc.example.net/company/revenue(date: date, id: id)\n");
     assert_eq!(c.inputs, ["calc.example.net/company/revenue"]);
     // The written-out forms give the same body and AST.
-    for full in ["this.revenue(date)", "this.revenue(date: date)", "calc.example.net/company/revenue(id: id, date: date)"] {
+    for full in
+        ["this.revenue(date)", "this.revenue(date: date)", "calc.example.net/company/revenue(id: id, date: date)"]
+    {
         let f = define(full, &e()).unwrap_or_else(|x| panic!("{full}: {x}"));
         assert_eq!(f.body, c.body, "{full}");
         assert_eq!(jcs(&f), jcs(&c), "{full}");
@@ -500,10 +513,10 @@ fn inside_a_slice_pattern() {
     assert_eq!(c.body, "sum(calc.example.net/leaf(company: *, date: date))\n");
     assert_eq!(c.inputs, ["calc.example.net/leaf"]);
     // A range on another argument.
-    let c = ok("count(calc.example.net/leaf_two(company: *, scenario: [\"a\"..\"b\"]))", &sig(
-        &format!(r#"{COMPANY}, {DATE_VIEW}"#),
-        r#""company", "date""#,
-    ));
+    let c = ok(
+        "count(calc.example.net/leaf_two(company: *, scenario: [\"a\"..\"b\"]))",
+        &sig(&format!(r#"{COMPANY}, {DATE_VIEW}"#), r#""company", "date""#),
+    );
     assert_eq!(c.body, "count(calc.example.net/leaf_two(company: *, date: date, scenario: [\"a\"..\"b\"]))\n");
     // The class's objects: a method read over every object.
     let c = ok("sum(calc.example.net/company/revenue(id: *))", &caller_view());
@@ -529,10 +542,7 @@ fn inside_a_lambda() {
     assert_eq!(full.as_ref().map(|c| c.body.clone()), short.as_ref().map(|c| c.body.clone()));
     assert_eq!(full.unwrap_err(), "E_FORMULA_LAMBDA_READ", "a cell read in a lambda is refused as today (D57)");
     // The fill outside a lambda, used inside it as a variable, is the plain case.
-    let c = ok(
-        "sum(map(calc.example.net/leaf(company: *), x -> x))",
-        &caller_view(),
-    );
+    let c = ok("sum(map(calc.example.net/leaf(company: *), x -> x))", &caller_view());
     assert_eq!(c.body, "sum(map(calc.example.net/leaf(company: *, date: date), x -> x))\n");
     // A parameter named like the marked argument shadows it, as today (15.8).
     let shadow = def("sum(map(calc.example.net/leaf(company: *), date -> date))", &caller_view());
@@ -677,7 +687,10 @@ fn the_existing_vectors_are_unchanged() {
 #[test]
 fn a_bad_view_member_is_the_schema_error() {
     for bad in ["false", "\"true\"", "1", "null"] {
-        let d = stored(&format!(r#"{COMPANY}, "date": {{"type": "date", "valid": true, "view": {bad}}}"#), r#""company", "date""#);
+        let d = stored(
+            &format!(r#"{COMPANY}, "date": {{"type": "date", "valid": true, "view": {bad}}}"#),
+            r#""company", "date""#,
+        );
         let err = FunctionDescriptor::from_value(&json::parse(d.as_bytes()).unwrap()).unwrap_err();
         assert_eq!(err.code().as_str(), "E_SCHEMA", "view: {bad}");
     }

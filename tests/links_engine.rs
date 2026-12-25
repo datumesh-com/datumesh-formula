@@ -57,7 +57,11 @@ fn load(w: &W) -> Loaded {
     let mut hashes = HashMap::new();
     for r in &w.receipts {
         let c = r.get("cell").unwrap();
-        let name = format!("{}/{}", c.get("ns").and_then(Value::as_str).unwrap(), c.get("fn").and_then(Value::as_str).unwrap());
+        let name = format!(
+            "{}/{}",
+            c.get("ns").and_then(Value::as_str).unwrap(),
+            c.get("fn").and_then(Value::as_str).unwrap()
+        );
         let args: Vec<(String, Scalar)> = c
             .get("args")
             .unwrap()
@@ -163,10 +167,8 @@ fn the_lowest_balance_of_the_year_through_the_engine() {
     for account in ["A", "B", "C"] {
         for (from, to) in [("2025-01-01", "2025-12-31"), ("2025-04-01", "2025-08-31"), ("2024-01-01", "2024-12-31")] {
             let (want, _) = lowest(&rows, account, from, to);
-            let c = cell_ref(
-                "calc.example.net/low",
-                &[("account", text(account)), ("from", date(from)), ("to", date(to))],
-            );
+            let c =
+                cell_ref("calc.example.net/low", &[("account", text(account)), ("from", date(from)), ("to", date(to))]);
             let (bytes, r) = receipt(engine.get(&c, Some(ASOF)));
             assert_eq!(r.value().lexical(), cents(want), "{account} {from}..{to}");
             if checked == 0 {

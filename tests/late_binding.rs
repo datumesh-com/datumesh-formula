@@ -112,12 +112,8 @@ const DEFAULT: Options = Options { a: "this.b() * 2", b_formula: None, final_ope
 
 /// The parent class `name`, its methods defined through `define_method_in_draft` (today's API).
 fn world_named(name: &str, o: &Options) -> World {
-    let mut sigs: Vec<(&str, Value, Option<&str>)> = vec![
-        ("st", sig_x(), None),
-        ("m", sig_x(), None),
-        ("n", sig_n(), None),
-        ("v", sig_v(), None),
-    ];
+    let mut sigs: Vec<(&str, Value, Option<&str>)> =
+        vec![("st", sig_x(), None), ("m", sig_x(), None), ("n", sig_n(), None), ("v", sig_v(), None)];
     match o.b_formula {
         Some(src) => sigs.push(("b", sig_x(), Some(src))),
         None => sigs.push(("b", sig_x(), None)),
@@ -170,10 +166,8 @@ fn world_named(name: &str, o: &Options) -> World {
         formulas.insert(m.to_string(), (d.descriptor.body.clone(), d.fn_hash.clone()));
         functions.insert(format!("{class_name}/{m}"), v(std::str::from_utf8(&d.bytes).unwrap()));
     }
-    let ms: Vec<String> = functions
-        .iter()
-        .map(|(n, d)| format!("\"{}\": \"{}\"", n.rsplit('/').next().unwrap(), hash_of(d)))
-        .collect();
+    let ms: Vec<String> =
+        functions.iter().map(|(n, d)| format!("\"{}\": \"{}\"", n.rsplit('/').next().unwrap(), hash_of(d))).collect();
     let fin = o
         .final_open
         .map(|open| {
@@ -219,12 +213,7 @@ fn own(f: Written) -> Vec<(String, String, Value)> {
 }
 
 /// Define `class` of `w` with the written methods, through the new entry point.
-fn define_sub(
-    w: &World,
-    class: &str,
-    f: Written,
-    env: &Env,
-) -> Result<SubclassDefinition, DefineError> {
+fn define_sub(w: &World, class: &str, f: Written, env: &Env) -> Result<SubclassDefinition, DefineError> {
     let draft = draft_of(w, f);
     let formulas = own(f);
     let spec = SubclassSpec { class, draft: &draft, formulas: &formulas };
@@ -274,8 +263,7 @@ fn words(text: &str) -> BTreeSet<String> {
 #[test]
 fn the_parent_worlds_hashes_are_pinned() {
     let w = world();
-    let got: BTreeMap<String, String> =
-        w.formulas.iter().map(|(m, (_, h))| (m.clone(), h.clone())).collect();
+    let got: BTreeMap<String, String> = w.formulas.iter().map(|(m, (_, h))| (m.clone(), h.clone())).collect();
     // An empty table is a failure: run this test once, copy the printed table into PINNED, then it guards.
     assert!(
         !PINNED.is_empty(),
@@ -461,7 +449,8 @@ fn three_levels_with_super_at_both() {
         let _ = (m, h);
     }
     env.classes.insert(S, s.descriptor.clone());
-    let ws = World { functions: BTreeMap::new(), env: env.clone(), class: s.descriptor.clone(), formulas: BTreeMap::new() };
+    let ws =
+        World { functions: BTreeMap::new(), env: env.clone(), class: s.descriptor.clone(), formulas: BTreeMap::new() };
     let t = define_sub_of(&ws, T, &[("b", "3000", sig_x()), ("a", "super.a() + 1", sig_x())], &env)
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(body(&t, "super_super_a"), "calc.example.net/t/b(x: x) * 2\n", "P's a as T sees it");
@@ -485,7 +474,8 @@ fn the_copies_are_not_inherited() {
         env.add_function(&b.name, &v(std::str::from_utf8(&b.definition.bytes).unwrap())).unwrap();
     }
     env.classes.insert(S, s.descriptor.clone());
-    let ws = World { functions: BTreeMap::new(), env: env.clone(), class: s.descriptor.clone(), formulas: BTreeMap::new() };
+    let ws =
+        World { functions: BTreeMap::new(), env: env.clone(), class: s.descriptor.clone(), formulas: BTreeMap::new() };
     let t = define_sub_of(&ws, T, &[("m", "5", sig_x())], &env).unwrap_or_else(|e| panic!("{e}"));
     assert!(
         t.descriptor.methods.keys().all(|m| !m.starts_with("super_")),
@@ -508,7 +498,10 @@ fn define_sub_of(w: &World, class: &str, f: Written, env: &Env) -> Result<Subcla
 #[test]
 fn a_read_with_the_own_keys_written_out_is_this() {
     let (_, s) = sub(&[b1010(), ("m", "2", sig_x())]);
-    assert_eq!(body(&s, "forms"), "calc.example.net/s/b(x: x) + calc.example.net/s/m(x: x) + calc.example.net/p/st(x: x)\n");
+    assert_eq!(
+        body(&s, "forms"),
+        "calc.example.net/s/b(x: x) + calc.example.net/s/m(x: x) + calc.example.net/p/st(x: x)\n"
+    );
 }
 
 /// A read of ANOTHER object's method is not replaced: a literal key, a key computed from the own key. Such a method keeps
@@ -534,7 +527,11 @@ fn slices_defaults_ifs_and_lets() {
         "sum(calc.example.net/s/v(d: date_of(asof()), n: *, x: x))\n",
         "a slice with a further argument"
     );
-    assert_eq!(body(&s, "dflt"), "calc.example.net/s/v(d: date_of(asof()), n: n, x: x)\n", "the default stays in the body");
+    assert_eq!(
+        body(&s, "dflt"),
+        "calc.example.net/s/v(d: date_of(asof()), n: n, x: x)\n",
+        "the default stays in the body"
+    );
     assert!(body(&s, "branch").contains("calc.example.net/s/v(d: date_of(asof()), n: n, x: x)"));
     assert!(body(&s, "branch").contains("calc.example.net/p/b(x: x)"), "b is not overridden: still P's");
     // print and parse back: every rebuilt body, defined again as the S method of that name, has the same hash
@@ -550,8 +547,16 @@ fn slices_defaults_ifs_and_lets() {
         )
         .unwrap());
         let d = draft_of(&w, &[v_over.clone(), (m, "0", signature.clone())]);
-        let again = define_method_in_draft(S, &d, &format!("{S}/{m}"), b.definition.descriptor.body.trim_end(), &signature, &w.env, AT)
-            .unwrap_or_else(|e| panic!("{m}: {e}"));
+        let again = define_method_in_draft(
+            S,
+            &d,
+            &format!("{S}/{m}"),
+            b.definition.descriptor.body.trim_end(),
+            &signature,
+            &w.env,
+            AT,
+        )
+        .unwrap_or_else(|e| panic!("{m}: {e}"));
         assert_eq!(again.fn_hash, b.definition.fn_hash, "{m}: print and parse back");
         assert_eq!(again.descriptor.body, b.definition.descriptor.body, "{m}");
     }
@@ -707,7 +712,10 @@ fn a_recursive_method_is_rebuilt_reading_itself() {
     // b overridden: fact is S's own, reading S/b and S/fact
     let s = define_sub(&w, S, &[b1010()], &w.env).unwrap_or_else(|e| panic!("{e}"));
     let body = body(&s, "fact");
-    assert!(body.contains("calc.example.net/s/b(x: x)") && body.contains("calc.example.net/s/fact(n: n - 1, x: x)"), "{body}");
+    assert!(
+        body.contains("calc.example.net/s/b(x: x)") && body.contains("calc.example.net/s/fact(n: n - 1, x: x)"),
+        "{body}"
+    );
     assert!(!body.contains("calc.example.net/p/"), "{body}");
     let mut i = inputs(&s, "fact");
     i.sort();

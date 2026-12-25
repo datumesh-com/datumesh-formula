@@ -107,7 +107,8 @@ fn parse_of_print_is_the_ast_without_an_environment() {
     }
     // Labelled and positional spellings are one AST.
     let a = canonical_ast("group(a.example.org/f(k: *), a.example.org/g(k: *), sum)", None).unwrap();
-    let b = canonical_ast("group(by: a.example.org/g(k: *), aggregate: sum, slice: a.example.org/f(k: *))", None).unwrap();
+    let b =
+        canonical_ast("group(by: a.example.org/g(k: *), aggregate: sum, slice: a.example.org/f(k: *))", None).unwrap();
     assert_eq!(a.hash(), b.hash());
 }
 
@@ -159,7 +160,10 @@ fn the_sample_deviation_and_an_odd_median() {
     let qty_a = "filter(books.example.org/qty(row: *), (v, row) -> row = \"r2\" or row = \"r4\" or row = \"r6\")";
     assert_eq!(ok(&w, &format!("at(group({qty_a}, {cat}, stdev), \"a\")"), ONE), "4");
     // A group of one has no sample deviation (15.9.2): the group's aggregate is E_FORMULA_EMPTY, and so the read.
-    assert_eq!(code_eval(&w, &format!("at(group(books.example.org/qty(row: *), {cat}, stdev), \"a\")"), ONE), "E_FORMULA_EMPTY");
+    assert_eq!(
+        code_eval(&w, &format!("at(group(books.example.org/qty(row: *), {cat}, stdev), \"a\")"), ONE),
+        "E_FORMULA_EMPTY"
+    );
     // cat a: amounts 20, 5, 7: the middle one is 7.
     assert_eq!(ok(&w, &format!("at(group({AMOUNT}, {cat}, median), \"a\")"), EUR), "7");
     assert_eq!(ok(&w, &format!("at(group({AMOUNT}, {cat}, sum), \"a\")"), EUR), "32");
@@ -315,9 +319,7 @@ fn a_member_without_a_by_fails_and_otherwise_catches_it() {
     assert_eq!(ok(&w, &format!("otherwise(sum({g}), 0 EUR)"), EUR), "0");
     assert_eq!(ok(&w, &format!("otherwise(sum({g}), sum({AMOUNT}))"), EUR), "112");
     // To leave members out, filter first: the body then says which.
-    let g = format!(
-        "group(filter({AMOUNT}, (v, row) -> row <> \"r6\"), books.example.org/day_partial(row: *), sum)"
-    );
+    let g = format!("group(filter({AMOUNT}, (v, row) -> row <> \"r6\"), books.example.org/day_partial(row: *), sum)");
     assert_eq!(ok(&w, &format!("sum({g})"), EUR), "105");
     // `last_by` over the same pair leaves the member out (an inner join), so the two differ.
     assert_eq!(ok(&w, &format!("last_by({AMOUNT}, books.example.org/day_partial(row: *))"), EUR), "5");
@@ -373,7 +375,8 @@ fn type_refusals() {
 #[test]
 fn a_by_whose_unit_varies_by_member_is_unit_unknown() {
     let w = rows_world();
-    let src = "sum(group(books.example.org/held(accession: *, unit: *), books.example.org/size(accession: *, unit: *), sum))";
+    let src =
+        "sum(group(books.example.org/held(accession: *, unit: *), books.example.org/size(accession: *, unit: *), sum))";
     assert_eq!(w.refused(src, &[], EUR), "E_FORMULA_UNIT_UNKNOWN");
 }
 
@@ -428,7 +431,9 @@ fn a_correction_to_by_changes_the_groups_and_the_entry() {
     let before = w.eval(&format!("at(group({AMOUNT}, {DAY}, sum), 2025-01-03)"), EUR).unwrap();
     assert_eq!(value_text(&before), "12");
     w.put("books.example.org/day", &[("row", "string", "r1")], "date", "2025-01-03", "2026-04-01T00:00:00.000000Z");
-    let early = w.eval_at(&format!("at(group({AMOUNT}, {DAY}, sum), 2025-01-03)"), EUR, "2026-03-01T00:00:00.000000Z", None).unwrap();
+    let early = w
+        .eval_at(&format!("at(group({AMOUNT}, {DAY}, sum), 2025-01-03)"), EUR, "2026-03-01T00:00:00.000000Z", None)
+        .unwrap();
     assert_eq!(value_text(&early), "12");
     let late = w.eval(&format!("at(group({AMOUNT}, {DAY}, sum), 2025-01-03)"), EUR).unwrap();
     assert_eq!(value_text(&late), "22");
@@ -541,7 +546,9 @@ fn the_composite_reads_the_five_row_slices_and_nothing_else() {
         )
         .unwrap();
     let names = ["mv_net", "mv_vat", "mv_date", "mv_account", "mv_other"];
-    let want = sorted(names.iter().map(|n| w.slice_entry(&format!("books.example.org/{n}"), &[("row", None)], ASOF)).collect());
+    let want = sorted(
+        names.iter().map(|n| w.slice_entry(&format!("books.example.org/{n}"), &[("row", None)], ASOF)).collect(),
+    );
     assert_eq!(lineage(&r), want);
 }
 
@@ -554,7 +561,8 @@ fn group_is_still_a_variable_an_argument_and_a_lambda_parameter() {
     // A word not followed by `(` is a variable (15.2.1 rule 5).
     assert_eq!(ok(&w, "let group = 2 in group * 3", ONE), "6");
     assert_eq!(
-        w.eval_with("group + 1", &[("group", KEY_N)], &[("group", "number", "4")], ONE, ASOF, None).map(|r| value_text(&r)),
+        w.eval_with("group + 1", &[("group", KEY_N)], &[("group", "number", "4")], ONE, ASOF, None)
+            .map(|r| value_text(&r)),
         Ok("5".to_string())
     );
     assert_eq!(ok(&w, &format!("sum(map({AMOUNT}, group -> group * 2))"), EUR), "224");
@@ -580,7 +588,8 @@ fn no_existing_vector_body_calls_group() {
     // Before this change `group(` was E_FORMULA_UNKNOWN_FUNCTION, so no valid body used it; the vectors that
     // mention the word use it as a name (an argument or a label), which stays as it was.
     let mut found = Vec::new();
-    let mut stack = vec![common::root(), std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("vectors-local")];
+    let mut stack =
+        vec![common::root(), std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("vectors-local")];
     while let Some(dir) = stack.pop() {
         for e in std::fs::read_dir(&dir).unwrap() {
             let p = e.unwrap().path();
