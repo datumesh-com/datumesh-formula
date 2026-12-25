@@ -1,0 +1,276 @@
+{
+  "id": "subclass/layer-applies-from-two-levels",
+  "kind": "subclass",
+  "description": "class-layer: T's balance applies from 5 January, over S's from the 3rd.",
+  "valid": true,
+  "name": "books.example.org/t",
+  "input": "{\n  \"keys\": {},\n  \"methods\": {\n    \"balance\": {\n      \"formula\": \"super.balance(day) + 1\",\n      \"signature\": {\n        \"args\": {\n          \"account\": {\n            \"type\": \"string\",\n            \"valid\": false\n          },\n          \"day\": {\n            \"type\": \"date\",\n            \"valid\": false,\n            \"view\": true\n          }\n        },\n        \"order\": [\n          \"account\",\n          \"day\"\n        ],\n        \"returns\": {\n          \"type\": \"number\",\n          \"unit\": \"1\"\n        }\n      },\n      \"applies_from\": \"2026-01-05\"\n    }\n  },\n  \"order\": [],\n  \"steward\": {\n    \"namespace\": \"books.example.org\",\n    \"process\": \"https://books.example.org/classes/change\"\n  },\n  \"parent\": \"61100833ebbdcc618eb9d62f1468feb3d265612d281276f26e7d9d5cb1509bf1\"\n}",
+  "env": {
+    "aliases": {},
+    "classes": {
+      "books.example.org/p": {
+        "keys": {
+          "account": {
+            "key_normalisation": "none",
+            "type": "string"
+          }
+        },
+        "methods": {
+          "balance": "55b7de29e393e3fd5604f211f80db7ccd7404ee28d6bf379cc6d5c8351f438b3",
+          "late": "626399b432a44660b605282282f48d63e78e662c62ddaef36e4b3ab672f7e52f",
+          "moves": "61a65fa3debdfc31835a53d1d7b256ae328be27b4d83a329b3f4eb80efe5e538"
+        },
+        "order": [
+          "account"
+        ],
+        "steward": {
+          "namespace": "books.example.org",
+          "process": "https://books.example.org/classes/change"
+        }
+      },
+      "books.example.org/s": {
+        "keys": {
+          "account": {
+            "key_normalisation": "none",
+            "type": "string"
+          }
+        },
+        "methods": {
+          "balance": "0d3fa1c8d7ecd2205eb3b42f1752144bfcb68ad125b8c614d9f7f4dc9b723338",
+          "late": "959945207832550851f060c00151ee63c6a1b3fb4f3dc3dd29335467c6f08d58",
+          "moves": "61a65fa3debdfc31835a53d1d7b256ae328be27b4d83a329b3f4eb80efe5e538",
+          "super_balance": "9ba796500e69261f1f8181cba70a8052c5d86865e1267439f82d74c4973843e9"
+        },
+        "order": [
+          "account"
+        ],
+        "steward": {
+          "namespace": "books.example.org",
+          "process": "https://books.example.org/classes/change"
+        },
+        "parent": "f4c4f6e3b9e8d5f852bed76292c69a260970491658c235bc0826d7ff3fb7da66"
+      }
+    },
+    "functions": {
+      "books.example.org/p/moves": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "string",
+              "valid": false
+            },
+            "day": {
+              "type": "date",
+              "valid": false,
+              "view": true
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "books.example.org/p/balance": {
+        "code": {
+          "body": "if day <= 2026-01-01 then books.example.org/p/moves(account: account, day: day) else books.example.org/p/balance(account: account, day: day - 1 d) + books.example.org/p/moves(account: account, day: day)\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "books.example.org/p/balance",
+          "books.example.org/p/moves"
+        ],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "string",
+              "valid": false
+            },
+            "day": {
+              "type": "date",
+              "valid": false,
+              "view": true
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "books.example.org/p/late": {
+        "code": {
+          "body": "books.example.org/p/balance(account: account, day: day - 3 d)\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "books.example.org/p/balance"
+        ],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "string",
+              "valid": false
+            },
+            "day": {
+              "type": "date",
+              "valid": false,
+              "view": true
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "books.example.org/s/balance": {
+        "code": {
+          "body": "if day < 2026-01-03 then books.example.org/s/super_balance(account: account, day: day) else books.example.org/s/super_balance(account: account, day: day) + 10\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "books.example.org/s/super_balance"
+        ],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "string",
+              "valid": false
+            },
+            "day": {
+              "type": "date",
+              "valid": false,
+              "view": true
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "books.example.org/s/late": {
+        "code": {
+          "body": "books.example.org/s/balance(account: account, day: day - 3 d)\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "books.example.org/s/balance"
+        ],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "string",
+              "valid": false
+            },
+            "day": {
+              "type": "date",
+              "valid": false,
+              "view": true
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "books.example.org/s/super_balance": {
+        "code": {
+          "body": "if day <= 2026-01-01 then books.example.org/p/moves(account: account, day: day) else books.example.org/s/balance(account: account, day: day - 1 d) + books.example.org/p/moves(account: account, day: day)\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "books.example.org/p/moves",
+          "books.example.org/s/balance"
+        ],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "string",
+              "valid": false
+            },
+            "day": {
+              "type": "date",
+              "valid": false,
+              "view": true
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      }
+    },
+    "descriptors": []
+  },
+  "rebuilt_from": {
+    "super_balance": "books.example.org/s/balance",
+    "super_super_balance": "books.example.org/p/balance",
+    "late": "books.example.org/s/late"
+  },
+  "flattened": "{\"keys\":{\"account\":{\"key_normalisation\":\"none\",\"type\":\"string\"}},\"methods\":{\"balance\":\"5d0830c6bb29d0eb176e942912f1dc89152a681a0accf202abb0a91c14d32ed9\",\"late\":\"91dfe632015147edf2e074d70e4ed6f59ac976a8ed3e04d3c5a50aa79c485287\",\"moves\":\"61a65fa3debdfc31835a53d1d7b256ae328be27b4d83a329b3f4eb80efe5e538\",\"super_balance\":\"20302bc4e0d09c51d1c09c398ed6b3d9eca1ddeb7693643daad91113334c6a84\",\"super_super_balance\":\"1a16e5b309b17bc667cd1ba5728af9a787e24ef29192d599d6d18ef32a89b695\"},\"order\":[\"account\"],\"parent\":\"61100833ebbdcc618eb9d62f1468feb3d265612d281276f26e7d9d5cb1509bf1\",\"steward\":{\"namespace\":\"books.example.org\",\"process\":\"https://books.example.org/classes/change\"}}",
+  "class_hash": "67de3ca5700b3cb9c13b0bba51c6cce240e48d314ca79f068e1b1f165159b1e1",
+  "methods": {
+    "balance": {
+      "body": "if day < 2026-01-05 then books.example.org/t/super_balance(account: account, day: day) else books.example.org/t/super_balance(account: account, day: day) + 1\n",
+      "fn_hash": "5d0830c6bb29d0eb176e942912f1dc89152a681a0accf202abb0a91c14d32ed9",
+      "inputs": [
+        "books.example.org/t/super_balance"
+      ]
+    },
+    "late": {
+      "body": "books.example.org/t/balance(account: account, day: day - 3 d)\n",
+      "fn_hash": "91dfe632015147edf2e074d70e4ed6f59ac976a8ed3e04d3c5a50aa79c485287",
+      "inputs": [
+        "books.example.org/t/balance"
+      ]
+    },
+    "super_balance": {
+      "body": "if day < 2026-01-03 then books.example.org/t/super_super_balance(account: account, day: day) else books.example.org/t/super_super_balance(account: account, day: day) + 10\n",
+      "fn_hash": "20302bc4e0d09c51d1c09c398ed6b3d9eca1ddeb7693643daad91113334c6a84",
+      "inputs": [
+        "books.example.org/t/super_super_balance"
+      ]
+    },
+    "super_super_balance": {
+      "body": "if day <= 2026-01-01 then books.example.org/p/moves(account: account, day: day) else books.example.org/t/balance(account: account, day: day - 1 d) + books.example.org/p/moves(account: account, day: day)\n",
+      "fn_hash": "1a16e5b309b17bc667cd1ba5728af9a787e24ef29192d599d6d18ef32a89b695",
+      "inputs": [
+        "books.example.org/p/moves",
+        "books.example.org/t/balance"
+      ]
+    }
+  }
+}

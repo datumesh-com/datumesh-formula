@@ -142,8 +142,12 @@ fn on_five_days(w: &W, function: &str) -> Vec<String> {
     values(w, function)
 }
 
+/// The value on the fifth day only: a method like `before` reads the day before and has no figure on the first.
 fn day5(w: &W, function: &str) -> String {
-    on_five_days(w, function)[4].clone()
+    let r = w
+        .run(function, &[("account", "string", "a"), ("day", "date", DAYS[4])], ASOF, None)
+        .unwrap_or_else(|c| panic!("{function} {}: {c}", DAYS[4]));
+    value_text(&r)
 }
 
 /// The owner's example: S writes `balance` = `super.balance(day) + 10`. S/super_balance reads S/balance (the parent's read of

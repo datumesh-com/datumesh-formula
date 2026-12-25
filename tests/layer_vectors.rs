@@ -1,4 +1,4 @@
-//! The class layer's vectors (datumesh-spec-over `vectors/**/*layer-*`, made by `tools/gen_vectors_class_layer.py`; 96 of
+//! The class layer's vectors (datumesh-spec-over `vectors/**/*layer-*`, made by `tools/gen_vectors_class_layer.py`; 112 of
 //! them, descriptions beginning "class-layer: "), vendored in `tests/vectors-layer/` (a copy of those files, so the counts
 //! of `spec-vectors/` stay). Run here: the kinds `formula` (define: ast, body, inputs; or the code), `formula-eval`
 //! (memory world) and the new `subclass`.
@@ -9,7 +9,7 @@
 //! `env.classes` by the `parent` hash), calls `define_subclasses` (the entry point of `late_binding.rs`), and compares every
 //! made function (body, `fn_hash`, inputs; none more, none fewer) with `methods`, then `rebuilt_from`, `class_hash` and
 //! `flattened`; an invalid one compares the code.
-//! The counts: 96 files: formula 8 + 12, formula-eval 45 + 4, subclass 15 + 3 (the others, class and function, are core's).
+//! The counts: 112 files: formula 8 + 12, formula-eval 55 + 4, subclass 18 + 6 (the others, class and function, are core's).
 
 mod common;
 
@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 
 use datumesh_core::json::{self, Value};
 use datumesh_core::ClassDescriptor;
-use datumesh_formula::definition::{define_subclasses, ClassDraft, SubclassSpec};
+use datumesh_formula::definition::{applying_from, define_subclasses, ClassDraft, SubclassSpec};
 use datumesh_formula::Env;
 
 const AT: &str = "2026-06-01T00:00:00.000000Z";
@@ -64,7 +64,7 @@ fn the_layer_formula_vectors() {
 #[test]
 fn the_layer_formula_eval_vectors() {
     let all = layer_vectors("formula-eval");
-    assert_eq!((all.iter().filter(|(_, v)| valid(v)).count(), all.iter().filter(|(_, v)| !valid(v)).count()), (45, 4));
+    assert_eq!((all.iter().filter(|(_, v)| valid(v)).count(), all.iter().filter(|(_, v)| !valid(v)).count()), (55, 4));
     let t = common::check::tally(all, |p, v| common::check::eval_vector("formula-eval", p, v));
     t.report("class-layer formula-eval vectors");
     assert!(t.failures.is_empty());
@@ -119,6 +119,7 @@ fn subclass_vector(path: &str, v: &Value) -> Result<(), String> {
     }
     let mut draft_methods: Vec<(String, Value)> = Vec::new();
     let mut formulas: Vec<(String, String, Value)> = Vec::new();
+    let mut pre_err: Option<datumesh_formula::DefineError> = None;
     if let Some(Value::Object(ms)) = input.get("methods") {
         for (m, d) in ms {
             match d {
@@ -128,14 +129,30 @@ fn subclass_vector(path: &str, v: &Value) -> Result<(), String> {
                     let src =
                         d.get("formula").and_then(Value::as_str).ok_or_else(|| format!("{path}: {m}: no formula"))?;
                     draft_methods.push((m.clone(), sig.clone()));
-                    formulas.push((m.clone(), src.to_string(), sig));
+                    // an override that applies from a day: the wrapped source (16.3), or the refusal of the wrapping
+                    let src = match d.get("applies_from").and_then(Value::as_str) {
+                        Some(day) => {
+                            let key_names: Vec<String> = match &keys {
+                                ks => ks.iter().map(|(k, _)| k.clone()).collect(),
+                            };
+                            match applying_from(m, src, &sig, &key_names, day) {
+                                Ok(wrapped) => wrapped,
+                                Err(e) => {
+                                    pre_err = Some(e);
+                                    src.to_string()
+                                }
+                            }
+                        }
+                        None => src.to_string(),
+                    };
+                    formulas.push((m.clone(), src, sig));
                 }
                 _ => return Err(format!("{path}: {m}: a method is a hash or a formula")),
             }
         }
     }
     let mut members = vec![
-        ("keys".to_string(), Value::Object(keys)),
+        ("keys".to_string(), Value::Object(keys.clone())),
         ("order".to_string(), Value::Array(order)),
         ("methods".to_string(), Value::Object(draft_methods)),
     ];
@@ -143,7 +160,10 @@ fn subclass_vector(path: &str, v: &Value) -> Result<(), String> {
         members.push(("parent".to_string(), Value::String(h.clone())));
     }
     let draft = ClassDraft::from_value(&Value::Object(members)).map_err(|e| format!("{path}: draft: {e}"))?;
-    let got = define_subclasses(&[SubclassSpec { class: name, draft: &draft, formulas: &formulas }], &env, AT);
+    let got = match pre_err {
+        Some(e) => Err(e),
+        None => define_subclasses(&[SubclassSpec { class: name, draft: &draft, formulas: &formulas }], &env, AT),
+    };
     if !valid(v) {
         return match got {
             Ok(_) => Err(format!("{path}: accepted, wanted {}", s(v, "error"))),
@@ -213,7 +233,7 @@ fn subclass_vector(path: &str, v: &Value) -> Result<(), String> {
 #[test]
 fn the_layer_subclass_vectors() {
     let all = layer_vectors("subclass");
-    assert_eq!((all.iter().filter(|(_, v)| valid(v)).count(), all.iter().filter(|(_, v)| !valid(v)).count()), (15, 3));
+    assert_eq!((all.iter().filter(|(_, v)| valid(v)).count(), all.iter().filter(|(_, v)| !valid(v)).count()), (18, 6));
     let t = common::check::tally(all, subclass_vector);
     t.report("class-layer subclass vectors");
     assert!(t.failures.is_empty(), "{:?}", t.failures);
@@ -224,5 +244,5 @@ fn the_layer_subclass_vectors() {
 fn the_vendored_set_is_the_whole_set() {
     let n: usize =
         ["formula", "formula-eval", "subclass", "class", "function"].iter().map(|k| layer_vectors(k).len()).sum();
-    assert_eq!(n, 96);
+    assert_eq!(n, 112);
 }

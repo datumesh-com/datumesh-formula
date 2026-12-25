@@ -1,0 +1,435 @@
+{
+  "id": "formula-eval/layer-applies-from-recorded-5",
+  "kind": "formula-eval",
+  "description": "class-layer: s/balance on 5 January is 130.",
+  "valid": true,
+  "world": {
+    "classes": {
+      "books.example.org/p": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "keys": {
+            "account": {
+              "key_normalisation": "none",
+              "type": "string"
+            }
+          },
+          "methods": {
+            "balance": "55b7de29e393e3fd5604f211f80db7ccd7404ee28d6bf379cc6d5c8351f438b3",
+            "late": "626399b432a44660b605282282f48d63e78e662c62ddaef36e4b3ab672f7e52f",
+            "moves": "61a65fa3debdfc31835a53d1d7b256ae328be27b4d83a329b3f4eb80efe5e538"
+          },
+          "order": [
+            "account"
+          ],
+          "steward": {
+            "namespace": "books.example.org",
+            "process": "https://books.example.org/classes/change"
+          }
+        }
+      },
+      "books.example.org/s": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "keys": {
+            "account": {
+              "key_normalisation": "none",
+              "type": "string"
+            }
+          },
+          "methods": {
+            "balance": "f26a0ff9ad19ddb325dfd9eee47d625dffd16b1dc64550fc332c8800a8e705d2",
+            "late": "959945207832550851f060c00151ee63c6a1b3fb4f3dc3dd29335467c6f08d58",
+            "moves": "373848d4a78de243582f2c815a66099c0ac2157df263a52a3e76e2a8d7768510"
+          },
+          "order": [
+            "account"
+          ],
+          "steward": {
+            "namespace": "books.example.org",
+            "process": "https://books.example.org/classes/change"
+          },
+          "parent": "f4c4f6e3b9e8d5f852bed76292c69a260970491658c235bc0826d7ff3fb7da66"
+        }
+      }
+    },
+    "functions": {
+      "books.example.org/p/moves": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "account": {
+                "type": "string",
+                "valid": false
+              },
+              "day": {
+                "type": "date",
+                "valid": false,
+                "view": true
+              }
+            },
+            "order": [
+              "account",
+              "day"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/p/balance": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "if day <= 2026-01-01 then books.example.org/p/moves(account: account, day: day) else books.example.org/p/balance(account: account, day: day - 1 d) + books.example.org/p/moves(account: account, day: day)\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/p/balance",
+            "books.example.org/p/moves"
+          ],
+          "signature": {
+            "args": {
+              "account": {
+                "type": "string",
+                "valid": false
+              },
+              "day": {
+                "type": "date",
+                "valid": false,
+                "view": true
+              }
+            },
+            "order": [
+              "account",
+              "day"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/p/late": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "books.example.org/p/balance(account: account, day: day - 3 d)\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/p/balance"
+          ],
+          "signature": {
+            "args": {
+              "account": {
+                "type": "string",
+                "valid": false
+              },
+              "day": {
+                "type": "date",
+                "valid": false,
+                "view": true
+              }
+            },
+            "order": [
+              "account",
+              "day"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/s/moves": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "if day < 2026-01-04 then books.example.org/p/moves@61a65fa3debdfc31835a53d1d7b256ae328be27b4d83a329b3f4eb80efe5e538(account: account, day: day) else 0\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/p/moves"
+          ],
+          "signature": {
+            "args": {
+              "account": {
+                "type": "string",
+                "valid": false
+              },
+              "day": {
+                "type": "date",
+                "valid": false,
+                "view": true
+              }
+            },
+            "order": [
+              "account",
+              "day"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/s/balance": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "if day <= 2026-01-01 then books.example.org/s/moves(account: account, day: day) else books.example.org/s/balance(account: account, day: day - 1 d) + books.example.org/s/moves(account: account, day: day)\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/s/balance",
+            "books.example.org/s/moves"
+          ],
+          "signature": {
+            "args": {
+              "account": {
+                "type": "string",
+                "valid": false
+              },
+              "day": {
+                "type": "date",
+                "valid": false,
+                "view": true
+              }
+            },
+            "order": [
+              "account",
+              "day"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/s/late": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "books.example.org/s/balance(account: account, day: day - 3 d)\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/s/balance"
+          ],
+          "signature": {
+            "args": {
+              "account": {
+                "type": "string",
+                "valid": false
+              },
+              "day": {
+                "type": "date",
+                "valid": false,
+                "view": true
+              }
+            },
+            "order": [
+              "account",
+              "day"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      }
+    },
+    "receipts": [
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "account": {
+              "type": "string",
+              "value": "k"
+            },
+            "day": {
+              "type": "date",
+              "value": "2026-01-01"
+            }
+          },
+          "fn": "moves",
+          "fn_hash": "61a65fa3debdfc31835a53d1d7b256ae328be27b4d83a329b3f4eb80efe5e538",
+          "ns": "books.example.org/p"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/p",
+        "summary": "A recorded value of moves.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "100",
+        "sig": "48394ca49f3d44d4e38a1c89d7826f18b287125753c691ef984acd6f06f637d781ad69134548eb675d3062a786ca1b8d4df78d983c9a77c25f8055fac9369200"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "account": {
+              "type": "string",
+              "value": "k"
+            },
+            "day": {
+              "type": "date",
+              "value": "2026-01-02"
+            }
+          },
+          "fn": "moves",
+          "fn_hash": "61a65fa3debdfc31835a53d1d7b256ae328be27b4d83a329b3f4eb80efe5e538",
+          "ns": "books.example.org/p"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/p",
+        "summary": "A recorded value of moves.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "50",
+        "sig": "d9b90467094b1961d3f37ddf8c6d49fee0d31844d6a98cf9581b57dcbfdcab7d6271858dce3f5f04a5b8289c327078dffa890673267fd7b43d6a93a4c6c4ca06"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "account": {
+              "type": "string",
+              "value": "k"
+            },
+            "day": {
+              "type": "date",
+              "value": "2026-01-03"
+            }
+          },
+          "fn": "moves",
+          "fn_hash": "61a65fa3debdfc31835a53d1d7b256ae328be27b4d83a329b3f4eb80efe5e538",
+          "ns": "books.example.org/p"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/p",
+        "summary": "A recorded value of moves.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "-20",
+        "sig": "91b665c88da9ef1888b9732b5dc57e400ad47d10d07193397767859e161becc965f62fb25e444d5e84532e1d7f01fcc0a58e3edcbdea135337b265bda83e2d01"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "account": {
+              "type": "string",
+              "value": "k"
+            },
+            "day": {
+              "type": "date",
+              "value": "2026-01-04"
+            }
+          },
+          "fn": "moves",
+          "fn_hash": "61a65fa3debdfc31835a53d1d7b256ae328be27b4d83a329b3f4eb80efe5e538",
+          "ns": "books.example.org/p"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/p",
+        "summary": "A recorded value of moves.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "30",
+        "sig": "f0a5a6e7eb329d15ad6f782418889b8aa0300936bc4da2ebe52ebc9f313dcd22681da175ad6c3daf1f9ff7901ed9f191f9e53a5d251bc6d63415d6e1cfe2ac04"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "account": {
+              "type": "string",
+              "value": "k"
+            },
+            "day": {
+              "type": "date",
+              "value": "2026-01-05"
+            }
+          },
+          "fn": "moves",
+          "fn_hash": "61a65fa3debdfc31835a53d1d7b256ae328be27b4d83a329b3f4eb80efe5e538",
+          "ns": "books.example.org/p"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/p",
+        "summary": "A recorded value of moves.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "40",
+        "sig": "d82d51dc3aaff228087c8a97d6084ac50dadb24c4288ee2daa1f893a2c1c57cb40808c7dc0d75242338e2b86279d7a5045ea08ffda9e0936e25771459c6c4d0d"
+      }
+    ]
+  },
+  "cell": {
+    "fn": "books.example.org/s/balance",
+    "args": {
+      "account": {
+        "type": "string",
+        "value": "k"
+      },
+      "day": {
+        "type": "date",
+        "value": "2026-01-05"
+      }
+    }
+  },
+  "asof": "2026-06-01T00:00:00.000000Z",
+  "value": {
+    "type": "number",
+    "value": "130"
+  },
+  "lineage": [
+    "e0f04eba3c9591e282a429cd5e55746f6917d39f2bcfece6cc8ceb586feaa685",
+    "ed587529c26ba6be30f22916a85a905402985b171ef54c677de7bc2319a76005"
+  ],
+  "tx": "2026-02-01T00:00:00.000000Z",
+  "receipt_asof": "2026-02-01T00:00:00.000000Z",
+  "fuel_used": 102,
+  "receipt_hash": "c02cd0f9cef625501a821ce1830005e176830ace7ea9a272566b08f3c30a31ae"
+}
