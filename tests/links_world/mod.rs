@@ -361,7 +361,10 @@ pub fn sorted(mut v: Vec<String>) -> Vec<String> {
 //
 // `day_partial` is `day` without r6. `line(row, region)` has five cells (below).
 
-pub const ROWS: [(&str, i64, &str, &str, bool, &str, &str, &str); 6] = [
+/// (row, amount, day, cat, flag, seq, rank, qty).
+pub type RowData = (&'static str, i64, &'static str, &'static str, bool, &'static str, &'static str, &'static str);
+
+pub const ROWS: [RowData; 6] = [
     ("r1", 10, "2025-01-02", "b", true, "3", "10", "2"),
     ("r2", 20, "2025-01-01", "a", false, "1", "2", "4"),
     ("r3", 30, "2025-01-02", "b", true, "2", "10", "6"),

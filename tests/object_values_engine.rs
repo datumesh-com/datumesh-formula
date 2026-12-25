@@ -104,11 +104,8 @@ fn where_the_class_is_not_bound_at_evaluation_the_answer_is_an_error_not_0() {
     let m = mesh(false);
     m.bind(HITS, &d.bytes, T0);
     let (engine, _rt) = m.engine();
-    match engine.get(&hits_cell(QUOTED), Some(ASOF)) {
-        Ok(Answer::Receipt(bytes)) => {
-            let r = datumesh_core::Receipt::from_json(&bytes).unwrap();
-            panic!("answered {} with the class not bound", r.value().lexical());
-        }
-        Ok(_) | Err(_) => {}
+    if let Ok(Answer::Receipt(bytes)) = engine.get(&hits_cell(QUOTED), Some(ASOF)) {
+        let r = datumesh_core::Receipt::from_json(&bytes).unwrap();
+        panic!("answered {} with the class not bound", r.value().lexical());
     }
 }
