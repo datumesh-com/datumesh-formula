@@ -289,7 +289,9 @@ impl Ast {
         n
     }
 
-    pub(crate) fn children(&self, id: NodeId) -> Vec<NodeId> {
+    /// The nodes directly under `id`, in the order they are written: what a walk of a body follows, so that it
+    /// meets every kind of node (a dispatch's object, an object value's keys).
+    pub fn children(&self, id: NodeId) -> Vec<NodeId> {
         match self.node(id) {
             Node::Op { args, .. } => args.clone(),
             Node::If { cond, then, els } => vec![*cond, *then, *els],

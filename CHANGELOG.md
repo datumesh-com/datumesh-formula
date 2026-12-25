@@ -12,6 +12,7 @@ Requires the unreleased datumesh-core with `ClassEnv::allow_generated`.
   order they are read, the flattened descriptor, and `rebuilt_from`. A circle is `E_CLASS_METHOD`, a rebuilt method a final
   parent does not open `E_CLASS_FINAL`, a written `super_` name `E_CLASS_MEMBER`.
 - **`definition::rebuilt_from`** gives a class answer's `rebuilt_from` (16.8) from stored descriptors.
+- **`Ast::children`** is public: a caller's walk of a body meets every kind of node.
 - **`definition::define_class_generated`** is `define_class` for a class that holds `super_` methods define made.
 - **`super` of a method the parent inherits** names the defining class (`D/m@<hash>`), as 16.3 has said since the classes
   round; it named the parent, whose name has no such cell. Its keys are those the method takes.

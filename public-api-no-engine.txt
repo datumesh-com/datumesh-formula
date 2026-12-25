@@ -93,6 +93,7 @@ impl core::marker::StructuralPartialEq for datumesh_formula::ast::ReadArg
 pub struct datumesh_formula::ast::Ast
 impl datumesh_formula::ast::Ast
 pub fn datumesh_formula::ast::Ast::body(&self) -> alloc::string::String
+pub fn datumesh_formula::ast::Ast::children(&self, datumesh_formula::ast::NodeId) -> alloc::vec::Vec<datumesh_formula::ast::NodeId>
 pub fn datumesh_formula::ast::Ast::depth(&self) -> usize
 pub fn datumesh_formula::ast::Ast::from_parts(alloc::vec::Vec<datumesh_formula::ast::Node>, datumesh_formula::ast::NodeId) -> core::option::Option<datumesh_formula::ast::Ast>
 pub fn datumesh_formula::ast::Ast::hash(&self) -> alloc::string::String
@@ -1115,6 +1116,7 @@ impl core::marker::StructuralPartialEq for datumesh_formula::ArgDecl
 pub struct datumesh_formula::Ast
 impl datumesh_formula::ast::Ast
 pub fn datumesh_formula::ast::Ast::body(&self) -> alloc::string::String
+pub fn datumesh_formula::ast::Ast::children(&self, datumesh_formula::ast::NodeId) -> alloc::vec::Vec<datumesh_formula::ast::NodeId>
 pub fn datumesh_formula::ast::Ast::depth(&self) -> usize
 pub fn datumesh_formula::ast::Ast::from_parts(alloc::vec::Vec<datumesh_formula::ast::Node>, datumesh_formula::ast::NodeId) -> core::option::Option<datumesh_formula::ast::Ast>
 pub fn datumesh_formula::ast::Ast::hash(&self) -> alloc::string::String
