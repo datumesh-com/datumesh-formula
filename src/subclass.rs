@@ -1,7 +1,10 @@
 //! Late binding and `super` in classes (16.3, the class layer): an override reaches the parent's
 //! formulas. When a subclass `S` is defined, each formula it inherits that reads, on its own object, a
 //! method `S` overrides is defined again as `S`'s own, with the read replaced; and `super.a()` reads
-//! `S/super_a`, the parent's `a` with the same replacements, when the parent's `a` has such a read.
+//! `S/super_a`, the parent's `a` with the same replacements, when the parent's `a` has such a read. A read
+//! that a method makes of itself is no such read, and follows the method: rebuilt as `S/a`, it reads `S/a`.
+//! `super.a()` of a parent's `a` that reads itself is refused for now: which `a` that read is of is not settled
+//! (one check, `Ancestors::back_to_itself`).
 //!
 //! The rewriting renames reads in the parse tree of a stored body, which is the print of its canonical
 //! AST (15.6): every read is written out, with every argument labelled, so `this.b()`, the object
@@ -57,7 +60,8 @@ pub struct SubclassDefinition {
     /// The flattened descriptor, whose `methods` hold every hash. Its steward is the draft's, or a
     /// stand-in when the draft gives none.
     pub descriptor: ClassDescriptor,
-    /// Each rebuilt method to the parent's method whose body it has (16.8).
+    /// Each method whose body is the parent's as this class sees it, to that parent's method (16.8, see
+    /// [`rebuilt_from`]).
     pub rebuilt_from: BTreeMap<String, String>,
 }
 
@@ -244,6 +248,44 @@ impl Ancestors {
             }
         };
         reads_own_object(tree, own_keys, keys, args).then_some(t)
+    }
+
+    /// The way from the `n`th ancestor's method `m` back to itself, by the methods it reads on its own object as the
+    /// class sees them (`own` are those it writes, which are not followed): `[a, a]` for one that reads itself. `None`
+    /// when it does not come back.
+    fn back_to_itself(
+        &self,
+        (n, m): (usize, &str),
+        own: &BTreeSet<String>,
+        callees: &dyn Callees,
+    ) -> Result<Option<Vec<String>>, DefineError> {
+        let start = (n, m.to_string());
+        let mut seen = BTreeSet::new();
+        let mut todo = vec![(start.clone(), vec![m.to_string()])];
+        while let Some((at, path)) = todo.pop() {
+            if !seen.insert(at.clone()) {
+                continue;
+            }
+            let body = match self.body(at.0, &at.1, callees) {
+                Err(DefineError::Callees(e)) => return Err(DefineError::Callees(e)),
+                b => b.ok().flatten(),
+            };
+            for (_, t) in body.iter().flat_map(|b| &b.reads) {
+                let to = match t {
+                    Target::Itself => at.clone(),
+                    Target::This(r) | Target::Unnamed(r) => (0, r.clone()),
+                    Target::Super(k, r) => (*k, r.clone()),
+                };
+                let path: Vec<String> = path.iter().cloned().chain([to.1.clone()]).collect();
+                if to == start {
+                    return Ok(Some(path));
+                }
+                if to.0 > 0 || !own.contains(&to.1) {
+                    todo.push((to, path));
+                }
+            }
+        }
+        Ok(None)
     }
 
     /// The method of an ancestor from the `from`th on that a pinned read is of (`super`), by its hash.
@@ -496,11 +538,29 @@ fn define_one(spec: &SubclassSpec, callees: &dyn Callees, at: &str) -> Result<Su
         };
         reads_own_object(tree, keys, method_keys, args).then_some(t)
     };
+    // Whether a parent's method that reads itself would read, called by `super`, itself or this class's own is not
+    // settled: refused.
+    let settled = |m: &String, b: &Parsed| -> Result<(), DefineError> {
+        for (_, t) in &b.reads {
+            let Target::Super(n, a) = t else { continue };
+            if let Some(path) = ancestors.back_to_itself((*n, a), &reach.own, callees)? {
+                let way = if path.len() == 2 { String::new() } else { format!(" ({})", path.join(" reads ")) };
+                let why = "whether that read is of the parent's method or of this class's is not settled";
+                return Err(class_error(
+                    ErrorCode::ClassMethod,
+                    m,
+                    format!("{m} reads super.{a}, and the parent's {a} reads itself{way}: {why} (16.3)"),
+                ));
+            }
+        }
+        Ok(())
+    };
     let mut wanted = Vec::new();
     let mut to_rewrite = BTreeMap::new();
     for (m, _, d) in &own {
         let f = json::parse(&d.bytes).map_err(DefineError::Descriptor)?;
         let Some(b) = Parsed::of(&f, own_target)? else { continue };
+        settled(m, &b)?;
         let supers = reach.supers(&b);
         if !supers.is_empty() {
             wanted.extend(supers);
@@ -513,6 +573,7 @@ fn define_one(spec: &SubclassSpec, callees: &dyn Callees, at: &str) -> Result<Su
     for (m, h) in written.iter().filter(|(m, _)| reach.own.contains(*m)).filter_map(|(m, v)| Some((m, v.as_str()?))) {
         let Some(f) = callees.function_descriptor(h).map_err(DefineError::Callees)? else { continue };
         let Some(b) = Parsed::of(&f, own_target).map_err(|e| in_method(m, e.into()))? else { continue };
+        settled(m, &b)?;
         for (i, t) in b.reads.iter().filter(|(_, t)| reach.replaced(t)) {
             if let (PNode::Read { pin: Some(_), .. }, Target::Super(_, p)) = (&b.tree.nodes[*i], t) {
                 let why =
@@ -531,6 +592,8 @@ fn define_one(spec: &SubclassSpec, callees: &dyn Callees, at: &str) -> Result<Su
         });
         given_reads.insert(m.clone(), inputs.unwrap_or_default());
     }
+    // A rebuilt method that the parent itself wrote with `super` reads one too.
+    wanted.extend(rebuilt.iter().flat_map(|m| reach.supers(&reach.bodies[&(0, m.clone())])));
     let copies = reach.copies(wanted);
     for at in &copies {
         draft.methods.insert(reserved(at.0, &at.1), reach.bodies[at].signature.clone());
@@ -727,7 +790,8 @@ impl Callees for Made<'_> {
 /// `rebuilt_from` of a class answer (16.8), from the stored descriptors alone: each method of the class
 /// `name` (flattened as `descriptor`) whose body is that of its parent's method with the reads of the
 /// overridden methods replaced (16.3), to that parent's method (`{"a": "P/a", "super_a": "P/a"}`). So a
-/// mesh need not keep what define said. A method whose parent, or whose function, `callees` does not know
+/// mesh need not keep what define said. A method its author wrote with exactly that text is the same function,
+/// and is named too. A method whose parent, or whose function, `callees` does not know
 /// is left out.
 pub fn rebuilt_from(
     name: &str,

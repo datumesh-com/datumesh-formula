@@ -540,6 +540,8 @@ pub fn datumesh_formula::definition::define_function(&str, &str, &datumesh_core:
 pub fn datumesh_formula::definition::define_method(&str, &str, &str, &datumesh_core::json::Value, &alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>, &dyn datumesh_formula::definition::Callees, &str) -> core::result::Result<datumesh_formula::definition::Definition, datumesh_formula::DefineError>
 pub fn datumesh_formula::definition::define_method_in_draft(&str, &datumesh_formula::definition::ClassDraft, &str, &str, &datumesh_core::json::Value, &dyn datumesh_formula::definition::Callees, &str) -> core::result::Result<datumesh_formula::definition::Definition, datumesh_formula::DefineError>
 pub fn datumesh_formula::definition::define_subclasses(&[datumesh_formula::definition::SubclassSpec<'_>], &dyn datumesh_formula::definition::Callees, &str) -> core::result::Result<alloc::vec::Vec<datumesh_formula::definition::SubclassDefinition>, datumesh_formula::DefineError>
+pub fn datumesh_formula::definition::method_function(&str, &datumesh_core::class::ClassDescriptor, &str, &dyn datumesh_formula::definition::Callees) -> core::result::Result<core::option::Option<alloc::string::String>, alloc::string::String>
+pub fn datumesh_formula::definition::object_list(&str, &dyn datumesh_formula::definition::Callees, &str) -> core::result::Result<core::option::Option<datumesh_formula::ObjectList>, alloc::string::String>
 pub fn datumesh_formula::definition::rebuilt_from(&str, &datumesh_core::class::ClassDescriptor, &dyn datumesh_formula::definition::Callees) -> core::result::Result<alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>, datumesh_formula::DefineError>
 pub mod datumesh_formula::eval
 pub enum datumesh_formula::eval::PatternArg
@@ -1260,6 +1262,20 @@ pub fn datumesh_formula::KeyTy::eq(&self, &Self) -> bool
 impl core::fmt::Debug for datumesh_formula::KeyTy
 pub fn datumesh_formula::KeyTy::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::StructuralPartialEq for datumesh_formula::KeyTy
+#[non_exhaustive] pub struct datumesh_formula::ObjectList
+pub datumesh_formula::ObjectList::from: alloc::vec::Vec<alloc::string::String>
+pub datumesh_formula::ObjectList::keys: alloc::vec::Vec<alloc::string::String>
+pub datumesh_formula::ObjectList::methods: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>
+impl datumesh_formula::ObjectList
+pub fn datumesh_formula::ObjectList::functions(&self) -> impl core::iter::traits::iterator::Iterator<Item = (&str, &str)>
+impl core::clone::Clone for datumesh_formula::ObjectList
+pub fn datumesh_formula::ObjectList::clone(&self) -> Self
+impl core::cmp::Eq for datumesh_formula::ObjectList
+impl core::cmp::PartialEq for datumesh_formula::ObjectList
+pub fn datumesh_formula::ObjectList::eq(&self, &Self) -> bool
+impl core::fmt::Debug for datumesh_formula::ObjectList
+pub fn datumesh_formula::ObjectList::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for datumesh_formula::ObjectList
 pub struct datumesh_formula::Returns
 pub datumesh_formula::Returns::ty: datumesh_core::model::Type
 pub datumesh_formula::Returns::unit: core::option::Option<alloc::string::String>

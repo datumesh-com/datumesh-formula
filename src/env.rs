@@ -268,16 +268,26 @@ pub struct Env {
 
 /// How a class's objects are listed (16.1, `extent.from`), for a slice of one of its computed methods (15.13).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ObjectList {
+#[non_exhaustive]
+pub struct ObjectList {
     /// The class keys, in class order.
-    pub(crate) keys: Vec<String>,
+    pub keys: Vec<String>,
     /// The class's methods and their function hashes.
-    pub(crate) methods: BTreeMap<String, String>,
-    /// The stored functions whose cells are the objects, by full name, in the order of `from`.
-    pub(crate) from: Vec<String>,
+    pub methods: BTreeMap<String, String>,
+    /// The stored functions whose cells are the objects, by full name (`D/m` for an inherited method, 16.3), in the
+    /// order of `from`.
+    pub from: Vec<String>,
 }
 
 impl ObjectList {
+    /// The functions of [`ObjectList::from`] with their function hashes.
+    pub fn functions(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.from.iter().filter_map(|n| {
+            let (_, m) = n.rsplit_once('/')?;
+            Some((n.as_str(), self.methods.get(m)?.as_str()))
+        })
+    }
+
     /// The list of the class `desc`, whose method `m` is read as the function `named(m)`; `None` when it has none,
     /// or a function cannot be named.
     pub(crate) fn of(desc: &ClassDescriptor, named: impl Fn(&str) -> Option<String>) -> Option<ObjectList> {

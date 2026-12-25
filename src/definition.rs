@@ -23,7 +23,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use datumesh_core::json::{self, Value};
 use datumesh_core::{is_reserved_method, ClassDescriptor, ClassEnv, FunctionDescriptor};
 
-use crate::classes::definer;
+use crate::classes::{definer, DefinerError};
 use crate::env::{Env, EnvError, Function, ObjectList, Signature};
 use crate::parse::Tree;
 use crate::{check_descriptor, define_tree, Code, Compiled, DefineError, Error};
@@ -288,6 +288,39 @@ fn load_links(env: &mut Env, tree: &Tree, callees: &dyn Callees, at: &str) -> Re
     }
 }
 
+/// The function the method `method` of the class `class` is read as (16.3, K5): `D/m` where D is the class that
+/// defines an inherited one, else `<class>/m`. `None` when the class has no such method, or its definer is not
+/// known by name. An error is the source's own failure.
+pub fn method_function(
+    class: &str,
+    descriptor: &ClassDescriptor,
+    method: &str,
+    callees: &dyn Callees,
+) -> Result<Option<String>, String> {
+    if !descriptor.methods.contains_key(method) {
+        return Ok(None);
+    }
+    match definer(descriptor, method, |h| callees.class_descriptor(h), |h| callees.class_name(h)) {
+        Ok(d) => Ok(Some(format!("{}/{method}", d.as_deref().unwrap_or(class)))),
+        Err(DefinerError::Unnamed(_)) => Ok(None),
+        Err(DefinerError::Failed(e)) => Err(e),
+    }
+}
+
+/// How the objects of the class bound to `class` as of `at` are listed (16.1, `extent.from`): the stored functions
+/// whose cells they are. `None` when no class is bound to the name, it has no list, or one of the functions cannot
+/// be named. An error is the source's own failure.
+pub fn object_list(class: &str, callees: &dyn Callees, at: &str) -> Result<Option<ObjectList>, String> {
+    let Some(c) = callees.bound_class(class, at)? else { return Ok(None) };
+    let mut named = BTreeMap::new();
+    for m in c.descriptor.extent.iter().flat_map(|e| &e.from) {
+        if let Some(f) = method_function(class, &c.descriptor, m, callees)? {
+            named.insert(m.clone(), f);
+        }
+    }
+    Ok(ObjectList::of(&c.descriptor, |m| named.get(m).cloned()))
+}
+
 /// The object lists of the classes whose computed methods the body reads (16.1, 15.13): for a class that is
 /// loaded, the list's functions; for one that is not, being read by a method's plain name only, its list too,
 /// which is kept apart from the classes ([`Env::object_list`]).
@@ -302,12 +335,7 @@ fn load_lists(env: &mut Env, callees: &dyn Callees, at: &str) -> Result<(), Defi
         .filter(|class| crate::names::is_function_name(class) && env.classes.get(class).is_none())
         .collect();
     for class in read {
-        let Some(c) = callees.bound_class(&class, at).map_err(DefineError::Callees)? else { continue };
-        let named = |m: &str| {
-            let d = definer(&c.descriptor, m, |h| callees.class_descriptor(h), |h| callees.class_name(h)).ok()?;
-            Some(format!("{}/{m}", d.as_deref().unwrap_or(&class)))
-        };
-        if let Some(list) = ObjectList::of(&c.descriptor, named) {
+        if let Some(list) = object_list(&class, callees, at).map_err(DefineError::Callees)? {
             wanted.extend(list.from.iter().cloned());
             env.lists.insert(class, list);
         }

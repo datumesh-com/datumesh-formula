@@ -11,6 +11,8 @@ Requires the unreleased datumesh-core with `ClassExtent::from`.
 - **An open class key of a computed method ranges over the class's objects** when the class says how they are listed
   (`extent.from`): define writes the lists into the body as an `over`. Only a read that was `E_FORMULA_UNBOUNDED` is
   changed, never the target of `via` or `recorded`, and never a stored body.
+- **`definition::object_list`** and **`definition::method_function`** say how a class's objects are listed, and which function a
+  method is read as, for a mesh that serves a slice of a computed method.
 - **`World::members_at`**, the cells an `over` reads. Provided as `E_FORMULA_UNSUPPORTED`; the memory world has it, the
   engine's world not yet.
 
@@ -25,6 +27,8 @@ Requires the unreleased datumesh-core with `ClassEnv::allow_generated`.
   parent does not open `E_CLASS_FINAL`, a written `super_` name `E_CLASS_MEMBER`.
 - **`definition::rebuilt_from`** gives a class answer's `rebuilt_from` (16.8) from stored descriptors.
 - **`Ast::children`** is public: a caller's walk of a body meets every kind of node.
+- **`super.a()` is refused when the parent's `a` reads itself** on its own object, directly or through other methods
+  (`E_CLASS_METHOD`, naming both): whether that read is of the parent's `a` or of the subclass's is not settled.
 - **`definition::define_class_generated`** is `define_class` for a class that holds `super_` methods define made.
 - **`super` of a method the parent inherits** names the defining class (`D/m@<hash>`), as 16.3 has said since the classes
   round; it named the parent, whose name has no such cell. Its keys are those the method takes.
