@@ -42,7 +42,7 @@ fn a_read_over_a_class_key_is_filled_with_the_list() {
     assert_eq!(b, FILLED);
     assert!(inputs.contains(&"books.example.org/row/net".to_string()), "the list method is declared: {inputs:?}");
     // the body written out is the same body (so the same function hash), and means the same
-    let (written, _) = w.body_of(&FILLED.trim_end(), &[], ONE);
+    let (written, _) = w.body_of(FILLED.trim_end(), &[], ONE);
     assert_eq!(written, b);
     assert_eq!(ok(&w, "sum(books.example.org/row/total(row: *))"), "1200");
     assert_eq!(ok(&w, FILLED.trim_end()), "1200");

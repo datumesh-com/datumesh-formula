@@ -133,21 +133,6 @@ fn with_sub(
     try_sub(w, parent_hash, written).unwrap_or_else(|e| panic!("{e}"))
 }
 
-fn values(w: &W, function: &str) -> Vec<String> {
-    DAYS.iter()
-        .map(|d| {
-            let r = w
-                .run(function, &[("account", "string", "a"), ("day", "date", d)], ASOF, None)
-                .unwrap_or_else(|c| panic!("{function} {d}: {c}"));
-            value_text(&r)
-        })
-        .collect()
-}
-
-fn has(out: &datumesh_formula::definition::SubclassDefinition, m: &str) -> bool {
-    out.functions.iter().any(|b| b.method == m)
-}
-
 fn at(w: &W, function: &str, day: &str) -> String {
     let r = w
         .run(function, &[("account", "string", "a"), ("day", "date", day)], ASOF, None)

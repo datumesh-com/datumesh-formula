@@ -132,9 +132,7 @@ fn subclass_vector(path: &str, v: &Value) -> Result<(), String> {
                     // an override that applies from a day: the wrapped source (16.3), or the refusal of the wrapping
                     let src = match d.get("applies_from").and_then(Value::as_str) {
                         Some(day) => {
-                            let key_names: Vec<String> = match &keys {
-                                ks => ks.iter().map(|(k, _)| k.clone()).collect(),
-                            };
+                            let key_names: Vec<String> = keys.iter().map(|(k, _)| k.clone()).collect();
                             match applying_from(m, src, &sig, &key_names, day) {
                                 Ok(wrapped) => wrapped,
                                 Err(e) => {
