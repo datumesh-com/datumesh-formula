@@ -136,7 +136,7 @@ fn a_self_read_with_a_changed_argument_that_never_ends_is_a_cycle_or_the_budget(
         let w = world_of(&[(SPIN, &d)]);
         let r = eval(&w, SPIN, "3");
         assert!(
-            matches!(r.as_deref(), Err("E_FORMULA_CYCLE" | "E_FORMULA_BUDGET" | "E_FORMULA_DEPTH")),
+            matches!(&r, Err(c) if ["E_FORMULA_CYCLE", "E_FORMULA_BUDGET", "E_FORMULA_DEPTH"].contains(&c.as_str())),
             "{src}: {r:?}"
         );
     }
