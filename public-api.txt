@@ -574,6 +574,7 @@ pub fn dyn datumesh_store::Store::callee(&self, &str, &str) -> core::result::Res
 pub fn dyn datumesh_store::Store::class_descriptor(&self, &str) -> core::result::Result<core::option::Option<datumesh_core::class::ClassDescriptor>, alloc::string::String>
 pub fn dyn datumesh_store::Store::class_name(&self, &str) -> core::result::Result<core::option::Option<alloc::string::String>, alloc::string::String>
 pub fn dyn datumesh_store::Store::function_descriptor(&self, &str) -> core::result::Result<core::option::Option<datumesh_core::json::Value>, alloc::string::String>
+pub fn datumesh_formula::definition::applying_from(&str, &str, &datumesh_core::json::Value, &[alloc::string::String], &str) -> core::result::Result<alloc::string::String, datumesh_formula::DefineError>
 pub fn datumesh_formula::definition::define_class(&str, &[u8], &str, &dyn datumesh_formula::definition::Callees, &str) -> core::result::Result<datumesh_formula::definition::ClassDefinition, datumesh_formula::DefineError>
 pub fn datumesh_formula::definition::define_class_generated(&str, &[u8], &str, &dyn datumesh_formula::definition::Callees, &str, &[&str]) -> core::result::Result<datumesh_formula::definition::ClassDefinition, datumesh_formula::DefineError>
 pub fn datumesh_formula::definition::define_function(&str, &str, &datumesh_core::json::Value, &alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>, &dyn datumesh_formula::definition::Callees, &str) -> core::result::Result<datumesh_formula::definition::Definition, datumesh_formula::DefineError>

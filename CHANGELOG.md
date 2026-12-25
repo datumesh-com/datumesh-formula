@@ -30,6 +30,8 @@ Requires the unreleased datumesh-core with `ClassEnv::allow_generated`.
 - **A method that reads itself reads the subclass's.** In `S/super_a`, and in a rebuilt `S/a`, the parent's `a` reads `S/a` where
   it read itself, as in C++: what `S` adds is added at every step. Methods of a class may read each other: a circle is refused
   (`E_CLASS_METHOD`) only when every read along it leaves every argument unchanged.
+- **An override may apply from a day** (`definition::applying_from`): it gives the formula that reads the parent's method, as the
+  subclass sees it, for an earlier day of the argument marked `view`. An ordinary body: nothing else is needed to read or check it.
 - **`definition::define_class_generated`** is `define_class` for a class that holds `super_` methods define made.
 - **`super` of a method the parent inherits** names the defining class (`D/m@<hash>`), as 16.3 has said since the classes
   round; it named the parent, whose name has no such cell. Its keys are those the method takes.

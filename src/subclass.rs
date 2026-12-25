@@ -12,7 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use datumesh_core::json::{self, Value};
-use datumesh_core::{is_reserved_method, ClassDescriptor, ErrorCode};
+use datumesh_core::{is_reserved_method, ClassDescriptor, ErrorCode, Type};
 
 use crate::definition::{
     define_class_generated, define_method_in_draft, define_rebuilt_in_draft, stand_in_steward, Callee, Callees,
@@ -629,6 +629,46 @@ fn in_reading_order(
         out.push(functions.remove(next));
     }
     Ok(out)
+}
+
+/// The source of an override that applies from the day `day` (16.3, provisional): for an earlier day of the books, the
+/// parent's method as the class sees it, `super.<method>(...)` with every argument passed on, else `source`. The day is
+/// compared with the argument of `signature` marked `view` (7): the method has exactly one that is a `date`, a `month` or a
+/// `year`, and `day` is a value of its type; else `E_CLASS_METHOD`. `keys` are the class's keys, which `super` gives.
+///
+/// The result is an ordinary formula, to be defined as the author's own ([`SubclassSpec::formulas`]).
+pub fn applying_from(
+    method: &str,
+    source: &str,
+    signature: &Value,
+    keys: &[String],
+    day: &str,
+) -> Result<String, DefineError> {
+    // By itself first, so that its own faults are told of it.
+    crate::parse_tree(source).map_err(|e| in_method(method, e.into()))?;
+    let err =
+        |why: &str| class_error(ErrorCode::ClassMethod, method, format!("{method}, applies_from {day}: {why} (16.3)"));
+    let args = signature.get("args").and_then(Value::as_object).unwrap_or_default();
+    let type_of = |v: &Value| v.get("type").and_then(Value::as_str).and_then(Type::from_name);
+    let days: Vec<(&String, Type)> = args
+        .iter()
+        .filter(|(_, v)| v.get("view").is_some())
+        .filter_map(|(k, v)| Some((k, type_of(v)?)))
+        .filter(|(_, t)| matches!(t, Type::Date | Type::Month | Type::Year))
+        .collect();
+    let [(arg, ty)] = days[..] else {
+        return Err(err("the method has not exactly one argument marked view that is a date, a month or a year"));
+    };
+    if datumesh_core::Scalar::from_lexical(ty, day).is_err() {
+        return Err(err(&format!("{arg} is a {}, and this is not one", ty.as_str())));
+    }
+    let day = match ty {
+        Type::Month => format!("month_of({day}-01)"),
+        Type::Year => format!("year_of({day}-01-01)"),
+        _ => day.to_string(),
+    };
+    let given: Vec<String> = args.iter().filter(|(k, _)| !keys.contains(k)).map(|(k, _)| format!("{k}: {k}")).collect();
+    Ok(format!("if {arg} < {day} then super.{method}({}) else (\n{source}\n)", given.join(", ")))
 }
 
 /// The circles among `functions` (descriptors by full name) in which every read gives the function read its arguments

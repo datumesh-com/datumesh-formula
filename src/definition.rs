@@ -29,7 +29,7 @@ use crate::parse::Tree;
 use crate::{check_descriptor, define_tree, Code, Compiled, DefineError, Error};
 
 pub use crate::subclass::{
-    define_subclasses, rebuilt_from, unchanged_circles, Built, SubclassDefinition, SubclassSpec,
+    applying_from, define_subclasses, rebuilt_from, unchanged_circles, Built, SubclassDefinition, SubclassSpec,
 };
 
 /// The latest instant: callees resolved "now and from now on".
