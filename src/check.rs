@@ -1253,7 +1253,7 @@ impl Checker<'_> {
                     None => {
                         return Err(e(
                             Code::Unbounded,
-                            format!("{fn_name}({name}: *) has no extent: name the class's list of objects in its extent.from, or write over(read, list)"),
+                            format!("{fn_name}({name}: *) has no extent: name the class's list of objects in its extent.from, or write over({fn_name}({name}: *), <list>({name}: *))"),
                         ));
                     }
                 },
@@ -2086,8 +2086,22 @@ impl Checker<'_> {
         let Node::Read { fn_name, fn_hash: None, args: rargs } = ast.node(args[0]) else {
             return Err(e(Code::Placement, format!("the first argument of {f}() is a read of a function")));
         };
-        if !rargs.iter().any(|(_, a)| matches!(a, ReadArg::Open | ReadArg::Range(..))) {
-            return Err(e(Code::Placement, format!("the read of {f}() has an open argument")));
+        let open = |a: &ReadArg| matches!(a, ReadArg::Open | ReadArg::Range(..));
+        if !rargs.iter().any(|(_, a)| open(a)) {
+            // The keys the first list leaves open are the ones to open in the read.
+            let keys: Vec<String> = match args.get(1).map(|l| ast.node(*l)) {
+                Some(Node::Read { args: listed, .. }) => listed
+                    .iter()
+                    .filter(|(n, a)| open(a) && rargs.iter().any(|(r, _)| r == n))
+                    .map(|(n, _)| format!("{n}: *"))
+                    .collect(),
+                _ => Vec::new(),
+            };
+            let how = if keys.is_empty() { "<argument>: *".to_string() } else { keys.join(", ") };
+            return Err(e(
+                Code::Placement,
+                format!("the read of {f}() has an open argument: write {how} in {fn_name}(...), as in its list"),
+            ));
         }
         let t = self.read_with(args[0], false)?;
         self.types[args[0] as usize] = Some(t.clone());

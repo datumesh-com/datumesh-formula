@@ -329,8 +329,9 @@ pub fn object_list(class: &str, callees: &dyn Callees, at: &str) -> Result<Optio
 
 /// The object lists of the classes whose computed methods the body reads (16.1, 15.13): for a class that is
 /// loaded, the list's functions; for one that is not, being read by a method's plain name only, its list too,
-/// which is kept apart from the classes ([`Env::object_list`]).
-fn load_lists(env: &mut Env, callees: &dyn Callees, at: &str) -> Result<(), DefineError> {
+/// which is kept apart from the classes ([`Env::object_list`]). [`define_function`] does it itself; a caller that
+/// builds an environment of its own for [`crate::define`] adds the functions the body reads, then calls this.
+pub fn add_object_lists(env: &mut Env, callees: &dyn Callees, at: &str) -> Result<(), DefineError> {
     let mut wanted: Vec<String> = env.classes.names().filter_map(|c| env.object_list(c)).flat_map(|l| l.from).collect();
     let read: BTreeSet<String> = env
         .functions
@@ -520,7 +521,7 @@ fn define_in(
         }
     }
     load_links(&mut env, tree, callees, at)?;
-    load_lists(&mut env, callees, at)?;
+    add_object_lists(&mut env, callees, at)?;
     let compiled = define_tree(tree, &env)?;
     let value = descriptor_value(&compiled.body, &compiled.inputs, signature);
     let descriptor = FunctionDescriptor::from_value(&value).map_err(DefineError::Descriptor)?;

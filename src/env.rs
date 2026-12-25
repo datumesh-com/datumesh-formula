@@ -371,6 +371,14 @@ impl Env {
         Ok(())
     }
 
+    /// Add a function a stored body pins a read to (16.3, `super`; [`crate::pinned_reads`]), found by its hash,
+    /// whatever its name is bound to now.
+    pub fn add_pinned(&mut self, descriptor: &Value) -> Result<(), EnvError> {
+        let f = Function::from_value(descriptor)?;
+        self.pinned.insert(f.hash.clone(), f);
+        Ok(())
+    }
+
     /// The signature a read of `name` binds against: the function being defined, or one of
     /// the environment's functions.
     pub fn signature_of(&self, name: &str) -> Option<&Signature> {

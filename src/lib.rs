@@ -163,9 +163,8 @@ pub(crate) fn name_hint(
 }
 
 /// The pinned reads (16.3, `super`) a body makes, as (function name, function hash), after lexing
-/// and parsing it.
-#[cfg(feature = "engine")]
-pub(crate) fn pinned_reads(source: &str) -> Result<Vec<(String, String)>, Error> {
+/// and parsing it: what an environment needs by hash ([`Env::add_pinned`]) to check a stored body.
+pub fn pinned_reads(source: &str) -> Result<Vec<(String, String)>, Error> {
     Ok(tree_pins(&parse_tree(source)?))
 }
 

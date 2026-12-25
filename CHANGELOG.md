@@ -13,6 +13,9 @@ Requires the unreleased datumesh-core with `ClassExtent::from`.
   changed, never the target of `via` or `recorded`, and never a stored body.
 - **`definition::object_list`** and **`definition::method_function`** say how a class's objects are listed, and which function a
   method is read as, for a mesh that serves a slice of a computed method.
+- **`definition::add_object_lists`** gives an environment a caller built for `define` the lists a definition has; without them
+  a calculation over a class's open key was `E_FORMULA_UNBOUNDED`. **`pinned_reads`** and **`Env::add_pinned`** are for a caller
+  that checks a stored body with a pinned `super` read. The refusals of `over` and of an unbounded read say how to write it.
 - **`World::members_at`**, the cells an `over` reads. Provided as `E_FORMULA_UNSUPPORTED`; the memory world has it, the
   engine's world not yet.
 
