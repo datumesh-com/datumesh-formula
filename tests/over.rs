@@ -41,9 +41,10 @@ fn over(read: &str, list: &str) -> String {
 #[test]
 fn a_sum_over_a_list() {
     let w = books();
-    let src = format!("sum({})", over(TOTAL, NET));
+    let src = format!("sum({})", over(TOTAL, LIST_NET));
     let r = w.eval(&src, ONE).unwrap_or_else(|c| panic!("{c}"));
     assert_eq!(value_text(&r), "1200");
+    assert_eq!(r.fuel_used, 30, "the reference tool's fuel");
     // two entries: the list (a stored slice, as today) and the read's slice
     let l = lineage(&r);
     assert_eq!(l.len(), 2, "{l:?}");
@@ -52,34 +53,40 @@ fn a_sum_over_a_list() {
     // (a class without `from`, `books.example.org/line_total`, is the unbounded one)
     assert_eq!(w.refused("sum(books.example.org/line_total(region: \"a\", row: *))", &[], ONE), "E_FORMULA_UNBOUNDED");
     // the fuel is positive and a narrower list is cheaper
-    let narrow = w.eval(&format!("sum({})", over(TOTAL, &format!("filter({NET}, n -> n < 150)"))), ONE).unwrap();
+    let narrow = w.eval(&format!("sum({})", over(TOTAL, &format!("filter({LIST_NET}, n -> n < 150)"))), ONE).unwrap();
     assert_eq!(value_text(&narrow), "200");
+    let empty = w.eval(&format!("sum({})", over(TOTAL, &format!("filter({LIST_NET}, n -> n > 1000)"))), ONE).unwrap();
+    assert_eq!(empty.fuel_used, 19, "the reference tool's fuel");
     assert!(narrow.fuel_used < r.fuel_used, "{} < {}", narrow.fuel_used, r.fuel_used);
 }
 
 #[test]
 fn a_sum_up_to_a_date() {
     let w = books();
-    let src = format!("sum({})", over(TOTAL, &format!("filter({DOC_DATE}, d -> d <= 2025-02-15)")));
+    let src = format!("sum({})", over(TOTAL, &format!("filter({LIST_DOC_DATE}, d -> d <= 2025-02-15)")));
     assert_eq!(ok(&w, &src, ONE), "600");
     // R4 has a date and no net: it is in this list, and its total has no value (see the failing-member test)
-    assert_eq!(code(&w, &format!("sum({})", over(TOTAL, DOC_DATE)), ONE), "E_FORMULA_ABSENT");
+    assert_eq!(code(&w, &format!("sum({})", over(TOTAL, LIST_DOC_DATE)), ONE), "E_FORMULA_ABSENT");
 }
 
 #[test]
 fn two_lists_are_united_and_a_key_counts_once() {
     let w = books();
-    let first = format!("filter({DOC_DATE}, d -> d <= 2025-01-31)");
-    let third = format!("filter({DOC_DATE}, d -> d >= 2025-03-01 and d <= 2025-03-31)");
+    let first = format!("filter({LIST_DOC_DATE}, d -> d <= 2025-01-31)");
+    let third = format!("filter({LIST_DOC_DATE}, d -> d >= 2025-03-01 and d <= 2025-03-31)");
     assert_eq!(ok(&w, &format!("sum(over({TOTAL}, {first}, {third}))"), ONE), "800");
-    assert_eq!(ok(&w, &format!("sum(over({TOTAL}, {NET}, {NET}))"), ONE), "1200", "a key in both lists counts once");
-    assert_eq!(ok(&w, &format!("sum(over({TOTAL}, {first}, {NET}))"), ONE), "1200");
+    assert_eq!(
+        ok(&w, &format!("sum(over({TOTAL}, {LIST_NET}, {LIST_NET}))"), ONE),
+        "1200",
+        "a key in both lists counts once"
+    );
+    assert_eq!(ok(&w, &format!("sum(over({TOTAL}, {first}, {LIST_NET}))"), ONE), "1200");
 }
 
 #[test]
 fn an_empty_list_gives_zero_and_an_entry_with_no_members() {
     let w = books();
-    let src = format!("sum({})", over(TOTAL, &format!("filter({NET}, n -> n > 1000)")));
+    let src = format!("sum({})", over(TOTAL, &format!("filter({LIST_NET}, n -> n > 1000)")));
     let r = w.eval(&src, ONE).unwrap_or_else(|c| panic!("{c}"));
     assert_eq!(value_text(&r), "0");
     assert_eq!(lineage(&r).len(), 2, "the list's entry and the read's entry (no members): {:?}", lineage(&r));
@@ -90,8 +97,8 @@ fn an_empty_list_gives_zero_and_an_entry_with_no_members() {
 #[test]
 fn two_reads_of_one_function_over_two_lists() {
     let w = books();
-    let l1 = format!("filter({NET}, n -> n < 150)");
-    let l2 = format!("filter({NET}, n -> n > 150)");
+    let l1 = format!("filter({LIST_NET}, n -> n < 150)");
+    let l2 = format!("filter({LIST_NET}, n -> n > 150)");
     let src = format!("sum({}) + sum({})", over(TOTAL, &l1), over(TOTAL, &l2));
     let r = w.eval(&src, ONE).unwrap_or_else(|c| panic!("{c}"));
     assert_eq!(value_text(&r), "1200");
@@ -105,7 +112,9 @@ fn pairs_not_a_product_and_one_key_bound() {
     let w = books();
     let rd = "books.example.org/line_total(region: *, row: *)";
     let li = "books.example.org/line_net(region: *, row: *)";
-    assert_eq!(ok(&w, &format!("sum(over({rd}, {li}))"), ONE), "6", "(a,R1) 2 and (b,R2) 4: two cells, not four");
+    let r = w.eval(&format!("sum(over({rd}, {li}))"), ONE).unwrap();
+    assert_eq!(value_text(&r), "6", "(a,R1) 2 and (b,R2) 4: two cells, not four");
+    assert_eq!(r.fuel_used, 24, "the reference tool's fuel");
     let rb = r#"books.example.org/line_total(region: "a", row: *)"#;
     let lb = r#"books.example.org/line_net(region: "a", row: *)"#;
     assert_eq!(ok(&w, &format!("sum(over({rb}, {lb}))"), ONE), "2");
@@ -117,7 +126,9 @@ fn a_further_range_beside_the_list() {
     let w = books();
     let rd = "books.example.org/dtotal(day: [2025-01-01..2025-01-03], row: *)";
     let li = "books.example.org/plain_net(row: *)";
-    assert_eq!(ok(&w, &format!("sum(over({rd}, {li}))"), ONE), "1800", "3 days * (200 + 400)");
+    let r = w.eval(&format!("sum(over({rd}, {li}))"), ONE).unwrap();
+    assert_eq!(value_text(&r), "1800", "3 days * (200 + 400)");
+    assert_eq!(r.fuel_used, 52, "the reference tool's fuel: three days times two rows");
     // a key outside a range of the read is left out: a list whose open argument is the ranged one
     // a list that is itself a computed slice with an open row and no list of its own: unbounded
     assert_eq!(
@@ -135,12 +146,12 @@ fn a_further_range_beside_the_list() {
 #[test]
 fn a_member_without_a_value_fails_the_read_and_otherwise_catches_it() {
     let w = books();
-    let src = format!("sum({})", over(TOTAL, DOC_DATE));
+    let src = format!("sum({})", over(TOTAL, LIST_DOC_DATE));
     assert_eq!(code(&w, &src, ONE), "E_FORMULA_ABSENT");
     assert_eq!(ok(&w, &format!("otherwise({src}, 0)"), ONE), "0");
     // leaving it out is written in the body: a list that only has rows with a net
     assert_eq!(
-        ok(&w, &format!("sum({})", over(TOTAL, &format!("filter({DOC_DATE}, d -> d < 2025-04-01)"))), ONE),
+        ok(&w, &format!("sum({})", over(TOTAL, &format!("filter({LIST_DOC_DATE}, d -> d < 2025-04-01)"))), ONE),
         "1200"
     );
 }
@@ -150,15 +161,15 @@ fn a_member_without_a_value_fails_the_read_and_otherwise_catches_it() {
 #[test]
 fn a_stored_function_in_over_is_the_whole_slice_and_a_missing_key_is_absent() {
     let w = books();
-    let narrowed = format!("filter({DOC_DATE}, d -> d < 2025-04-01)");
-    let r = w.eval(&format!("sum({})", over(NET, &narrowed)), ONE).unwrap_or_else(|c| panic!("{c}"));
+    let narrowed = format!("filter({LIST_DOC_DATE}, d -> d < 2025-04-01)");
+    let r = w.eval(&format!("sum({})", over(LIST_NET, &narrowed)), ONE).unwrap_or_else(|c| panic!("{c}"));
     assert_eq!(value_text(&r), "600");
     assert!(
         lineage(&r).contains(&w.slice_entry("books.example.org/row/net", &[("row", None)], ASOF)),
         "the whole slice is the entry"
     );
     // R4 is in the list and has no net
-    assert_eq!(code(&w, &format!("sum({})", over(NET, DOC_DATE)), ONE), "E_FORMULA_ABSENT");
+    assert_eq!(code(&w, &format!("sum({})", over(LIST_NET, LIST_DOC_DATE)), ONE), "E_FORMULA_ABSENT");
 }
 
 // ---- 4.1 the codes, in order -----------------------------------------------------------------------------------------
@@ -168,17 +179,17 @@ fn every_code_of_the_checks() {
     let w = books();
     let r = |src: &str| w.refused(src, &[], ONE);
     assert_eq!(r(&format!("sum(over({TOTAL}))")), "E_FORMULA_ARITY");
-    assert_eq!(r(&format!("sum(over(read: {TOTAL}, list: {NET}))")), "E_FORMULA_ARG_UNKNOWN");
+    assert_eq!(r(&format!("sum(over(read: {TOTAL}, list: {LIST_NET}))")), "E_FORMULA_ARG_UNKNOWN");
     // the first argument is not a read with an open argument
-    assert_eq!(r(&format!("sum(over(books.example.org/row/total(row: \"R1\"), {NET}))")), "E_FORMULA_PLACEMENT");
-    assert_eq!(r(&format!("sum(over(sum({NET}), {NET}))")), "E_FORMULA_PLACEMENT");
+    assert_eq!(r(&format!("sum(over(books.example.org/row/total(row: \"R1\"), {LIST_NET}))")), "E_FORMULA_PLACEMENT");
+    assert_eq!(r(&format!("sum(over(sum({LIST_NET}), {LIST_NET}))")), "E_FORMULA_PLACEMENT");
     // a list that is not a slice
     assert_eq!(r(&format!("sum(over({TOTAL}, 5))")), "E_FORMULA_TYPE");
-    assert_eq!(r(&format!("sum(over({TOTAL}, sum({NET})))")), "E_FORMULA_TYPE");
+    assert_eq!(r(&format!("sum(over({TOTAL}, sum({LIST_NET})))")), "E_FORMULA_TYPE");
     // a list with an open argument the read lacks; lists with different open arguments
     assert_eq!(r(&format!("sum(over({TOTAL}, books.example.org/line_net(region: *, row: *)))")), "E_FORMULA_JOIN");
     assert_eq!(
-        r(&format!("sum(over(books.example.org/line_total(region: *, row: *), {NET}, books.example.org/line_net(region: *, row: *)))")),
+        r(&format!("sum(over(books.example.org/line_total(region: *, row: *), {LIST_NET}, books.example.org/line_net(region: *, row: *)))")),
         "E_FORMULA_JOIN"
     );
     // the read's other open arguments follow 15.13: a computed method with an open key the list does not give

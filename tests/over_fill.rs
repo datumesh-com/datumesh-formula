@@ -59,16 +59,20 @@ fn bound_keys_and_ranges_are_copied_to_the_lists() {
         body(&w, src, &args),
         "sum(over(books.example.org/entry/balance(as_at: as_at, company: company, number: *), books.example.org/entry/name(company: company, number: *)))\n"
     );
+    // a range over a number key is enumerable (15.13): accepted today, so it is not filled
     let ranged = "sum(books.example.org/entry/balance(as_at: as_at, company: company, number: [1..2]))";
-    assert_eq!(
-        body(&w, ranged, &args),
-        "sum(over(books.example.org/entry/balance(as_at: as_at, company: company, number: [1..2]), books.example.org/entry/name(company: company, number: [1..2])))\n"
-    );
+    assert_eq!(body(&w, ranged, &args), format!("{ranged}\n"));
     // evaluated: numbers 1 and 2 of acme, balance = name * 2 = 10 + 12
     let r = w
         .eval_with(ranged, &args, &[("company", "string", "acme"), ("as_at", "date", "2025-06-30")], ONE, ASOF, None)
         .unwrap_or_else(|c| panic!("{c}"));
     assert_eq!(value_text(&r), "22");
+    // a range over a STRING key is not enumerable: filled, the range copied to the list
+    assert_eq!(
+        body(&w, r#"sum(books.example.org/row/total(row: ["R1".."R2"]))"#, &[]),
+        "sum(over(books.example.org/row/total(row: [\"R1\"..\"R2\"]), books.example.org/row/net(row: [\"R1\"..\"R2\"])))\n"
+    );
+    assert_eq!(ok(&w, r#"sum(books.example.org/row/total(row: ["R1".."R2"]))"#), "600");
 }
 
 /// Two methods in `from`: one list each, in the order of `from`.
@@ -196,7 +200,7 @@ fn a_stored_body_is_checked_as_it_is_and_means_its_old_list() {
     }
     let mut env = w.env("books.example.org/report", &sig(&[], ONE));
     env.classes.insert(ROW, datumesh_core::ClassDescriptor::from_value(&c).unwrap());
-    check_descriptor("books.example.org/report", &d, &env).unwrap_or_else(|e| panic!("{}", e.code.as_str()));
+    check_descriptor("books.example.org/report", &d, &env).unwrap_or_else(|e| panic!("{}", e.code()));
     let again = define(FILLED.trim_end(), &env).unwrap();
     assert_eq!(again.body, FILLED, "written out, it is its own body");
     // a new definition of the same short text takes the new list
@@ -269,10 +273,10 @@ fn via_over_a_filled_link() {
     let w = books();
     let src = "count(via(books.example.org/row/doc_of(row: *), books.example.org/doc_date(document: *)))";
     assert_eq!(
-        body(&w, src, &[]),
+        w.body_of(src, &[], COUNT).0,
         "count(via(over(books.example.org/row/doc_of(row: *), books.example.org/row/net(row: *)), books.example.org/doc_date(document: *)))\n"
     );
-    assert_eq!(ok(&w, src), "3");
+    assert_eq!(value_text(&w.eval(src, COUNT).unwrap_or_else(|c| panic!("{c}"))), "3");
 }
 
 /// A computed target of `via` or `recorded` is never filled: it stays `E_FORMULA_UNBOUNDED`.
@@ -282,11 +286,11 @@ fn a_computed_target_of_via_or_recorded_is_not_filled() {
     let link = "books.example.org/row_doc(row: *)";
     // the target is a method of a class with a list, but a computed one: refused as before
     assert_eq!(
-        w.refused(&format!("count(via({link}, books.example.org/row/total(row: *)))"), &[], ONE),
+        w.refused(&format!("count(via({link}, books.example.org/row/total(row: *)))"), &[], COUNT),
         "E_FORMULA_UNBOUNDED"
     );
     assert_eq!(
-        w.refused(&format!("count(filter(recorded({link}, books.example.org/row/total(row: *)), b -> b))"), &[], ONE),
+        w.refused(&format!("count(filter(recorded({link}, books.example.org/row/total(row: *)), b -> b))"), &[], COUNT),
         "E_FORMULA_UNBOUNDED"
     );
 }
@@ -324,7 +328,7 @@ fn a_boolean_list_method_counts_false() {
     let w = books();
     assert_eq!(ok(&w, "sum(books.example.org/flagged/val(k: *))"), "3");
     // when the list is read as a list, `b` is there with its false
-    assert_eq!(ok(&w, "count(books.example.org/flagged/ok(k: *))"), "3");
+    assert_eq!(value_text(&w.eval("count(books.example.org/flagged/ok(k: *))", COUNT).unwrap()), "3");
 }
 
 // ---- a method rebuilt for a subclass --------------------------------------------------------------------------------------------------

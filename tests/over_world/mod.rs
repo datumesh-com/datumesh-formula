@@ -23,8 +23,8 @@ pub const FLAGGED: &str = "books.example.org/flagged";
 pub const OTHER: &str = "books.example.org/other";
 
 pub const TOTAL: &str = "books.example.org/row/total(row: *)";
-pub const NET: &str = "books.example.org/row/net(row: *)";
-pub const DOC_DATE: &str = "books.example.org/row/doc_date(row: *)";
+pub const LIST_NET: &str = "books.example.org/row/net(row: *)";
+pub const LIST_DOC_DATE: &str = "books.example.org/row/doc_date(row: *)";
 
 pub fn link(class: &str) -> String {
     format!(r#"{{"type":"string","classes":[{}],"valid":false}}"#, jstr(class))
