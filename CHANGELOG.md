@@ -16,6 +16,11 @@ Requires the unreleased datumesh-core with `ClassExtent::from`.
 - **`World::members_at`**, the cells an `over` reads. Provided as `E_FORMULA_UNSUPPORTED`; the memory world has it, the
   engine's world not yet.
 
+## Unreleased: a long process
+
+- **The runtime keeps at most 1,000 functions compiled**, the least recently used dropped first. Every new calculation is a
+  function of its own, and each stayed in memory for good. One that returns is compiled again; no answer changes.
+
 ## Unreleased: a stored value of the wrong type (SPEC 8.1; provisional)
 
 - **A silent wrong figure is gone.** A number recorded in a function that returns a string compared equal to every string.

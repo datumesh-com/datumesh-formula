@@ -24,7 +24,9 @@
 //!   unchanged. Any other code (a define-time code, `E_FORMULA_UNRESOLVED` at a `T` before the
 //!   binding) is [`EvalError::Runtime`] with the code first in its message.
 
-use std::collections::HashMap;
+use std::borrow::Borrow;
+use std::collections::{BTreeMap, HashMap};
+use std::hash::Hash;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -74,17 +76,62 @@ struct Prepared {
 /// A compiled function with the descriptor it was compiled from.
 type OfDescriptor = (Arc<FunctionDescriptor>, Arc<Prepared>);
 
+/// The most functions kept compiled, in each of the runtime's maps: a calculation is a function of its own, so a long
+/// process meets new ones without end. One dropped is compiled again when it returns.
+const FUNCTIONS_KEPT: usize = 1_000;
+
+/// A map of at most `most` entries; past it the one used least recently goes.
+struct Recent<K, V> {
+    map: HashMap<K, (V, u64)>,
+    /// The keys by when they were last used, the oldest first.
+    order: BTreeMap<u64, K>,
+    tick: u64,
+    most: usize,
+}
+
+impl<K: Eq + Hash + Clone, V> Recent<K, V> {
+    fn new(most: usize) -> Recent<K, V> {
+        Recent { map: HashMap::new(), order: BTreeMap::new(), tick: 0, most }
+    }
+
+    fn get<Q: Eq + Hash + ?Sized>(&mut self, key: &Q) -> Option<&V>
+    where
+        K: Borrow<Q>,
+    {
+        let (value, used) = self.map.get_mut(key)?;
+        self.tick += 1;
+        if let Some(k) = self.order.remove(used) {
+            self.order.insert(self.tick, k);
+        }
+        *used = self.tick;
+        Some(value)
+    }
+
+    fn insert(&mut self, key: K, value: V) {
+        self.tick += 1;
+        if let Some((_, used)) = self.map.insert(key.clone(), (value, self.tick)) {
+            self.order.remove(&used);
+        }
+        self.order.insert(self.tick, key);
+        if self.map.len() > self.most {
+            if let Some((_, oldest)) = self.order.pop_first() {
+                self.map.remove(&oldest);
+            }
+        }
+    }
+}
+
 /// The formula runtime: `Engine::builder(..).runtime(Arc::new(FormulaRuntime::new(store)))`.
 pub struct FormulaRuntime {
     callees: Arc<dyn Callees + Send + Sync>,
     /// By function hash, with the descriptor of that hash.
-    prepared: Mutex<HashMap<String, OfDescriptor>>,
+    prepared: Mutex<Recent<String, OfDescriptor>>,
     /// Descriptors compiled against the bindings an evaluation saw: (function hash, callee
     /// hashes) to the compiled body.
-    prepared_at: Mutex<HashMap<PreparedKey, Arc<Prepared>>>,
+    prepared_at: Mutex<Recent<PreparedKey, Arc<Prepared>>>,
     /// Checks again after a rebinding: (function hash, name, callee hash) to the result.
-    rechecked: Mutex<HashMap<(String, String, String), Recheck>>,
-    functions: Mutex<HashMap<String, Arc<Function>>>,
+    rechecked: Mutex<Recent<(String, String, String), Recheck>>,
+    functions: Mutex<Recent<String, Arc<Function>>>,
     counters: Counters,
 }
 
@@ -126,10 +173,10 @@ impl FormulaRuntime {
     pub fn with_callees(callees: Arc<dyn Callees + Send + Sync>) -> FormulaRuntime {
         FormulaRuntime {
             callees,
-            prepared: Mutex::new(HashMap::new()),
-            prepared_at: Mutex::new(HashMap::new()),
-            rechecked: Mutex::new(HashMap::new()),
-            functions: Mutex::new(HashMap::new()),
+            prepared: Mutex::new(Recent::new(FUNCTIONS_KEPT)),
+            prepared_at: Mutex::new(Recent::new(FUNCTIONS_KEPT)),
+            rechecked: Mutex::new(Recent::new(FUNCTIONS_KEPT)),
+            functions: Mutex::new(Recent::new(FUNCTIONS_KEPT)),
             counters: Counters::default(),
         }
     }
