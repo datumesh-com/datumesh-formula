@@ -183,6 +183,8 @@ pub(crate) struct Checked {
     pub(crate) inputs: Vec<String>,
     pub(crate) asof_dependent: bool,
     pub(crate) types: Vec<Option<Ty>>,
+    /// The classes of the link of each `via` whose values are object keys (15.13), by node.
+    pub(crate) via_classes: std::collections::BTreeMap<NodeId, Vec<String>>,
 }
 
 fn e(code: Code, detail: impl Into<String>) -> Error {
@@ -284,6 +286,9 @@ struct Checker<'a> {
     asof_dependent: bool,
     in_lambda: usize,
     types: Vec<Option<Ty>>,
+    via_classes: std::collections::BTreeMap<NodeId, Vec<String>>,
+    /// The values of the names `let` binds, innermost last (to find the classes of a link bound by `let`).
+    lets: Vec<(String, NodeId)>,
 }
 
 /// Check a resolved body against its environment.
@@ -311,10 +316,18 @@ pub(crate) fn check(ast: &Ast, env: &Env) -> Result<Checked, Error> {
         asof_dependent: false,
         in_lambda: 0,
         types: vec![None; ast.nodes.len()],
+        via_classes: Default::default(),
+        lets: Vec::new(),
     };
     let ty = c.node(ast.root)?;
     let ty = c.returns(&ty, &env.signature)?;
-    Ok(Checked { ty, inputs: c.inputs.into_iter().collect(), asof_dependent: c.asof_dependent, types: c.types })
+    Ok(Checked {
+        ty,
+        inputs: c.inputs.into_iter().collect(),
+        asof_dependent: c.asof_dependent,
+        types: c.types,
+        via_classes: c.via_classes,
+    })
 }
 
 /// The checker type of an argument declaration.
@@ -547,7 +560,9 @@ impl Checker<'_> {
                     _ => None,
                 };
                 self.scope.names.push((name.clone(), v, src));
+                self.lets.push((name.clone(), *value));
                 let r = self.node(*body);
+                self.lets.pop();
                 self.scope.names.pop();
                 r
             }
@@ -1174,6 +1189,8 @@ impl Checker<'_> {
             return self.t_by(f, args);
         }
         match f {
+            "group" => self.t_group(f, args),
+            "via" | "recorded" => self.t_via(id, f, args),
             "map" | "filter" => self.map_filter(f, args),
             "scan" | "window" => self.t_scan(id, f, args, named),
             "otherwise" => self.t_otherwise(id, f, args, named),
@@ -1748,6 +1765,179 @@ impl Checker<'_> {
         } else {
             Ok(Ty::Slice(elem.clone(), rest))
         }
+    }
+
+    /// `group(slice, by, aggregate)` (15.13): `by`'s open arguments are a subset of the slice's, with the
+    /// same types (`E_FORMULA_JOIN`); the other open arguments are the group keys, and the result has them
+    /// and the key `by`, of the type and unit of `by`'s values.
+    fn t_group(&mut self, f: &str, args: &[NodeId]) -> Result<Ty, Error> {
+        let s = self.node(args[0])?;
+        let Ty::Slice(elem, keys) = &s else {
+            return Err(e(Code::Type, format!("{f}() takes a slice as its first argument")));
+        };
+        let b = self.node(args[1])?;
+        let Ty::Slice(belem, bkeys) = &b else {
+            return Err(e(Code::Type, format!("{f}() takes a slice as its second argument")));
+        };
+        let Node::Agg(agg) = self.ast.node(args[2]) else {
+            return Err(e(Code::Enum, "the aggregate of group() is an aggregate name"));
+        };
+        for bk in bkeys {
+            match keys.iter().find(|k| k.name == bk.name) {
+                Some(k) if k.ty == bk.ty => {}
+                _ => {
+                    return Err(e(
+                        Code::Join,
+                        format!("{f}(): {} is not an open argument of the slice with the same type", bk.name),
+                    ));
+                }
+            }
+        }
+        if keys.iter().any(|k| k.name == "by" && !bkeys.iter().any(|b| b.name == "by")) {
+            return Err(e(Code::Join, "group(): a group key is named by"));
+        }
+        let by_ty = match &**belem {
+            Ty::Blob => return Err(e(Code::Type, "group(): the by values are of any type but blob")),
+            Ty::Num(NumUnit::Varies) => {
+                return Err(e(Code::UnitUnknown, "group(): the unit of by varies by member"));
+            }
+            t => t.scalar_type().ok_or_else(|| e(Code::Type, "group(): by is a slice of scalars"))?,
+        };
+        let by_unit = num_view(belem);
+        let t = self.aggregate_type(agg, elem)?;
+        let mut out: Vec<KeyTy> = keys.iter().filter(|k| !bkeys.iter().any(|b| b.name == k.name)).cloned().collect();
+        out.push(KeyTy { name: "by".to_string(), ty: by_ty, unit: by_unit, valid: false });
+        out.sort_by(|a, b| a.name.cmp(&b.name));
+        Ok(Ty::Slice(Box::new(t), out))
+    }
+
+    /// The classes a slice of object keys may name (16.5), when its expression says: a read whose function
+    /// returns `classes`, or the target of a `via`, or a `filter` or ordering of one.
+    fn link_classes(&self, id: NodeId) -> Option<Vec<String>> {
+        match self.ast.node(id) {
+            Node::Read { fn_name, fn_hash, .. } => {
+                let sig = match fn_hash {
+                    Some(h) => crate::resolve::signature_by_hash(self.env, h),
+                    None => self.env.signature_of(fn_name),
+                }?;
+                sig.returns_classes.clone()
+            }
+            Node::Call { fn_name, args, .. } => match fn_name.as_str() {
+                "via" => self.link_classes(args[1]),
+                "filter" | "last_by" | "first_by" => self.link_classes(args[0]),
+                _ => None,
+            },
+            Node::Var(n) => {
+                let value = self.lets.iter().rev().find(|(m, _)| m == n).map(|(_, v)| *v)?;
+                self.link_classes(value)
+            }
+            _ => None,
+        }
+    }
+
+    /// Whether a read beneath `id` returns object keys: a link whose classes `link_classes` cannot tell is then
+    /// refused, not taken for a plain string (15.13).
+    fn hides_classes(&self, id: NodeId) -> bool {
+        match self.ast.node(id) {
+            Node::Read { fn_name, fn_hash, .. } => {
+                let sig = match fn_hash {
+                    Some(h) => crate::resolve::signature_by_hash(self.env, h),
+                    None => self.env.signature_of(fn_name),
+                };
+                sig.is_some_and(|s| s.returns_classes.is_some())
+            }
+            // A `via` or `recorded` has the target's value, not the link's.
+            Node::Call { fn_name, .. } if matches!(fn_name.as_str(), "via" | "recorded") => false,
+            Node::Var(n) => self.lets.iter().rev().find(|(m, _)| m == n).is_some_and(|(_, v)| self.hides_classes(*v)),
+            _ => self.ast.children(id).into_iter().any(|c| self.hides_classes(c)),
+        }
+    }
+
+    /// `via(link, target)` (15.13): `link` is a slice of strings, `target` a read of a stored function with an
+    /// open argument. The result has the keys of `link` and the type and unit of `target`.
+    fn t_via(&mut self, id: NodeId, f: &str, args: &[NodeId]) -> Result<Ty, Error> {
+        let (ast, env) = (self.ast, self.env);
+        let classes_checked = !(env.evaluating || env.stored_body);
+        // A link whose classes cannot be told but which has a recorded link beneath it is never taken as plain.
+        if classes_checked && self.link_classes(args[0]).is_none() && self.hides_classes(args[0]) {
+            return Err(e(
+                Code::Join,
+                "via(): the link's expression hides the classes of a recorded link beneath it; use the recorded link itself (a let may bind it)",
+            ));
+        }
+        let l = self.node(args[0])?;
+        let Ty::Slice(lelem, lkeys) = &l else {
+            return Err(e(Code::Type, "via() takes a slice of strings as its link"));
+        };
+        if **lelem != Ty::Str {
+            return Err(e(Code::Type, "via(): the link is a slice of strings"));
+        }
+        let Node::Read { fn_name, fn_hash, args: rargs } = ast.node(args[1]) else {
+            return Err(e(Code::Placement, "the target of via() is a read of a function"));
+        };
+        if !rargs.iter().any(|(_, a)| matches!(a, ReadArg::Open | ReadArg::Range(..))) {
+            return Err(e(Code::Placement, "the target of via() has an open argument"));
+        }
+        let sig = match fn_hash {
+            Some(h) => crate::resolve::signature_by_hash(env, h),
+            None => env.signature_of(fn_name),
+        }
+        .ok_or_else(|| e(Code::Unresolved, format!("{fn_name} has no binding")))?;
+        if env.lang_of(fn_name).unwrap_or("stored") != "stored" {
+            return Err(e(Code::Unbounded, format!("the target of via(), {fn_name}, is computed")));
+        }
+        let t = self.node(args[1])?;
+        let Ty::Slice(telem, _) = &t else { return Err(e(Code::Placement, "the target of via() is a slice")) };
+        let open: Vec<&String> =
+            rargs.iter().filter(|(_, a)| matches!(a, ReadArg::Open | ReadArg::Range(..))).map(|(n, _)| n).collect();
+        match self.link_classes(args[0]) {
+            Some(classes) => {
+                // The class rules are checked when a formula is defined; a stored body checked again, or evaluated,
+                // looks up no class (the receipt would rest on a binding it does not name): the key encoding says it.
+                for c in classes.iter().filter(|_| classes_checked) {
+                    let desc = env
+                        .classes
+                        .get(c)
+                        .ok_or_else(|| e(Code::Unresolved, format!("the class {c} of the link is not bound")))?;
+                    // Exactly: every key of the class is an argument of the target, or two things that differ in
+                    // it would fall together.
+                    if let Some(k) = desc.keys.keys().find(|k| !rargs.iter().any(|(n, _)| n == *k)) {
+                        return Err(e(
+                            Code::Join,
+                            format!("via(): the key {k} of {c} is not an argument of {fn_name}"),
+                        ));
+                    }
+                    for (name, _) in rargs {
+                        let decl = &sig.args[name];
+                        let fits = match desc.keys.get(name) {
+                            Some(datumesh_core::ClassKey::Scalar { ty, .. }) => *ty == decl.ty,
+                            Some(datumesh_core::ClassKey::Class(_)) => decl.ty == Type::String,
+                            _ => false,
+                        };
+                        if !fits {
+                            return Err(e(
+                                Code::Join,
+                                format!("via(): {name} of {fn_name} is not a key of {c} with the same type"),
+                            ));
+                        }
+                    }
+                }
+                self.via_classes.insert(id, classes);
+            }
+            None => {
+                if open.len() != 1 || sig.args[open[0]].ty != Type::String {
+                    return Err(e(Code::Join, "via(): a plain link needs a target with one open string argument"));
+                }
+                if classes_checked {
+                    if sig.args[open[0]].extras.classes.is_some() {
+                        return Err(e(Code::Join, "via(): a plain link never equals the key of an object the target's argument names"));
+                    }
+                }
+            }
+        }
+        // `recorded` (15.13): the same rules, a boolean for each member of the link.
+        let elem = if f == "recorded" { Box::new(Ty::Bool) } else { telem.clone() };
+        Ok(Ty::Slice(elem, lkeys.clone()))
     }
 
     fn along_key(&mut self, id: NodeId) -> Result<String, Error> {
