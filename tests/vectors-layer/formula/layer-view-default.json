@@ -1,0 +1,80 @@
+{
+  "id": "formula/layer-view-default",
+  "kind": "formula",
+  "description": "class-layer: With no marked argument of its own, the default.",
+  "valid": true,
+  "input": "books.example.org/total_or() + 1",
+  "env": {
+    "name": "books.example.org/q",
+    "signature": {
+      "args": {},
+      "order": [],
+      "returns": {
+        "type": "number",
+        "unit": "1"
+      }
+    },
+    "functions": {
+      "books.example.org/total": {
+        "code": {
+          "body": "if as_at > 2026-01-01 then 1 else 0\n",
+          "lang": "formula"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "as_at": {
+              "type": "date",
+              "valid": false,
+              "view": true
+            }
+          },
+          "order": [
+            "as_at"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "books.example.org/total_or": {
+        "code": {
+          "body": "if as_at > 2026-01-01 then 1 else 0\n",
+          "lang": "formula"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "as_at": {
+              "type": "date",
+              "valid": false,
+              "view": true,
+              "default": "2026-01-01"
+            }
+          },
+          "order": [
+            "as_at"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      }
+    },
+    "classes": {},
+    "aliases": {}
+  },
+  "body": "books.example.org/total_or(as_at: 2026-01-01) + 1\n",
+  "ast": "{\"args\":[{\"args\":{\"as_at\":{\"node\":\"date\",\"value\":\"2026-01-01\"}},\"fn\":\"books.example.org/total_or\",\"node\":\"read\"},{\"node\":\"num\",\"value\":\"1\"}],\"node\":\"op\",\"op\":\"+\"}",
+  "ast_sha256": "3e427a372398424b0ec4d176fc9c5fa25f25db78ca4b6acc0d0053a7c816a483",
+  "inputs": [
+    "books.example.org/total_or"
+  ],
+  "returns": {
+    "type": "number",
+    "unit": "1"
+  },
+  "asof_dependent": false
+}

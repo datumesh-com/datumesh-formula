@@ -1,0 +1,892 @@
+{
+  "id": "formula-eval/layer-over-two-lists",
+  "kind": "formula-eval",
+  "description": "class-layer: Two lists are united, each key once.",
+  "valid": true,
+  "world": {
+    "classes": {
+      "books.example.org/region": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "keys": {
+            "code": {
+              "key_normalisation": "none",
+              "type": "string"
+            }
+          },
+          "methods": {
+            "label": "1133c2b49d8b4955a62e9755a69acfb11aac8886b87c8e557e45d35265a48b73"
+          },
+          "order": [
+            "code"
+          ],
+          "steward": {
+            "namespace": "books.example.org",
+            "process": "https://books.example.org/classes/change"
+          }
+        }
+      },
+      "books.example.org/customer": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "keys": {
+            "id": {
+              "key_normalisation": "none",
+              "type": "string"
+            }
+          },
+          "methods": {
+            "name": "b83601563eabc3b59c5cc4ee95c297e9f5efe4e17fccdb4432c3bac523ffa8b7",
+            "reach": "8bc2b786970a30142296151a73db1d77176da76a96e8de3ebdf37e83c9d3aa23",
+            "region": "03877b537b1b47af59d34aac3914ad250a00cea60d4c750400b69e25f6fafef5"
+          },
+          "order": [
+            "id"
+          ],
+          "steward": {
+            "namespace": "books.example.org",
+            "process": "https://books.example.org/classes/change"
+          }
+        }
+      },
+      "books.example.org/invoice": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "keys": {
+            "no": {
+              "key_normalisation": "none",
+              "type": "string"
+            }
+          },
+          "methods": {
+            "customer": "7a4b0f002edfe256b0d437a0f3c50f2eaaba117a92a2615a730861ed815f921d",
+            "doc": "b85029a6f82dbbec5e54dd0eda7ae5725bd6db707aab4fa04f92166f17fa0039",
+            "gross": "b444a84792134f457da711eea463146da0224a23374b17b25407472a966f6a26",
+            "net": "9f2f8e9543eaabe258c79cf4a28fe03ac715d5fcf68d792688c29bc07fbe364f"
+          },
+          "order": [
+            "no"
+          ],
+          "steward": {
+            "namespace": "books.example.org",
+            "process": "https://books.example.org/classes/change"
+          },
+          "extent": {
+            "from": [
+              "net"
+            ]
+          }
+        }
+      }
+    },
+    "functions": {
+      "books.example.org/customer/name": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "id": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "id"
+            ],
+            "returns": "string"
+          }
+        }
+      },
+      "books.example.org/customer/region": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "id": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "id"
+            ],
+            "returns": {
+              "type": "string",
+              "classes": [
+                "books.example.org/region"
+              ]
+            }
+          }
+        }
+      },
+      "books.example.org/region/label": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "code": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "code"
+            ],
+            "returns": "string"
+          }
+        }
+      },
+      "books.example.org/customer/reach": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "books.example.org/customer/region(id: id).label()\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/customer/region",
+            "books.example.org/region/label"
+          ],
+          "signature": {
+            "args": {
+              "id": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "id"
+            ],
+            "returns": "string"
+          }
+        }
+      },
+      "books.example.org/invoice/net": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "no": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "no"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/invoice/customer": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "no": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "no"
+            ],
+            "returns": {
+              "type": "string",
+              "classes": [
+                "books.example.org/customer"
+              ]
+            }
+          }
+        }
+      },
+      "books.example.org/invoice/doc": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "no": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "no"
+            ],
+            "returns": "string"
+          }
+        }
+      },
+      "books.example.org/doc_date": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "doc": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "doc"
+            ],
+            "returns": "date"
+          }
+        }
+      },
+      "books.example.org/paid": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "no": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "no"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/invoice/gross": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "books.example.org/invoice/net(no: no) * 2\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/invoice/net"
+          ],
+          "signature": {
+            "args": {
+              "no": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "no"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/by_customer": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "no": {
+                "type": "string",
+                "classes": [
+                  "books.example.org/invoice"
+                ],
+                "valid": false
+              }
+            },
+            "order": [
+              "no"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/fee": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "no": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "no"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/q": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "sum(over(books.example.org/invoice/gross(no: *), books.example.org/invoice/net(no: *), books.example.org/paid(no: *)))\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/invoice/gross",
+            "books.example.org/invoice/net",
+            "books.example.org/paid"
+          ],
+          "signature": {
+            "args": {},
+            "order": [],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      }
+    },
+    "receipts": [
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "no": {
+              "type": "string",
+              "value": "i1"
+            }
+          },
+          "fn": "net",
+          "fn_hash": "9f2f8e9543eaabe258c79cf4a28fe03ac715d5fcf68d792688c29bc07fbe364f",
+          "ns": "books.example.org/invoice"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/invoice",
+        "summary": "A recorded value of net.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "100",
+        "sig": "1934e330e369899f973255826ac65bf26644029cb98254b198bf9cdb7aff32a4a44446bb8aacd4b3ed6000504b98f67acc7a217d78f77d0900dd5aeb14949607"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "no": {
+              "type": "string",
+              "value": "i1"
+            }
+          },
+          "fn": "doc",
+          "fn_hash": "b85029a6f82dbbec5e54dd0eda7ae5725bd6db707aab4fa04f92166f17fa0039",
+          "ns": "books.example.org/invoice"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/invoice",
+        "summary": "A recorded value of doc.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "d1",
+        "sig": "eb9660682732d940b5263145aa916c55d27f37f4464f0f02c8e50bc1910e54176ee38a81e0e8db009c08f568d946c785e79a406365dabdc948a9e17033d6bc0d"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "no": {
+              "type": "string",
+              "value": "i1"
+            }
+          },
+          "fn": "customer",
+          "fn_hash": "7a4b0f002edfe256b0d437a0f3c50f2eaaba117a92a2615a730861ed815f921d",
+          "ns": "books.example.org/invoice"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/invoice",
+        "summary": "A recorded value of customer.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "books.example.org/customer(id:\"c1\")",
+        "sig": "25037f65bd002a94d04a7098762873eaf7d0c5f65d652c1875cd563541bc7be6afdf97eb6009c8f89321c05c37608e74bb3249e029cf36ed05f604529fb9e909"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "no": {
+              "type": "string",
+              "value": "i2"
+            }
+          },
+          "fn": "net",
+          "fn_hash": "9f2f8e9543eaabe258c79cf4a28fe03ac715d5fcf68d792688c29bc07fbe364f",
+          "ns": "books.example.org/invoice"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/invoice",
+        "summary": "A recorded value of net.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "200",
+        "sig": "e235a65c2c39320df1a0b9c3ca158eb61669f0863e6ea37449c491b6ad750ad1b60c05c7f95bdab908918e3957be4ca4648a277953b67d76f53049ef8d988805"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "no": {
+              "type": "string",
+              "value": "i2"
+            }
+          },
+          "fn": "doc",
+          "fn_hash": "b85029a6f82dbbec5e54dd0eda7ae5725bd6db707aab4fa04f92166f17fa0039",
+          "ns": "books.example.org/invoice"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/invoice",
+        "summary": "A recorded value of doc.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "d2",
+        "sig": "af256c7120af860e365fe552d0d07419b08f6145be8b612b5ca57b2c9e01b1b902c549dacf145d5fc790fb8e6030aa8dc3303d984d327a2ac75d92cd62bdcf03"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "no": {
+              "type": "string",
+              "value": "i2"
+            }
+          },
+          "fn": "customer",
+          "fn_hash": "7a4b0f002edfe256b0d437a0f3c50f2eaaba117a92a2615a730861ed815f921d",
+          "ns": "books.example.org/invoice"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/invoice",
+        "summary": "A recorded value of customer.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "books.example.org/customer(id:\"c2\")",
+        "sig": "7927fde7980a841a841b227a301037eca167aa023852d88963204739df3ffcda8774fc0b846dbd5a62989e1db9a5304a62d5909390429200c763d9c6cd9dd50f"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "no": {
+              "type": "string",
+              "value": "i3"
+            }
+          },
+          "fn": "net",
+          "fn_hash": "9f2f8e9543eaabe258c79cf4a28fe03ac715d5fcf68d792688c29bc07fbe364f",
+          "ns": "books.example.org/invoice"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/invoice",
+        "summary": "A recorded value of net.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "300",
+        "sig": "f7a59b5165ec3bc6f41b21062061fe667e3121f71cdcb5bee3de5d1fc6f57bed664ae0e3d1447779a1085c78ddb24c7989285d9ae7e4b016bfaa3f8929f26c04"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "no": {
+              "type": "string",
+              "value": "i3"
+            }
+          },
+          "fn": "doc",
+          "fn_hash": "b85029a6f82dbbec5e54dd0eda7ae5725bd6db707aab4fa04f92166f17fa0039",
+          "ns": "books.example.org/invoice"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/invoice",
+        "summary": "A recorded value of doc.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "d2",
+        "sig": "6f577a264f8acc1603d9a75682aaa6be5f0d3d63837726495d2374293bd46857eb496cd3a0267eb06092341eda1f855532433a3b99a86787bf77ccf5c6ff7f05"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "no": {
+              "type": "string",
+              "value": "i3"
+            }
+          },
+          "fn": "customer",
+          "fn_hash": "7a4b0f002edfe256b0d437a0f3c50f2eaaba117a92a2615a730861ed815f921d",
+          "ns": "books.example.org/invoice"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/invoice",
+        "summary": "A recorded value of customer.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "books.example.org/customer(id:\"c1\")",
+        "sig": "829fdd15ed986f8f345753027b64de6c58f09bc0177c4593866458949a033cb6e4b6f3c52b76078c041f065abbc2d1404ebbb2a2e7c99d2e72790642220a840b"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "doc": {
+              "type": "string",
+              "value": "d1"
+            }
+          },
+          "fn": "doc_date",
+          "fn_hash": "067037ca45d3b4b52b2524e412cfe971a68b67105f73056c3dc50cf6c3ef802e",
+          "ns": "books.example.org"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org",
+        "summary": "A recorded value of doc_date.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "date",
+        "valid": {},
+        "value": "2026-01-15",
+        "sig": "85abcd1234de559c6506b6cf99f6d5993df554400d89dc38b896412e5a380be70c567e3a4f425a476c5f4fdbb5c192375cef83edb025a0ca58c7cc602bdca903"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "doc": {
+              "type": "string",
+              "value": "d2"
+            }
+          },
+          "fn": "doc_date",
+          "fn_hash": "067037ca45d3b4b52b2524e412cfe971a68b67105f73056c3dc50cf6c3ef802e",
+          "ns": "books.example.org"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org",
+        "summary": "A recorded value of doc_date.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "date",
+        "valid": {},
+        "value": "2026-02-15",
+        "sig": "a706eabfb0c810b34d1f1540d7274d72f813baf6d38f2ed4575d9e8fafa803a72559ff501f49d8311c7b777b6690128c883664d305b183dad50d8d8621bb1705"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "no": {
+              "type": "string",
+              "value": "i1"
+            }
+          },
+          "fn": "paid",
+          "fn_hash": "9f2f8e9543eaabe258c79cf4a28fe03ac715d5fcf68d792688c29bc07fbe364f",
+          "ns": "books.example.org"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org",
+        "summary": "A recorded value of paid.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "100",
+        "sig": "e7e307db3c092cd4b599f897e95b9377eec00b46c4ecd3e13ce8cdb129e3e23f342cf9fd480e73c23029d0c25a1b6eaf51815ba400cf8383ac05c906bac1d502"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "id": {
+              "type": "string",
+              "value": "c1"
+            }
+          },
+          "fn": "name",
+          "fn_hash": "b83601563eabc3b59c5cc4ee95c297e9f5efe4e17fccdb4432c3bac523ffa8b7",
+          "ns": "books.example.org/customer"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/customer",
+        "summary": "A recorded value of name.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "Ada",
+        "sig": "7029a2871c27599b9fe8643b99c6e857e6cc5c8c7ec84c4304b431fc1676a6421e4359f62241ee6a5cc75a650e1bc256a3291d9fab7b060d015e581a570b8307"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "id": {
+              "type": "string",
+              "value": "c1"
+            }
+          },
+          "fn": "region",
+          "fn_hash": "03877b537b1b47af59d34aac3914ad250a00cea60d4c750400b69e25f6fafef5",
+          "ns": "books.example.org/customer"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/customer",
+        "summary": "A recorded value of region.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "books.example.org/region(code:\"n\")",
+        "sig": "73b422bd566d7b326c279d2228d451c0f1d29c1421a6080003b508a95f0eddc87a1cfa9de9604c5715458e9e1cda188c4e7f58795181b5e48a3d5dfaad532a01"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "id": {
+              "type": "string",
+              "value": "c2"
+            }
+          },
+          "fn": "name",
+          "fn_hash": "b83601563eabc3b59c5cc4ee95c297e9f5efe4e17fccdb4432c3bac523ffa8b7",
+          "ns": "books.example.org/customer"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/customer",
+        "summary": "A recorded value of name.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "Bo",
+        "sig": "d75eaac25b37e77ba7634b885795a96af4939f37939bbccf6772c6ed3173a5f8cff695483c9469eed9e0d92f6731e617a23fd844bc20bfea93d80aac5bb7ee07"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "id": {
+              "type": "string",
+              "value": "c2"
+            }
+          },
+          "fn": "region",
+          "fn_hash": "03877b537b1b47af59d34aac3914ad250a00cea60d4c750400b69e25f6fafef5",
+          "ns": "books.example.org/customer"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/customer",
+        "summary": "A recorded value of region.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "books.example.org/region(code:\"s\")",
+        "sig": "01b1a833596efa019b4676e4c0e6a1a00eac886f3918aab4a0b27fc4172e82ae444a026c227ef671e0e6537082527bbda0efbc4de9aced39603455cc2129b105"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "code": {
+              "type": "string",
+              "value": "n"
+            }
+          },
+          "fn": "label",
+          "fn_hash": "1133c2b49d8b4955a62e9755a69acfb11aac8886b87c8e557e45d35265a48b73",
+          "ns": "books.example.org/region"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/region",
+        "summary": "A recorded value of label.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "north",
+        "sig": "669e7f129c364be457558b0aa16ca126a6ca5290564e3225a1e4fe76930f25e9e3baa2dc06f5cb71ca3952076ad3b2789ae87299b6120537aa937587ded1bf0b"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "code": {
+              "type": "string",
+              "value": "s"
+            }
+          },
+          "fn": "label",
+          "fn_hash": "1133c2b49d8b4955a62e9755a69acfb11aac8886b87c8e557e45d35265a48b73",
+          "ns": "books.example.org/region"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/region",
+        "summary": "A recorded value of label.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "south",
+        "sig": "4c9c0ce12519cc945d2dc50f9588bbf91a0631e0cb13f1efaa33bedcf43aa3f507a0ebcf3bee43d4ceaa2ab8bbfa16772f713e7aff66079a33d5ecb97679ae00"
+      }
+    ]
+  },
+  "cell": {
+    "fn": "books.example.org/q",
+    "args": {}
+  },
+  "asof": "2026-06-01T00:00:00.000000Z",
+  "value": {
+    "type": "number",
+    "value": "1200"
+  },
+  "lineage": [
+    "slice:0ff86267469233b099820ce1b3e395a95a4673e5447714966d597215543eb28a:4f9b69eb4bd6f7d06be803ec852a2f9bc6f969726f4ee0b2faef01ceb7048c20",
+    "slice:1c6c9d239451f0d1de45abd723ad277233b55a8744e344409f07c50ce3cc3c68:f3fc9ce02ee9b3e2b7d2b2e4e71ab9b14fd9736be5eb78d47f896ba485d2c7a9",
+    "slice:e58cad0c8d87494fd1689d5c984260da6b92289247a58c789407df84cb1493fb:a8e449d07c0b6eb7c57217f81a7b61b54d7b40c0fde1ee507db1d34bde99b6f5"
+  ],
+  "tx": "2026-02-01T00:00:00.000000Z",
+  "receipt_asof": "2026-02-01T00:00:00.000000Z",
+  "fuel_used": 33,
+  "receipt_hash": "3529ec80f83a3d596ba1758c6491710980de633b2fb98b2089ba1d2b4b5f7268"
+}

@@ -1,0 +1,180 @@
+{
+  "id": "invalid/subclass-layer-reserved-name",
+  "kind": "subclass",
+  "description": "class-layer: A method name beginning with super_ is reserved.",
+  "valid": false,
+  "name": "books.example.org/s",
+  "input": "{\n  \"keys\": {},\n  \"methods\": {\n    \"super_a\": {\n      \"formula\": \"1\",\n      \"signature\": {\n        \"args\": {\n          \"x\": {\n            \"type\": \"string\",\n            \"valid\": false\n          }\n        },\n        \"order\": [\n          \"x\"\n        ],\n        \"returns\": {\n          \"type\": \"number\",\n          \"unit\": \"1\"\n        }\n      }\n    }\n  },\n  \"order\": [],\n  \"steward\": {\n    \"namespace\": \"books.example.org\",\n    \"process\": \"https://books.example.org/classes/change\"\n  },\n  \"parent\": \"a934fde9713d1798e86f62cbd72a4b45e4b0fcff1ad721d05e436a6e890fffe7\"\n}",
+  "env": {
+    "aliases": {},
+    "classes": {
+      "books.example.org/p": {
+        "keys": {
+          "x": {
+            "key_normalisation": "none",
+            "type": "string"
+          }
+        },
+        "methods": {
+          "a": "e5d69730923466f980b450a196ac6ccc85c57b752ae59646bcdead213bbe2a59",
+          "b": "a0fee13ae452fbc9d822ddbac019f1bc93958f90e0497812ea40ff4c26294570",
+          "c": "0395f5b1bff434a06605744840edc91d08c8136f7a6db72f04003b971f420950",
+          "d": "84d958657c54f176f19a06fb13213c21a71bd4af14c614428f98cf63c092adbc",
+          "e": "857dcec9aa806a2ddda06ac16490a810938840ed8f201b57fb5fc91f1948e5d7",
+          "n": "a0fee13ae452fbc9d822ddbac019f1bc93958f90e0497812ea40ff4c26294570"
+        },
+        "order": [
+          "x"
+        ],
+        "steward": {
+          "namespace": "books.example.org",
+          "process": "https://books.example.org/classes/change"
+        }
+      }
+    },
+    "functions": {
+      "books.example.org/p/b": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "x": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "x"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "books.example.org/p/n": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "x": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "x"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "books.example.org/p/a": {
+        "code": {
+          "body": "books.example.org/p/b(x: x) * 2\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "books.example.org/p/b"
+        ],
+        "signature": {
+          "args": {
+            "x": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "x"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "books.example.org/p/c": {
+        "code": {
+          "body": "books.example.org/p/a(x: x) + 1\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "books.example.org/p/a"
+        ],
+        "signature": {
+          "args": {
+            "x": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "x"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "books.example.org/p/d": {
+        "code": {
+          "body": "books.example.org/p/b(x: \"k\") + books.example.org/p/b(x: x)\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "books.example.org/p/b"
+        ],
+        "signature": {
+          "args": {
+            "x": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "x"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "books.example.org/p/e": {
+        "code": {
+          "body": "books.example.org/p/n(x: x) + 5\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "books.example.org/p/n"
+        ],
+        "signature": {
+          "args": {
+            "x": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "x"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      }
+    },
+    "descriptors": []
+  },
+  "error": "E_CLASS_MEMBER"
+}

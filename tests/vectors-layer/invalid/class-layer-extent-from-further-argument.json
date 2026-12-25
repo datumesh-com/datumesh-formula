@@ -1,0 +1,349 @@
+{
+  "id": "invalid/class-layer-extent-from-further-argument",
+  "kind": "class",
+  "description": "class-layer: The method takes more than the class keys.",
+  "valid": false,
+  "name": "books.example.org/invoice",
+  "input": "{\n  \"keys\": {\n    \"no\": {\n      \"key_normalisation\": \"none\",\n      \"type\": \"string\"\n    }\n  },\n  \"methods\": {\n    \"net\": \"9f2f8e9543eaabe258c79cf4a28fe03ac715d5fcf68d792688c29bc07fbe364f\",\n    \"one\": \"a1d3a1eee56b8c4cb38384a1678d6b5b7b5586c52d0d164a85103b92d90ab358\"\n  },\n  \"order\": [\n    \"no\"\n  ],\n  \"steward\": {\n    \"namespace\": \"books.example.org\",\n    \"process\": \"https://books.example.org/classes/change\"\n  },\n  \"extent\": {\n    \"from\": [\n      \"one\"\n    ]\n  }\n}",
+  "env": {
+    "functions": [
+      {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "id": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "id"
+          ],
+          "returns": "string"
+        }
+      },
+      {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "id": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "id"
+          ],
+          "returns": {
+            "type": "string",
+            "classes": [
+              "books.example.org/region"
+            ]
+          }
+        }
+      },
+      {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "code": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "code"
+          ],
+          "returns": "string"
+        }
+      },
+      {
+        "code": {
+          "body": "books.example.org/customer/region(id: id).label()\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "books.example.org/customer/region",
+          "books.example.org/region/label"
+        ],
+        "signature": {
+          "args": {
+            "id": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "id"
+          ],
+          "returns": "string"
+        }
+      },
+      {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "no": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "no"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "no": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "no"
+          ],
+          "returns": {
+            "type": "string",
+            "classes": [
+              "books.example.org/customer"
+            ]
+          }
+        }
+      },
+      {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "no": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "no"
+          ],
+          "returns": "string"
+        }
+      },
+      {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "doc": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "doc"
+          ],
+          "returns": "date"
+        }
+      },
+      {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "no": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "no"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      {
+        "code": {
+          "body": "books.example.org/invoice/net(no: no) * 2\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "books.example.org/invoice/net"
+        ],
+        "signature": {
+          "args": {
+            "no": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "no"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "no": {
+              "type": "string",
+              "classes": [
+                "books.example.org/invoice"
+              ],
+              "valid": false
+            }
+          },
+          "order": [
+            "no"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "no": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "no"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "no": {
+              "type": "string",
+              "valid": false
+            },
+            "line": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "no",
+            "line"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      }
+    ],
+    "classes": [
+      {
+        "keys": {
+          "id": {
+            "key_normalisation": "none",
+            "type": "string"
+          }
+        },
+        "methods": {
+          "name": "b83601563eabc3b59c5cc4ee95c297e9f5efe4e17fccdb4432c3bac523ffa8b7",
+          "reach": "8bc2b786970a30142296151a73db1d77176da76a96e8de3ebdf37e83c9d3aa23",
+          "region": "03877b537b1b47af59d34aac3914ad250a00cea60d4c750400b69e25f6fafef5"
+        },
+        "order": [
+          "id"
+        ],
+        "steward": {
+          "namespace": "books.example.org",
+          "process": "https://books.example.org/classes/change"
+        }
+      },
+      {
+        "keys": {
+          "no": {
+            "key_normalisation": "none",
+            "type": "string"
+          }
+        },
+        "methods": {
+          "customer": "7a4b0f002edfe256b0d437a0f3c50f2eaaba117a92a2615a730861ed815f921d",
+          "doc": "b85029a6f82dbbec5e54dd0eda7ae5725bd6db707aab4fa04f92166f17fa0039",
+          "gross": "b444a84792134f457da711eea463146da0224a23374b17b25407472a966f6a26",
+          "net": "9f2f8e9543eaabe258c79cf4a28fe03ac715d5fcf68d792688c29bc07fbe364f"
+        },
+        "order": [
+          "no"
+        ],
+        "steward": {
+          "namespace": "books.example.org",
+          "process": "https://books.example.org/classes/change"
+        },
+        "extent": {
+          "from": [
+            "net"
+          ]
+        }
+      }
+    ]
+  },
+  "error": "E_CLASS_MEMBER"
+}

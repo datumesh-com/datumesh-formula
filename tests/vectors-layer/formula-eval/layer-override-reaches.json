@@ -1,0 +1,407 @@
+{
+  "id": "formula-eval/layer-override-reaches",
+  "kind": "formula-eval",
+  "description": "class-layer: S/c is ((10 + 1000) * 2) + 1.",
+  "valid": true,
+  "world": {
+    "classes": {
+      "books.example.org/p": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "keys": {
+            "x": {
+              "key_normalisation": "none",
+              "type": "string"
+            }
+          },
+          "methods": {
+            "a": "e5d69730923466f980b450a196ac6ccc85c57b752ae59646bcdead213bbe2a59",
+            "b": "a0fee13ae452fbc9d822ddbac019f1bc93958f90e0497812ea40ff4c26294570",
+            "c": "0395f5b1bff434a06605744840edc91d08c8136f7a6db72f04003b971f420950",
+            "d": "84d958657c54f176f19a06fb13213c21a71bd4af14c614428f98cf63c092adbc",
+            "e": "857dcec9aa806a2ddda06ac16490a810938840ed8f201b57fb5fc91f1948e5d7",
+            "n": "a0fee13ae452fbc9d822ddbac019f1bc93958f90e0497812ea40ff4c26294570"
+          },
+          "order": [
+            "x"
+          ],
+          "steward": {
+            "namespace": "books.example.org",
+            "process": "https://books.example.org/classes/change"
+          }
+        }
+      },
+      "books.example.org/s": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "keys": {
+            "x": {
+              "key_normalisation": "none",
+              "type": "string"
+            }
+          },
+          "methods": {
+            "a": "60ffd60819d882070fdd6406380c914f15ec64b739ce59dfdc4fd1bad6af3821",
+            "b": "3351d07d7beae73a150a965b2216af72bede639b2b136e74bf89fa3381be67b9",
+            "c": "5d21a4904015979659a6913bd74417b5d473b1908d38aecc7fec2b11882552a9",
+            "d": "2ead18598ab08a4465d2f37d5c606a213eecd51782b41957734bb32d4ad28ebb",
+            "e": "857dcec9aa806a2ddda06ac16490a810938840ed8f201b57fb5fc91f1948e5d7",
+            "n": "a0fee13ae452fbc9d822ddbac019f1bc93958f90e0497812ea40ff4c26294570"
+          },
+          "order": [
+            "x"
+          ],
+          "steward": {
+            "namespace": "books.example.org",
+            "process": "https://books.example.org/classes/change"
+          },
+          "parent": "a934fde9713d1798e86f62cbd72a4b45e4b0fcff1ad721d05e436a6e890fffe7"
+        }
+      }
+    },
+    "functions": {
+      "books.example.org/p/b": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "x": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "x"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/p/n": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "x": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "x"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/p/a": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "books.example.org/p/b(x: x) * 2\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/p/b"
+          ],
+          "signature": {
+            "args": {
+              "x": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "x"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/p/c": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "books.example.org/p/a(x: x) + 1\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/p/a"
+          ],
+          "signature": {
+            "args": {
+              "x": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "x"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/p/d": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "books.example.org/p/b(x: \"k\") + books.example.org/p/b(x: x)\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/p/b"
+          ],
+          "signature": {
+            "args": {
+              "x": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "x"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/p/e": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "books.example.org/p/n(x: x) + 5\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/p/n"
+          ],
+          "signature": {
+            "args": {
+              "x": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "x"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/s/b": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "books.example.org/p/b@a0fee13ae452fbc9d822ddbac019f1bc93958f90e0497812ea40ff4c26294570(x: x) + 1000\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/p/b"
+          ],
+          "signature": {
+            "args": {
+              "x": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "x"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/s/a": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "books.example.org/s/b(x: x) * 2\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/s/b"
+          ],
+          "signature": {
+            "args": {
+              "x": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "x"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/s/c": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "books.example.org/s/a(x: x) + 1\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/s/a"
+          ],
+          "signature": {
+            "args": {
+              "x": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "x"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/s/d": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "books.example.org/p/b(x: \"k\") + books.example.org/s/b(x: x)\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/p/b",
+            "books.example.org/s/b"
+          ],
+          "signature": {
+            "args": {
+              "x": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "x"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      }
+    },
+    "receipts": [
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "x": {
+              "type": "string",
+              "value": "k"
+            }
+          },
+          "fn": "b",
+          "fn_hash": "a0fee13ae452fbc9d822ddbac019f1bc93958f90e0497812ea40ff4c26294570",
+          "ns": "books.example.org/p"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/p",
+        "summary": "A recorded value of b.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "10",
+        "sig": "38fa951eb40e2dbe1c703ac5a35e7ac53bc83b5ac18198855c087b1f2d19b02723af298807971c02dd40c03bcdcaa28633d091ff3cb0091b04327412b654b207"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "x": {
+              "type": "string",
+              "value": "k"
+            }
+          },
+          "fn": "n",
+          "fn_hash": "a0fee13ae452fbc9d822ddbac019f1bc93958f90e0497812ea40ff4c26294570",
+          "ns": "books.example.org/p"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/p",
+        "summary": "A recorded value of n.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "1",
+        "sig": "10d9c45ffc18837515471d4b5c76e6807fd07cb316e1eb96cbcdef7bd3969b45235eaa7de12b5e5d25f170abc923121a0853502e1e8dba219a0b285d15892d05"
+      }
+    ]
+  },
+  "cell": {
+    "fn": "books.example.org/s/c",
+    "args": {
+      "x": {
+        "type": "string",
+        "value": "k"
+      }
+    }
+  },
+  "asof": "2026-06-01T00:00:00.000000Z",
+  "value": {
+    "type": "number",
+    "value": "2021"
+  },
+  "lineage": [
+    "de7d73631e7157e445a309a64e397564d086850c9ea11ef80da2cd2937ddddb7"
+  ],
+  "tx": "2026-02-01T00:00:00.000000Z",
+  "receipt_asof": "2026-02-01T00:00:00.000000Z",
+  "fuel_used": 15,
+  "receipt_hash": "076126666fc42177f19c5486659ebefdaa4dde76f642e34dcc77b2e862cf40f5"
+}

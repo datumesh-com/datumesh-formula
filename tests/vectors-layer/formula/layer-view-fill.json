@@ -1,0 +1,88 @@
+{
+  "id": "formula/layer-view-fill",
+  "kind": "formula",
+  "description": "class-layer: A read that leaves out a marked argument takes the enclosing function's own.",
+  "valid": true,
+  "input": "books.example.org/total() + 1",
+  "env": {
+    "name": "books.example.org/q",
+    "signature": {
+      "args": {
+        "as_at": {
+          "type": "date",
+          "valid": false,
+          "view": true
+        }
+      },
+      "order": [
+        "as_at"
+      ],
+      "returns": {
+        "type": "number",
+        "unit": "1"
+      }
+    },
+    "functions": {
+      "books.example.org/total": {
+        "code": {
+          "body": "if as_at > 2026-01-01 then 1 else 0\n",
+          "lang": "formula"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "as_at": {
+              "type": "date",
+              "valid": false,
+              "view": true
+            }
+          },
+          "order": [
+            "as_at"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "books.example.org/total_or": {
+        "code": {
+          "body": "if as_at > 2026-01-01 then 1 else 0\n",
+          "lang": "formula"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "as_at": {
+              "type": "date",
+              "valid": false,
+              "view": true,
+              "default": "2026-01-01"
+            }
+          },
+          "order": [
+            "as_at"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      }
+    },
+    "classes": {},
+    "aliases": {}
+  },
+  "body": "books.example.org/total(as_at: as_at) + 1\n",
+  "ast": "{\"args\":[{\"args\":{\"as_at\":{\"name\":\"as_at\",\"node\":\"var\"}},\"fn\":\"books.example.org/total\",\"node\":\"read\"},{\"node\":\"num\",\"value\":\"1\"}],\"node\":\"op\",\"op\":\"+\"}",
+  "ast_sha256": "84b8d5781cbf811a2d1f15568258e5e42792eae8de39e9938b943abaae61a643",
+  "inputs": [
+    "books.example.org/total"
+  ],
+  "returns": {
+    "type": "number",
+    "unit": "1"
+  },
+  "asof_dependent": false
+}

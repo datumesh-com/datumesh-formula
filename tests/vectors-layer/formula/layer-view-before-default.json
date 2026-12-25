@@ -1,0 +1,88 @@
+{
+  "id": "formula/layer-view-before-default",
+  "kind": "formula",
+  "description": "class-layer: The fill comes before a default.",
+  "valid": true,
+  "input": "books.example.org/total_or() + 1",
+  "env": {
+    "name": "books.example.org/q",
+    "signature": {
+      "args": {
+        "as_at": {
+          "type": "date",
+          "valid": false,
+          "view": true
+        }
+      },
+      "order": [
+        "as_at"
+      ],
+      "returns": {
+        "type": "number",
+        "unit": "1"
+      }
+    },
+    "functions": {
+      "books.example.org/total": {
+        "code": {
+          "body": "if as_at > 2026-01-01 then 1 else 0\n",
+          "lang": "formula"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "as_at": {
+              "type": "date",
+              "valid": false,
+              "view": true
+            }
+          },
+          "order": [
+            "as_at"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "books.example.org/total_or": {
+        "code": {
+          "body": "if as_at > 2026-01-01 then 1 else 0\n",
+          "lang": "formula"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "as_at": {
+              "type": "date",
+              "valid": false,
+              "view": true,
+              "default": "2026-01-01"
+            }
+          },
+          "order": [
+            "as_at"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      }
+    },
+    "classes": {},
+    "aliases": {}
+  },
+  "body": "books.example.org/total_or(as_at: as_at) + 1\n",
+  "ast": "{\"args\":[{\"args\":{\"as_at\":{\"name\":\"as_at\",\"node\":\"var\"}},\"fn\":\"books.example.org/total_or\",\"node\":\"read\"},{\"node\":\"num\",\"value\":\"1\"}],\"node\":\"op\",\"op\":\"+\"}",
+  "ast_sha256": "b56bb97898230b46a1d572d49cb921804fe675992491c7bc50c37081d68ceaf2",
+  "inputs": [
+    "books.example.org/total_or"
+  ],
+  "returns": {
+    "type": "number",
+    "unit": "1"
+  },
+  "asof_dependent": false
+}

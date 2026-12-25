@@ -1,0 +1,78 @@
+{
+  "id": "invalid/formula-layer-view-other-type",
+  "kind": "formula",
+  "description": "class-layer: The enclosing function's argument has another type.",
+  "valid": false,
+  "input": "books.example.org/total() + 1",
+  "env": {
+    "name": "books.example.org/q",
+    "signature": {
+      "args": {
+        "as_at": {
+          "type": "string",
+          "valid": false,
+          "view": true
+        }
+      },
+      "order": [
+        "as_at"
+      ],
+      "returns": {
+        "type": "number",
+        "unit": "1"
+      }
+    },
+    "functions": {
+      "books.example.org/total": {
+        "code": {
+          "body": "if as_at > 2026-01-01 then 1 else 0\n",
+          "lang": "formula"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "as_at": {
+              "type": "date",
+              "valid": false,
+              "view": true
+            }
+          },
+          "order": [
+            "as_at"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "books.example.org/total_or": {
+        "code": {
+          "body": "if as_at > 2026-01-01 then 1 else 0\n",
+          "lang": "formula"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "as_at": {
+              "type": "date",
+              "valid": false,
+              "view": true,
+              "default": "2026-01-01"
+            }
+          },
+          "order": [
+            "as_at"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      }
+    },
+    "classes": {},
+    "aliases": {}
+  },
+  "error": "E_FORMULA_ARG_MISSING"
+}

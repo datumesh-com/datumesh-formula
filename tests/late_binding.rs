@@ -491,6 +491,29 @@ fn define_sub_of(w: &World, class: &str, f: Written, env: &Env) -> Result<Subcla
     define_sub(w, class, f, env)
 }
 
+/// T under S under P: S writes `a = super.a() + 1` and `b`; T overrides `b` ALONE. T/a is rebuilt from S/a and reads
+/// `T/super_super_a` (P's a as T sees it), which define must make: T/super_super_a is made from P/a, T/a reads it, and there is
+/// no T/super_a (`subclass/layer-super-three-levels.json` pins it). A bug of the first implementation: E_FORMULA_UNRESOLVED.
+#[test]
+fn a_subclass_overriding_b_alone_makes_super_super_a_and_not_super_a() {
+    let w = world();
+    let s = define_sub(&w, S, &[b1010(), ("a", "super.a() + 1", sig_x())], &w.env).unwrap_or_else(|e| panic!("{e}"));
+    let mut env = w.env.clone();
+    for b in &s.functions {
+        env.add_function(&b.name, &v(std::str::from_utf8(&b.definition.bytes).unwrap())).unwrap();
+    }
+    env.classes.insert(S, s.descriptor.clone());
+    let ws =
+        World { functions: BTreeMap::new(), env: env.clone(), class: s.descriptor.clone(), formulas: BTreeMap::new() };
+    let t = define_sub_of(&ws, T, &[("b", "3000", sig_x())], &env).unwrap_or_else(|e| panic!("{e}"));
+    assert!(has(&t, "super_super_a"), "made from P/a");
+    assert_eq!(built(&t, "super_super_a").from.as_deref(), Some("calc.example.net/p/a"));
+    assert_eq!(body(&t, "super_super_a"), "calc.example.net/t/b(x: x) * 2\n");
+    assert!(!has(&t, "super_a"), "T writes no super call of its own: no T/super_a");
+    assert_eq!(body(&t, "a"), "calc.example.net/t/super_super_a(x: x) + 1\n");
+    assert_eq!(built(&t, "a").from.as_deref(), Some("calc.example.net/s/a"));
+}
+
 // ---------------------------------------------------------------------------------------------
 // What is and is not "the same object"
 

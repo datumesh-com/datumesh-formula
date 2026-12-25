@@ -1,0 +1,8 @@
+{
+  "id": "invalid/function-layer-view-false",
+  "kind": "function",
+  "description": "class-layer: The only value of view is true.",
+  "valid": false,
+  "input": "{\"code\": {\"body\": \"\", \"lang\": \"stored\"}, \"inputs\": [], \"signature\": {\"args\": {\"as_at\": {\"type\": \"date\", \"valid\": false, \"view\": false}}, \"order\": [\"as_at\"], \"returns\": {\"type\": \"number\", \"unit\": \"1\"}}}",
+  "error": "E_SCHEMA"
+}
