@@ -473,7 +473,9 @@ impl Resolver<'_> {
                 if bound.iter().any(|(l, _)| l == n) {
                     continue;
                 }
-                if d.extras.default_asof {
+                if let Some(id) = self.view_fill(n, d) {
+                    bound.push((n.clone(), ReadArg::Expr(id)));
+                } else if d.extras.default_asof {
                     let id = self.default_asof(d.ty);
                     bound.push((n.clone(), ReadArg::Expr(id)));
                 } else if let Some(text) = &d.extras.default_literal {
@@ -486,6 +488,23 @@ impl Resolver<'_> {
         }
         bound.sort_by(|a, b| a.0.cmp(&b.0));
         Ok(bound)
+    }
+
+    /// The view mark (7, the class layer): a callee's marked argument `n` that a read omits takes the
+    /// enclosing function's own argument of the same name when that one is marked too and has the same
+    /// type (and unit), written out as a variable; the fill comes before a default. Never in a stored body
+    /// checked again. A `let` or lambda parameter of that name is `E_FORMULA_SHADOW` in the checker,
+    /// since the function has the argument, so the fill is never captured by a local variable.
+    fn view_fill(&mut self, n: &str, d: &ArgDecl) -> Option<NodeId> {
+        let env = self.env?;
+        if !d.extras.view || env.stored_body || env.evaluating {
+            return None;
+        }
+        let own = env.signature.args.get(n)?;
+        if !own.extras.view || own.ty != d.ty || (d.ty == Type::Number && own.unit != d.unit) {
+            return None;
+        }
+        Some(self.push(Node::Var(n.to_string())))
     }
 
     /// A literal default (K13) as the literal written in the body (7, 16.7): the canonical AST holds it.
