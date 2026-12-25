@@ -16,6 +16,16 @@ Requires the unreleased datumesh-core with `ClassExtent::from`.
 - **`World::members_at`**, the cells an `over` reads. Provided as `E_FORMULA_UNSUPPORTED`; the memory world has it, the
   engine's world not yet.
 
+## Unreleased: a stored value of the wrong type (SPEC 8.1; provisional)
+
+- **A silent wrong figure is gone.** A number recorded in a function that returns a string compared equal to every string.
+  The evaluator now holds each version it reads (a cell, a slice's member, `asof(c, T)`, `versions`) to its function's
+  declared type, once, and fails with `E_RETURN_TYPE` (`Code::ValueType`, not a fault: `otherwise` does not catch it, and a
+  slice of computed cells does not read it as absent). In the engine it is `EvalError::InvalidInput` with core's
+  `ReturnType`, and names the function and both types.
+- Values of two types are never equal in the evaluator (`cmp_v`) or in `eval::cmp_scalar`, and a comparison of them in a
+  body is `E_FORMULA_TYPE`. New: `World::wrong_type` (provided).
+
 ## Unreleased: late binding and `super` (the class layer, SPEC 16.3)
 
 Requires the unreleased datumesh-core with `ClassEnv::allow_generated`.

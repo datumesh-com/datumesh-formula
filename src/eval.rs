@@ -137,6 +137,8 @@ pub fn cmp_scalar(a: &Scalar, b: &Scalar) -> std::cmp::Ordering {
             _ => x.cmp(y),
         },
         (Scalar::Boolean(x), Scalar::Boolean(y)) => x.cmp(y),
+        // Two types are never equal (8.1): the types' own order.
+        _ if a.ty() != b.ty() => a.ty().cmp(&b.ty()),
         _ => a.lexical().cmp(b.lexical()),
     }
 }
@@ -242,6 +244,12 @@ pub trait World {
     /// The versions of a stored cell with `tx` in `[from, to]`, as known as of the evaluation
     /// asof, ascending by `tx`. Costs 1 + versions.
     fn versions(&mut self, cell: &CellKey, from: &str, to: &str) -> Result<Vec<Version>, Stop<Self::Error>>;
+
+    /// Told that a stored value of the function `name` is of type `given`, not of the `declared` one (8.1), before the
+    /// evaluation fails with `E_RETURN_TYPE`: for the world's message. Provided: nothing.
+    fn wrong_type(&mut self, name: &str, declared: Type, given: Type) {
+        let _ = (name, declared, given);
+    }
 
     /// Charge `n` units of fuel; `E_FORMULA_BUDGET` when the request's budget is exceeded.
     fn charge(&mut self, n: u64) -> Result<(), Code>;
@@ -562,8 +570,10 @@ fn to_scalar(v: &V) -> Result<Scalar, Code> {
     Scalar::from_lexical(t, &s).map_err(|_| Code::Range)
 }
 
+/// The order of two values of one type. The checker gives both sides one type and every value read is held to its
+/// function's (8.1), so two kinds do not meet here; if they did they would be ordered by kind and never equal, and a
+/// comparison written in a body refuses them ([`scalar_op`]).
 fn cmp_v(a: &V, b: &V) -> std::cmp::Ordering {
-    use std::cmp::Ordering::Equal;
     match (a, b) {
         (V::Num(x), V::Num(y)) => x.cmp(y),
         (V::Str(x), V::Str(y)) => x.cmp(y),
@@ -573,12 +583,27 @@ fn cmp_v(a: &V, b: &V) -> std::cmp::Ordering {
         (V::Blob(x), V::Blob(y)) => x.cmp(y),
         // Years and months are fixed-width text, ordered as their text (spec-0.7.3, 15.13).
         (V::Year(x), V::Year(y)) | (V::Month(x), V::Month(y)) => x.cmp(y),
-        _ => Equal,
+        _ => kind(a).cmp(&kind(b)),
+    }
+}
+
+/// The kind of a value: two of different kinds have no order between them.
+fn kind(v: &V) -> u8 {
+    match v {
+        V::Num(_) => 0,
+        V::Str(_) => 1,
+        V::Bool(_) => 2,
+        V::Date(_) => 3,
+        V::Instant(_) => 4,
+        V::Blob(_) => 5,
+        V::Year(_) => 6,
+        V::Month(_) => 7,
+        V::Slice(_) => 8,
     }
 }
 
 fn eq_v(a: &V, b: &V) -> bool {
-    cmp_v(a, b) == std::cmp::Ordering::Equal
+    !matches!(a, V::Slice(_)) && cmp_v(a, b) == std::cmp::Ordering::Equal
 }
 
 fn cmp_keys(a: &[V], b: &[V]) -> std::cmp::Ordering {
@@ -1153,6 +1178,17 @@ impl<W: World + ?Sized> Eval<'_, W> {
         self.read_pattern(fq, b.function.clone(), pattern, None, None)
     }
 
+    /// The value of a version of a cell of `name` (the function `f`), held to its declared type (8.1): one of another type
+    /// fails the evaluation, and is never compared, ordered or added. Asked once for each version read.
+    fn value_of(&mut self, name: &str, f: &Function, v: &Version) -> R<V, W::Error> {
+        let (declared, given) = (f.signature.returns, v.value.ty());
+        if given != declared {
+            self.world.wrong_type(name, declared, given);
+            return Err(Code::ValueType.into());
+        }
+        Ok(from_scalar(&v.value)?)
+    }
+
     /// The value of a read of `fn_name` (function `f`) at the arguments `pattern`: one cell, read
     /// through the world (pinned to `pin` when given), or a slice.
     fn read_pattern(
@@ -1193,7 +1229,7 @@ impl<W: World + ?Sized> Eval<'_, W> {
                 Some(v) => {
                     self.lineage.insert(v.receipt_hash.clone());
                     self.note_version(&v);
-                    Ok(from_scalar(&v.value)?)
+                    self.value_of(&cell.name, &f, &v)
                 }
                 None => Err(Code::NotCovered.into()),
             };
@@ -1239,7 +1275,7 @@ impl<W: World + ?Sized> Eval<'_, W> {
             for k in &keys {
                 key.push(from_scalar(args.get(&k.name).ok_or(Stop::Code(Code::Absent))?)?);
             }
-            ms.push((key, from_scalar(&v.value)?));
+            ms.push((key, self.value_of(&slice.name, &f, v)?));
         }
         ms.sort_by(|a, b| cmp_keys(&a.0, &b.0));
         Ok(V::Slice(Rc::new(SliceV { keys, members: ms })))
@@ -2424,7 +2460,7 @@ impl<W: World + ?Sized> Eval<'_, W> {
         self.lineage.insert(v.receipt_hash.clone());
         self.note_version(&v);
         self.note_asof(&tt);
-        Ok(from_scalar(&v.value)?)
+        self.value_of(&cell.name, &b.function, &v)
     }
 
     fn versions(&mut self, args: &[NodeId]) -> R<V, W::Error> {
@@ -2478,7 +2514,7 @@ impl<W: World + ?Sized> Eval<'_, W> {
         for v in &vs {
             members.push((
                 vec![V::Instant(calendar::parse_instant(&v.tx).ok_or(Stop::Code(Code::Domain))?)],
-                from_scalar(&v.value)?,
+                self.value_of(&cell.name, &b.function, v)?,
             ));
         }
         members.sort_by(|a, b| cmp_keys(&a.0, &b.0));
@@ -2634,6 +2670,9 @@ fn period_steps(n: &Decimal) -> Result<i64, Code> {
 fn scalar_op(op: Op, l: &V, r: &V, lu: Option<&NumUnit>, ru: Option<&NumUnit>) -> Result<V, Code> {
     use std::cmp::Ordering;
     if op.is_comparison() {
+        if kind(l) != kind(r) || matches!(l, V::Slice(_)) {
+            return Err(Code::Type);
+        }
         let o = cmp_v(l, r);
         return Ok(V::Bool(match op {
             Op::Eq => o == Ordering::Equal,

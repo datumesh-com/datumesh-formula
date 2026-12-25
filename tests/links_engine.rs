@@ -363,5 +363,5 @@ fn what_if_on_one_rows_day_moves_it_between_the_groups() {
     assert_eq!(engine.whatif(&c, Some(ASOF), &o, None).unwrap().value, num("20"));
     let c2 = cell_ref("calc.example.net/day_total", &[("day", date("2025-01-02"))]);
     assert_eq!(engine.whatif(&c2, Some(ASOF), &o, None).unwrap().value, num("80"));
-    assert_eq!(engine.get(&c, Some(ASOF)).map(|a| matches!(a, Answer::Receipt(_))).unwrap(), true);
+    assert!(engine.get(&c, Some(ASOF)).map(|a| matches!(a, Answer::Receipt(_))).unwrap());
 }

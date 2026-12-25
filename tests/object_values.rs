@@ -183,9 +183,7 @@ fn in_if_and_let() {
     let w = world();
     let r = meth(
         &w,
-        &format!(
-            "let me = this in count(filter(books.example.org/row_customer(company: company, row: *), c -> c = me))"
-        ),
+        "let me = this in count(filter(books.example.org/row_customer(company: company, row: *), c -> c = me))",
         COUNT,
         QUOTED,
     )

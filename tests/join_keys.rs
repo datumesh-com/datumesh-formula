@@ -268,14 +268,7 @@ fn last_by_and_first_by_accept_the_joins_that_can_match() {
 #[test]
 fn lookup_key_that_is_an_object_key_against_a_plain_dimension_is_refused() {
     let w = world();
-    for f in ["at"] {
-        join_refused(
-            &w,
-            &format!(r#"{f}(books.example.org/d/g(code: *), books.example.org/j/pick(row: "r1"))"#),
-            ONE,
-            &[D],
-        );
-    }
+    join_refused(&w, r#"at(books.example.org/d/g(code: *), books.example.org/j/pick(row: "r1"))"#, ONE, &[D]);
 }
 
 #[test]

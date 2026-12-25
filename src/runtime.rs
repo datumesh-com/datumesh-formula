@@ -71,10 +71,14 @@ struct Prepared {
     compiled: Arc<Compiled>,
 }
 
+/// A compiled function with the descriptor it was compiled from.
+type OfDescriptor = (Arc<FunctionDescriptor>, Arc<Prepared>);
+
 /// The formula runtime: `Engine::builder(..).runtime(Arc::new(FormulaRuntime::new(store)))`.
 pub struct FormulaRuntime {
     callees: Arc<dyn Callees + Send + Sync>,
-    prepared: Mutex<HashMap<String, Arc<Prepared>>>,
+    /// By function hash, with the descriptor of that hash.
+    prepared: Mutex<HashMap<String, OfDescriptor>>,
     /// Descriptors compiled against the bindings an evaluation saw: (function hash, callee
     /// hashes) to the compiled body.
     prepared_at: Mutex<HashMap<PreparedKey, Arc<Prepared>>>,
@@ -175,11 +179,19 @@ impl FormulaRuntime {
         Ok(())
     }
 
-    /// The descriptor checked against its callees as bound now, compiled.
-    fn prepare(&self, d: &FunctionDescriptor, name: &str) -> Result<Arc<Prepared>, DefineError> {
+    /// The descriptor checked against its callees as bound now, compiled. `claimed` is the function hash the cell gives:
+    /// what is held under it is used when its descriptor is equal to `d`, so `d` is not hashed at every evaluation (an
+    /// extent makes it long) and the claim is not taken on its word.
+    fn prepare(&self, d: &FunctionDescriptor, name: &str, claimed: &str) -> Result<Arc<Prepared>, DefineError> {
+        let held = |hash: &str| self.prepared.lock().unwrap_or_else(|p| p.into_inner()).get(hash).cloned();
+        if let Some((of, p)) = held(claimed) {
+            if *of == *d {
+                return Ok(p);
+            }
+        }
         let fn_hash = d.hash();
-        if let Some(p) = self.prepared.lock().unwrap_or_else(|p| p.into_inner()).get(&fn_hash) {
-            return Ok(p.clone());
+        if let Some((_, p)) = held(&fn_hash) {
+            return Ok(p);
         }
         let value = d.to_value();
         let function = Arc::new(Function::from_value(&value).map_err(|e| DefineError::Callees(e.0))?);
@@ -202,7 +214,8 @@ impl FormulaRuntime {
         let compiled = Arc::new(check_descriptor(name, &value, &env)?);
         let p = Arc::new(Prepared { function, env, compiled });
         // Errors are not kept: a later binding may cure them.
-        self.prepared.lock().unwrap_or_else(|p| p.into_inner()).insert(fn_hash, p.clone());
+        let held = (Arc::new(d.clone()), p.clone());
+        self.prepared.lock().unwrap_or_else(|p| p.into_inner()).insert(fn_hash, held);
         Ok(p)
     }
 
@@ -322,7 +335,7 @@ impl Runtime for FormulaRuntime {
     ) -> Result<Scalar, EvalError> {
         self.counters.attempts.fetch_add(1, Ordering::Relaxed);
         let name = cell.function_name();
-        let p = match self.prepare(descriptor, &name) {
+        let p = match self.prepare(descriptor, &name, &cell.fn_hash) {
             Ok(p) => p,
             // Against the latest bindings the body does not check: against those of the asof.
             Err(DefineError::Formula(_)) => self.prepare_at(descriptor, &name, inputs)?,
@@ -337,12 +350,19 @@ impl Runtime for FormulaRuntime {
                 Arg::Slice => return Err(runtime_error(Code::Type, &format!("argument {k} is open"))),
             }
         }
-        let mut world = EngineWorld { rt: self, p: &p, inputs, budget, budget_error: None };
+        let mut world = EngineWorld { rt: self, p: &p, inputs, budget, budget_error: None, wrong: None };
         let r = eval::evaluate_value(&p.compiled, &p.function, &args, &mut world);
         let budget_error = world.budget_error.take();
+        let wrong = world.wrong.take();
         let r = r.map_err(|s| match s {
             Stop::World(e) => e,
             Stop::Code(Code::Budget) => budget_error.unwrap_or(EvalError::BudgetExceeded { fuel: budget.limit() }),
+            // A stored value of the wrong type (8.1): the core's code, which a mesh answers in its `error` envelope.
+            Stop::Code(Code::ValueType) => EvalError::InvalidInput(datumesh_core::Error::new(
+                datumesh_core::ErrorCode::ReturnType,
+                "$.value",
+                wrong.unwrap_or_else(|| "a stored value is of another type than its function declares".to_string()),
+            )),
             Stop::Code(c) => match Fault::from_code(c.as_str()) {
                 Some(f) => EvalError::Fault(f),
                 None => runtime_error(c, "evaluation"),
@@ -379,6 +399,8 @@ struct EngineWorld<'a> {
     budget: &'a mut Budget,
     /// The budget's error, for `E_FORMULA_BUDGET`.
     budget_error: Option<EvalError>,
+    /// The stored value of the wrong type, for `E_RETURN_TYPE`.
+    wrong: Option<String>,
 }
 
 fn core_args(args: &Args) -> datumesh_core::Args {
@@ -399,6 +421,30 @@ fn stop(e: EvalError) -> Stop<EvalError> {
 
 fn version(i: datumesh_engine::Input) -> Version {
     Version { value: i.value, receipt_hash: i.receipt_hash, tx: i.tx, asof: i.asof }
+}
+
+/// A slice's pattern as the engine takes it.
+fn slice_pattern(slice: &SliceKey) -> SlicePattern {
+    let pattern = |p: &PatternArg| match p {
+        PatternArg::Value(v) => Pattern::Value(v.clone()),
+        PatternArg::Open => Pattern::Open,
+        PatternArg::Range(lo, hi) => Pattern::Range { lo: lo.clone(), hi: hi.clone() },
+    };
+    slice.args.iter().map(|(k, p)| (k.clone(), pattern(p))).collect()
+}
+
+/// A member as a world gives it.
+fn member(m: datumesh_engine::Member) -> Result<(Args, Version), Stop<EvalError>> {
+    let mut args = Args::new();
+    for (k, a) in m.args {
+        match a {
+            Arg::Value(s) => {
+                args.insert(k, s);
+            }
+            Arg::Slice => return Err(Stop::Code(Code::Type)),
+        }
+    }
+    Ok((args, version(m.input)))
 }
 
 impl World for EngineWorld<'_> {
@@ -422,39 +468,27 @@ impl World for EngineWorld<'_> {
     }
 
     fn members(&mut self, slice: &SliceKey) -> Result<Vec<(Args, Version)>, Stop<EvalError>> {
-        let pattern: SlicePattern = slice
-            .args
-            .iter()
-            .map(|(k, p)| {
-                let p = match p {
-                    PatternArg::Value(v) => Pattern::Value(v.clone()),
-                    PatternArg::Open => Pattern::Open,
-                    PatternArg::Range(lo, hi) => Pattern::Range { lo: lo.clone(), hi: hi.clone() },
-                };
-                (k.clone(), p)
-            })
-            .collect();
-        let members = self.inputs.read_slice(&slice.name, &pattern).map_err(stop)?;
-        let mut out = Vec::with_capacity(members.len());
-        for m in members {
-            let mut args = Args::new();
-            for (k, a) in m.args {
-                match a {
-                    Arg::Value(s) => {
-                        args.insert(k, s);
-                    }
-                    Arg::Slice => return Err(Stop::Code(Code::Type)),
-                }
-            }
-            out.push((args, version(m.input)));
-        }
-        Ok(out)
+        self.inputs.read_slice(&slice.name, &slice_pattern(slice)).map_err(stop)?.into_iter().map(member).collect()
+    }
+
+    fn members_at(&mut self, slice: &SliceKey, cells: &[Args]) -> Result<Vec<(Args, Version)>, Stop<EvalError>> {
+        let cells: Vec<datumesh_core::Args> = cells.iter().map(core_args).collect();
+        let members = self.inputs.read_slice_at(&slice.name, &slice_pattern(slice), &cells).map_err(stop)?;
+        members.into_iter().map(member).collect()
     }
 
     fn versions(&mut self, cell: &CellKey, from: &str, to: &str) -> Result<Vec<Version>, Stop<EvalError>> {
         let args = core_args(&cell.args);
         let vs = self.inputs.read_versions(&cell.name, &args, from, to).map_err(stop)?;
         Ok(vs.into_iter().map(version).collect())
+    }
+
+    fn wrong_type(&mut self, name: &str, declared: datumesh_core::Type, given: datumesh_core::Type) {
+        self.wrong = Some(format!(
+            "{name} returns {}, and a stored value of it is of type {}",
+            declared.as_str(),
+            given.as_str()
+        ));
     }
 
     fn charge(&mut self, n: u64) -> Result<(), Code> {
