@@ -1027,7 +1027,7 @@ impl Resolver<'_> {
                 }
             }
         }
-        if param == "aggregate" && (callee == "scan" || callee == "window") {
+        if param == "aggregate" && (callee == "scan" || callee == "window" || callee == "group") {
             let word = match v {
                 PVal::Expr(x) => match self.tree.get(*x) {
                     PNode::Var(w) | PNode::KeyLit(w) => Some(w.to_ascii_lowercase()),

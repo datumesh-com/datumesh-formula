@@ -96,6 +96,8 @@ pub struct Compiled {
     pub asof_dependent: bool,
     /// The checker's type of every node (indexed by node id), for the evaluator.
     pub(crate) types: Vec<Option<Ty>>,
+    /// The classes of the link of each `via` whose values are object keys (15.13), by node.
+    pub(crate) via_classes: std::collections::BTreeMap<NodeId, Vec<String>>,
 }
 
 impl Compiled {
@@ -337,5 +339,6 @@ pub fn define(source: &str, env: &Env) -> Result<Compiled, Error> {
         returns,
         asof_dependent: checked.asof_dependent,
         types: checked.types,
+        via_classes: checked.via_classes,
     })
 }

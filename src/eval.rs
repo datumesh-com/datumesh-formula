@@ -694,6 +694,14 @@ impl<W: World + ?Sized> Eval<'_, W> {
         self.obs.branch_taken(id, arm);
     }
 
+    /// The classes of the link of the `via` at `id`, when its values are object keys (15.13).
+    fn via_classes(&self, id: NodeId) -> Option<&Vec<String>> {
+        match &self.over {
+            Some(c) => c.via_classes.get(&id),
+            None => self.c.via_classes.get(&id),
+        }
+    }
+
     fn ty(&self, id: NodeId) -> Option<&Ty> {
         match &self.over {
             Some(c) => c.type_of(id),
@@ -1191,6 +1199,9 @@ impl<W: World + ?Sized> Eval<'_, W> {
             return self.by_slice(id, f, args);
         }
         match f {
+            "group" => self.group(id, args),
+            "via" => self.via(id, args, false),
+            "recorded" => self.via(id, args, true),
             "at" | "latest" | "last_before" | "first_after" | "nearest" | "within" | "interpolate" => {
                 self.lookup(id, f, args, named)
             }
@@ -1680,6 +1691,153 @@ impl<W: World + ?Sized> Eval<'_, W> {
         }
         let keys = self.keys_of(id);
         Ok(V::Slice(Rc::new(SliceV { keys, members: results })))
+    }
+
+    /// `group(slice, by, aggregate)` (15.7, 15.13). Each member of `slice` joins the member of `by` with the same
+    /// values for `by`'s open arguments; one without is `E_FORMULA_ABSENT`. The members with one value of `by`
+    /// and of each other key form a group, whose value is the aggregate of its members' values in key order.
+    /// Charged: n for the n members of `slice` (`median`: n times the bit length of n), besides both reads.
+    fn group(&mut self, id: NodeId, args: &[NodeId]) -> R<V, W::Error> {
+        let s = self.slice_of(args[0])?;
+        let b = self.slice_of(args[1])?;
+        let Node::Agg(agg) = self.c.ast.node(args[2]) else { return Err(Code::Enum.into()) };
+        let agg = agg.clone();
+        let n = s.members.len() as u64;
+        self.charge(if agg == "median" { n * (64 - n.leading_zeros() as u64) } else { n })?;
+        let mut join_pos = Vec::with_capacity(b.keys.len());
+        for bk in &b.keys {
+            join_pos.push(s.keys.iter().position(|k| k.name == bk.name).ok_or(Stop::Code(Code::Join))?);
+        }
+        // The result's keys, ascending by name: `by`, and the slice's keys that `by` does not have.
+        let keys = self.keys_of(id);
+        let from: Vec<Option<usize>> = keys
+            .iter()
+            .map(|k| if k.name == "by" { None } else { s.keys.iter().position(|x| x.name == k.name) })
+            .collect();
+        if from.iter().zip(&keys).any(|(f, k)| f.is_none() && k.name != "by") {
+            return Err(Code::Join.into());
+        }
+        let mut index: Vec<&(Vec<V>, V)> = b.members.iter().collect();
+        index.sort_by(|x, y| cmp_keys(&x.0, &y.0));
+        let mut rows: Vec<(Vec<V>, V)> = Vec::with_capacity(s.members.len());
+        for (key, val) in &s.members {
+            let join: Vec<V> = join_pos.iter().map(|&p| key[p].clone()).collect();
+            let Ok(at) = index.binary_search_by(|(k, _)| cmp_keys(k, &join)) else {
+                return Err(Code::Absent.into());
+            };
+            let by = &index[at].1;
+            let gk: Vec<V> = from.iter().map(|f| f.map_or_else(|| by.clone(), |p| key[p].clone())).collect();
+            rows.push((gk, val.clone()));
+        }
+        // Stable: the members of a group stay in the key order of `slice`.
+        rows.sort_by(|x, y| cmp_keys(&x.0, &y.0));
+        let unit = num_unit(self.ty(args[0])).cloned();
+        let mut members = Vec::new();
+        let mut i = 0;
+        while i < rows.len() {
+            let mut j = i;
+            while j < rows.len() && cmp_keys(&rows[j].0, &rows[i].0) == std::cmp::Ordering::Equal {
+                j += 1;
+            }
+            let vals: Vec<V> = rows[i..j].iter().map(|(_, v)| v.clone()).collect();
+            members.push((rows[i].0.clone(), aggregate(&agg, &vals, unit.as_ref())?));
+            i = j;
+        }
+        Ok(V::Slice(Rc::new(SliceV { keys, members })))
+    }
+
+    /// `via(link, target)` (15.13): each member of `link` takes the value of `target` at the thing it names. The
+    /// target is read once, as a whole, and looked up by its sorted keys; each distinct link value is decoded
+    /// once. A member with no member of `target` is `E_FORMULA_ABSENT`; for `recorded` (15.13) each member is instead
+    /// whether `target` has one. Charged: one for each member of `link`.
+    fn via(&mut self, id: NodeId, args: &[NodeId], recorded: bool) -> R<V, W::Error> {
+        let link = self.slice_of(args[0])?;
+        self.charge(1)?; // the read node of the target
+        let (t, bound) = self.read_keeping_bound(args[1])?;
+        let V::Slice(t) = t else { return Err(Code::Type.into()) };
+        self.charge(link.members.len() as u64)?;
+        let classes = self.via_classes(id).cloned();
+        let mut seen: BTreeMap<String, Option<V>> = BTreeMap::new();
+        let mut members = Vec::with_capacity(link.members.len());
+        for (key, v) in &link.members {
+            let V::Str(text) = v else { return Err(Code::Type.into()) };
+            if !seen.contains_key(text) {
+                let found = self.via_find(&t, &bound, classes.as_deref(), text)?;
+                seen.insert(text.clone(), found);
+            }
+            let found = seen[text].clone();
+            members.push((
+                key.clone(),
+                if recorded {
+                    V::Bool(found.is_some())
+                } else {
+                    found.ok_or(Stop::Code(Code::Absent))?
+                },
+            ));
+        }
+        Ok(V::Slice(Rc::new(SliceV { keys: link.keys.clone(), members })))
+    }
+
+    /// The member of the target slice `t` at the thing the link value `text` names (15.13), if any.
+    fn via_find(
+        &self,
+        t: &SliceV,
+        bound: &[(String, Scalar)],
+        classes: Option<&[String]>,
+        text: &str,
+    ) -> R<Option<V>, W::Error> {
+        let join: Vec<V> = match classes {
+            None => vec![V::Str(text.to_string())],
+            Some(classes) => {
+                let obj = datumesh_core::parse_object_key(text).map_err(|_| Stop::Code(Code::DispatchKey))?;
+                if datumesh_core::format_object_key(&obj) != text || !classes.contains(&obj.class) {
+                    return Err(Code::DispatchKey.into());
+                }
+                let value = |name: &str| -> Result<Scalar, Code> {
+                    match obj.keys.get(name) {
+                        Some(datumesh_core::KeyValue::Scalar(sc)) => Ok(sc.clone()),
+                        Some(datumesh_core::KeyValue::Object(o)) => {
+                            Ok(Scalar::String(datumesh_core::format_object_key(o)))
+                        }
+                        _ => Err(Code::DispatchKey),
+                    }
+                };
+                // A key the target binds to another value than the object's: no member of the target.
+                let mut other = false;
+                for (name, want) in bound {
+                    other |= value(name)? != *want;
+                }
+                let mut join = Vec::with_capacity(t.keys.len());
+                for k in &t.keys {
+                    join.push(from_scalar(&value(&k.name)?)?);
+                }
+                if other {
+                    return Ok(None);
+                }
+                join
+            }
+        };
+        Ok(t.members.binary_search_by(|(k, _)| cmp_keys(k, &join)).ok().map(|at| t.members[at].1.clone()))
+    }
+
+    /// A read node of a slice (its node already charged), with the values of the arguments it binds.
+    fn read_keeping_bound(&mut self, id: NodeId) -> R<(V, Vec<(String, Scalar)>), W::Error> {
+        let Node::Read { fn_name, fn_hash, .. } = self.c.ast.node(id) else { return Err(Code::Type.into()) };
+        let (fn_name, pin) = (fn_name.clone(), fn_hash.clone());
+        let f = match &pin {
+            Some(h) => self.world.function_by_hash(h).map_err(Stop::World)?.ok_or(Stop::Code(Code::Unsupported))?,
+            None => self.binding(&fn_name, None)?.function.clone(),
+        };
+        let pattern = self.read_args(id, &f)?;
+        let bound = pattern
+            .iter()
+            .filter_map(|(k, p)| match p {
+                PatternArg::Value(v) => Some((k.clone(), v.clone())),
+                _ => None,
+            })
+            .collect();
+        let v = self.read_pattern(fn_name, f, pattern, None, None)?;
+        Ok((v, bound))
     }
 
     fn slice_of(&mut self, id: NodeId) -> R<Rc<SliceV>, W::Error> {
