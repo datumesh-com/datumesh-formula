@@ -18,6 +18,7 @@ use datumesh_core::{
 use crate::ast::{lambda_key, Ast, Node, NodeId, Op, ReadArg};
 use crate::builtins::{params, Params, AGGREGATES};
 use crate::classes::{definer, Classes, DefinerError};
+use crate::decimal::Decimal;
 use crate::env::{ArgDecl, Env, Signature, UnitDecl, UnitSide};
 use crate::names::is_name;
 use crate::parse::{BinOp, Id, PArg, PNode, PVal, Tree};
@@ -51,7 +52,7 @@ pub const MAX_NODES: usize = 65_536;
 /// Resolve a parse tree. Without an environment, aliases are errors and reads must be labelled
 /// (a printed body always is), and callees are not checked.
 pub(crate) fn resolve(tree: &Tree, env: Option<&Env>) -> Result<Ast, Error> {
-    let mut r = Resolver { tree, env, out: Vec::with_capacity(tree.nodes.len()), unbound: Vec::new() };
+    let mut r = Resolver { tree, env, out: Vec::with_capacity(tree.nodes.len()), unbound: Vec::new(), unfilled: None };
     if matches!(tree.get(tree.root), PNode::This) && env.is_some_and(|env| env.signature.returns != Type::String) {
         return Err(e(Code::Reserved, THIS_RESERVED));
     }
@@ -67,7 +68,7 @@ pub(crate) fn resolve(tree: &Tree, env: Option<&Env>) -> Result<Ast, Error> {
 /// The classes the walk of a body needs next and the environment does not have (16.3, "Links in a row"): those of
 /// the first link it cannot follow. Empty when the walk ends, or stops for another reason.
 pub(crate) fn unbound_classes(tree: &Tree, env: &Env) -> Vec<String> {
-    let mut r = Resolver { tree, env: Some(env), out: Vec::new(), unbound: Vec::new() };
+    let mut r = Resolver { tree, env: Some(env), out: Vec::new(), unbound: Vec::new(), unfilled: None };
     let _ = r.value_or_object(tree.root);
     r.unbound
 }
@@ -82,6 +83,9 @@ struct Resolver<'a> {
     out: Vec<Node>,
     /// The classes of a dispatch that the environment does not have (`unbound_classes`).
     unbound: Vec<String>,
+    /// The read that is not given its class's object list, being the slice of an `over` or the target of a
+    /// `via` or `recorded` (15.13).
+    unfilled: Option<Id>,
 }
 
 fn e(code: Code, detail: impl Into<String>) -> Error {
@@ -296,6 +300,15 @@ fn scalar_key(ty: Type, node: &Node) -> Option<Scalar> {
     }
 }
 
+/// The text of a number literal, or of one with a minus applied.
+fn literal_text(out: &[Node], x: NodeId) -> Option<&str> {
+    match &out[x as usize] {
+        Node::Num { value, .. } => Some(value),
+        Node::Op { op: Op::Neg, args } => literal_text(out, args[0]),
+        _ => None,
+    }
+}
+
 impl Resolver<'_> {
     fn push(&mut self, n: Node) -> NodeId {
         self.out.push(n);
@@ -399,9 +412,17 @@ impl Resolver<'_> {
                 }
                 self.pinned_read(name, pin, args)
             }
-            PNode::Read { name, alias, args, .. } => self.read(name, *alias, args),
+            PNode::Read { name, alias, args, .. } => {
+                let fill = self.unfilled != Some(id);
+                let read = self.read(name, *alias, args)?;
+                Ok(self.listed(read, fill))
+            }
             PNode::Call { name, args } => self.call(name, args),
-            PNode::Method { recv, name, qualified, args } => self.method(*recv, name, *qualified, args),
+            PNode::Method { recv, name, qualified, args } => {
+                let fill = self.unfilled != Some(id);
+                let read = self.method(*recv, name, *qualified, args)?;
+                Ok(self.listed(read, fill))
+            }
         }
     }
 
@@ -457,6 +478,88 @@ impl Resolver<'_> {
         };
         let bound = self.bind(&fq, sig, Vec::new(), args)?;
         Ok(self.push(Node::Read { fn_name: fq, fn_hash: None, args: bound }))
+    }
+
+    /// Slices over a class's objects (15.13): a read of the computed method `N/m` that no extent bounds along a
+    /// class key becomes `over(N/m(...), N/x(...), ...)`, with one list for each method `x` that the class's
+    /// `extent.from` names, read with the same key arguments. Any other read, and every read of a stored body
+    /// checked again, is as it was written.
+    fn listed(&mut self, read: NodeId, fill: bool) -> NodeId {
+        let Some((lists, args)) = self.object_lists(read).filter(|_| fill) else { return read };
+        let mut slices = vec![read];
+        for fn_name in lists {
+            let args = args
+                .iter()
+                .map(|(k, a)| {
+                    let a = match a {
+                        ReadArg::Expr(x) => ReadArg::Expr(self.copied(*x)),
+                        ReadArg::Range(lo, hi) => ReadArg::Range(self.copied(*lo), self.copied(*hi)),
+                        ReadArg::Open => ReadArg::Open,
+                    };
+                    (k.clone(), a)
+                })
+                .collect();
+            slices.push(self.push(Node::Read { fn_name, fn_hash: None, args }));
+        }
+        self.push(Node::Call { fn_name: "over".to_string(), args: slices, named: Vec::new() })
+    }
+
+    /// The object lists a read needs (see [`Resolver::listed`]) and its class key arguments; `None` when it
+    /// needs none, or its class has none.
+    fn object_lists(&self, read: NodeId) -> Option<(Vec<String>, Vec<(String, ReadArg)>)> {
+        let env = self.env.filter(|env| !env.stored_body && !env.evaluating)?;
+        let Node::Read { fn_name, fn_hash: None, args } = &self.out[read as usize] else { return None };
+        if args.iter().all(|(_, a)| matches!(a, ReadArg::Expr(_))) || *fn_name == env.name {
+            return None;
+        }
+        let f = env.functions.get(fn_name).filter(|f| f.lang != "stored")?;
+        let (class, m) = fn_name.rsplit_once('/')?;
+        let list = env.object_list(class).filter(|l| l.methods.get(m) == Some(&f.hash))?;
+        if !f.signature.order.as_ref().is_some_and(|o| o.starts_with(&list.keys)) {
+            return None;
+        }
+        let whole =
+            |x: NodeId| literal_text(&self.out, x).and_then(|t| Decimal::parse(t)).is_none_or(|d| d.is_integer());
+        let unbounded = |k: &String| {
+            let Some(d) = f.signature.args.get(k).filter(|d| d.extent.is_none()) else { return false };
+            match args.iter().find(|(n, _)| n == k).map(|(_, a)| a) {
+                Some(ReadArg::Open) => true,
+                Some(ReadArg::Range(lo, hi)) => {
+                    !crate::check::enumerable(d.ty) || (d.ty == Type::Number && !(whole(*lo) && whole(*hi)))
+                }
+                _ => false,
+            }
+        };
+        if !list.keys.iter().any(unbounded) {
+            return None;
+        }
+        // Each list is a stored function of exactly the class keys (16.1), known here.
+        let known = |n: &String| {
+            env.functions.get(n).is_some_and(|l| l.lang == "stored" && l.signature.order.as_ref() == Some(&list.keys))
+        };
+        if !list.from.iter().all(known) {
+            return None;
+        }
+        Some((list.from, args.iter().filter(|(k, _)| list.keys.contains(k)).cloned().collect()))
+    }
+
+    /// A copy of the expression at `root`: an AST is a tree, so a second place has nodes of its own.
+    fn copied(&mut self, root: NodeId) -> NodeId {
+        let mut nodes = std::collections::BTreeSet::new();
+        let mut todo = vec![root];
+        while let Some(x) = todo.pop() {
+            if nodes.insert(x) {
+                todo.extend(children_of(&self.out[x as usize]));
+            }
+        }
+        // Children come before their parents.
+        let mut to: BTreeMap<NodeId, NodeId> = BTreeMap::new();
+        for x in nodes {
+            let n = renamed(&self.out[x as usize], &|c| to.get(&c).copied().unwrap_or(c));
+            let id = self.push(n);
+            to.insert(x, id);
+        }
+        to.get(&root).copied().unwrap_or(root)
     }
 
     /// Bind the arguments of a read of `fq` (15.5). `pre` are arguments already bound (the keys of
@@ -1123,9 +1226,12 @@ impl Resolver<'_> {
                     return Err(e(Code::Arity, format!("{name}() takes {what} or more arguments")));
                 }
                 let mut vals = Vec::new();
-                for a in args {
+                for (i, a) in args.iter().enumerate() {
                     if let Some(l) = &a.label {
                         return Err(e(Code::ArgUnknown, format!("{name}() has no parameter {l}")));
+                    }
+                    if name == "over" && i == 0 {
+                        self.leave_unfilled(&a.value);
                     }
                     vals.push(self.value(&a.value)?);
                 }
@@ -1199,6 +1305,12 @@ impl Resolver<'_> {
         }
     }
 
+    fn leave_unfilled(&mut self, v: &PVal) {
+        if let PVal::Expr(x) = v {
+            self.unfilled = Some(*x);
+        }
+    }
+
     fn value(&mut self, v: &PVal) -> Result<NodeId, Error> {
         if let PVal::Expr(x) = v {
             if matches!(self.tree.get(*x), PNode::Lambda(..)) {
@@ -1237,6 +1349,10 @@ impl Resolver<'_> {
                     format!("the aggregate of {callee}() is one of sum, count, mean, min, max, first, last, median, stdev, stdev_p"),
                 )),
             };
+        }
+        // The target of a link is a read of a stored function (15.13).
+        if param == "target" {
+            self.leave_unfilled(v);
         }
         // A branch of if(c, a, b) may be an object (16.3).
         if callee == "if" && param != "condition" {

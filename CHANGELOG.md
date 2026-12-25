@@ -2,6 +2,18 @@
 
 All notable changes to `datumesh-formula`.
 
+## Unreleased: slices over a class's objects (the class layer, SPEC 15.13, 16.1; provisional)
+
+Requires the unreleased datumesh-core with `ClassExtent::from`.
+
+- **`over(read, list, ...)`**: the slice `read` at the keys of the lists, each a slice. Every key must have a member, else
+  `E_FORMULA_ABSENT`.
+- **An open class key of a computed method ranges over the class's objects** when the class says how they are listed
+  (`extent.from`): define writes the lists into the body as an `over`. Only a read that was `E_FORMULA_UNBOUNDED` is
+  changed, never the target of `via` or `recorded`, and never a stored body.
+- **`World::members_at`**, the cells an `over` reads. Provided as `E_FORMULA_UNSUPPORTED`; the memory world has it, the
+  engine's world not yet.
+
 ## Unreleased: late binding and `super` (the class layer, SPEC 16.3)
 
 Requires the unreleased datumesh-core with `ClassEnv::allow_generated`.

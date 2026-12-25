@@ -168,6 +168,7 @@ pub const BUILTINS: &[&str] = &[
     "group",
     "via",
     "recorded",
+    "over",
     "at",
     "latest",
     "last_before",

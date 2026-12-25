@@ -24,7 +24,7 @@ use datumesh_core::json::{self, Value};
 use datumesh_core::{is_reserved_method, ClassDescriptor, ClassEnv, FunctionDescriptor};
 
 use crate::classes::definer;
-use crate::env::{Env, EnvError, Function, Signature};
+use crate::env::{Env, EnvError, Function, ObjectList, Signature};
 use crate::parse::Tree;
 use crate::{check_descriptor, define_tree, Code, Compiled, DefineError, Error};
 
@@ -288,6 +288,40 @@ fn load_links(env: &mut Env, tree: &Tree, callees: &dyn Callees, at: &str) -> Re
     }
 }
 
+/// The object lists of the classes whose computed methods the body reads (16.1, 15.13): for a class that is
+/// loaded, the list's functions; for one that is not, being read by a method's plain name only, its list too,
+/// which is kept apart from the classes ([`Env::object_list`]).
+fn load_lists(env: &mut Env, callees: &dyn Callees, at: &str) -> Result<(), DefineError> {
+    let mut wanted: Vec<String> = env.classes.names().filter_map(|c| env.object_list(c)).flat_map(|l| l.from).collect();
+    let read: BTreeSet<String> = env
+        .functions
+        .iter()
+        .filter(|(_, f)| f.lang != "stored")
+        .filter_map(|(n, _)| n.rsplit_once('/').map(|(class, _)| class.to_string()))
+        .filter(|class| env.classes.get(class).is_none())
+        .collect();
+    for class in read {
+        let Some(c) = callees.bound_class(&class, at).map_err(DefineError::Callees)? else { continue };
+        let named = |m: &str| {
+            let d = definer(&c.descriptor, m, |h| callees.class_descriptor(h), |h| callees.class_name(h)).ok()?;
+            Some(format!("{}/{m}", d.as_deref().unwrap_or(&class)))
+        };
+        if let Some(list) = ObjectList::of(&c.descriptor, named) {
+            wanted.extend(list.from.iter().cloned());
+            env.lists.insert(class, list);
+        }
+    }
+    for name in wanted {
+        if env.functions.contains_key(&name) {
+            continue;
+        }
+        if let Some(f) = callees.callee(&name, at).map_err(DefineError::Callees)? {
+            env.add_function(&name, &f.descriptor).map_err(|e| DefineError::Callees(e.0))?;
+        }
+    }
+    Ok(())
+}
+
 /// The parent of a method's class, for `super` (16.3): the parent class, by its name (from the
 /// callees), with its methods' functions by their hashes, each under a name made of its name and
 /// hash, so that a pinned read finds it by hash (the binding of `P/m` may be another function).
@@ -452,6 +486,7 @@ fn define_in(
         }
     }
     load_links(&mut env, tree, callees, at)?;
+    load_lists(&mut env, callees, at)?;
     let compiled = define_tree(tree, &env)?;
     let value = descriptor_value(&compiled.body, &compiled.inputs, signature);
     let descriptor = FunctionDescriptor::from_value(&value).map_err(DefineError::Descriptor)?;
@@ -596,7 +631,8 @@ pub struct ClassDraft {
 
 impl ClassDraft {
     /// Read `{"keys": {...}, "order": [...], "parent": "<class hash>"?, "methods": {name: signature | function hash}}`,
-    /// and the class's other members (`steward`, `final`, ...), which only [`define_subclasses`] reads.
+    /// and the class's other members (`steward`, `final`, ...), of which `extent` gives the draft's objects their
+    /// list (15.13) and the rest only [`define_subclasses`] reads.
     pub fn from_value(v: &Value) -> Result<ClassDraft, EnvError> {
         let bad = |why: &str| EnvError(format!("class draft: {why}"));
         let keys = v.get("keys").filter(|k| matches!(k, Value::Object(_))).ok_or_else(|| bad("keys is an object"))?;
@@ -636,6 +672,13 @@ impl ClassDraft {
     ) -> Result<(ClassDescriptor, BTreeMap<String, Callee>), DefineError> {
         let mut stubs = BTreeMap::new();
         let mut hashes = Vec::new();
+        // A method the class's list of objects is made from is stored (16.1), and a stored function is known by
+        // its signature.
+        let extent = self.others.iter().find(|(k, _)| k == "extent").map(|(_, x)| x);
+        let listed = |m: &str| match extent.and_then(|x| x.get("from")) {
+            Some(Value::Array(from)) => from.iter().any(|f| f.as_str() == Some(m)),
+            _ => false,
+        };
         for (m, sig) in &self.methods {
             if let Value::String(h) = sig {
                 let Some(descriptor) = callees.function_descriptor(h).map_err(DefineError::Callees)? else {
@@ -654,12 +697,14 @@ impl ClassDraft {
             // function's, and above all not the parent's (a stub with the parent's hash would be
             // inherited, 16.3). `code.lang` is any name, so the stub's is `draft_stub`, which no
             // language runs, and its body names the method: no published function has this content.
+            let (body, lang) =
+                if listed(m) { (String::new(), "stored") } else { (format!("{class}/{m}"), "draft_stub") };
             let stub = Value::Object(vec![
                 (
                     "code".to_string(),
                     Value::Object(vec![
-                        ("body".to_string(), Value::String(format!("{class}/{m}"))),
-                        ("lang".to_string(), Value::String("draft_stub".to_string())),
+                        ("body".to_string(), Value::String(body)),
+                        ("lang".to_string(), Value::String(lang.to_string())),
                     ]),
                 ),
                 ("inputs".to_string(), Value::Array(Vec::new())),
@@ -689,6 +734,15 @@ impl ClassDraft {
         ];
         if let Some(p) = &self.parent {
             members.push(("parent".to_string(), Value::String(p.clone())));
+        }
+        // The class's list of objects (16.1), for a slice of its own methods (15.13). One that is not right is
+        // `define_class`'s to refuse.
+        if let Some(extent) = extent {
+            let mut with = members.clone();
+            with.push(("extent".to_string(), extent.clone()));
+            if let Ok(desc) = ClassDescriptor::from_value(&Value::Object(with)) {
+                return Ok((desc, stubs));
+            }
         }
         let desc = ClassDescriptor::from_value(&Value::Object(members))
             .map_err(|e| DefineError::Formula(Error::new(Code::Syntax, e.to_string())))?;

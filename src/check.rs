@@ -1039,6 +1039,12 @@ impl Checker<'_> {
     }
 
     fn read(&mut self, id: NodeId) -> Result<Ty, Error> {
+        self.read_with(id, true)
+    }
+
+    /// A read; `bounded` when its open arguments need an extent (15.13), which those of an `over` have from its
+    /// lists.
+    fn read_with(&mut self, id: NodeId, bounded: bool) -> Result<Ty, Error> {
         let ast = self.ast;
         let Node::Read { fn_name, fn_hash, args } = ast.node(id) else { unreachable!("read") };
         if self.in_lambda > 0 {
@@ -1165,8 +1171,8 @@ impl Checker<'_> {
             }
         }
         // Extents (15.13).
-        if !keys.is_empty() && lang != "stored" {
-            self.extents(fn_name, sig, args)?;
+        if bounded && !keys.is_empty() && lang != "stored" {
+            self.extents(fn_name, sig, args, &[])?;
         }
         let elem = match sig.returns {
             Type::Number => Ty::Num(match &sig.returns_unit {
@@ -1228,23 +1234,33 @@ impl Checker<'_> {
         })
     }
 
-    /// Open and ranged arguments over a function that is not `stored` (15.13).
-    fn extents(&self, fn_name: &str, sig: &Signature, args: &[(String, ReadArg)]) -> Result<(), Error> {
+    /// Open and ranged arguments over a function that is not `stored` (15.13), but those in `listed`, whose
+    /// values a list gives.
+    fn extents(
+        &self,
+        fn_name: &str,
+        sig: &Signature,
+        args: &[(String, ReadArg)],
+        listed: &[KeyTy],
+    ) -> Result<(), Error> {
         let mut cells: u128 = 1;
-        for (name, a) in args {
+        for (name, a) in args.iter().filter(|(n, _)| !listed.iter().any(|k| k.name == *n)) {
             let decl = &sig.args[name];
             let count: u128 = match a {
                 ReadArg::Expr(_) => continue,
                 ReadArg::Open => match &decl.extent {
                     Some(x) => extent_size(decl.ty, x),
                     None => {
-                        return Err(e(Code::Unbounded, format!("{fn_name}({name}: *) has no extent")));
+                        return Err(e(
+                            Code::Unbounded,
+                            format!("{fn_name}({name}: *) has no extent: name the class's list of objects in its extent.from, or write over(read, list)"),
+                        ));
                     }
                 },
                 ReadArg::Range(lo, hi) => match &decl.extent {
                     Some(x) => extent_size(decl.ty, x),
                     None => {
-                        if !matches!(decl.ty, Type::Date | Type::Number | Type::Integer | Type::Year | Type::Month) {
+                        if !enumerable(decl.ty) {
                             return Err(e(
                                 Code::Unbounded,
                                 format!("a range over {fn_name}({name}) cannot be enumerated"),
@@ -1297,6 +1313,7 @@ impl Checker<'_> {
         match f {
             "group" => self.t_group(f, args),
             "via" | "recorded" => self.t_via(id, f, args),
+            "over" => self.t_over(f, args),
             "map" | "filter" => self.map_filter(f, args),
             "scan" | "window" => self.t_scan(id, f, args, named),
             "otherwise" => self.t_otherwise(id, f, args, named),
@@ -1941,7 +1958,7 @@ impl Checker<'_> {
             }
             Node::Call { fn_name, args, .. } => match fn_name.as_str() {
                 "via" => self.link_classes(args[1]),
-                "filter" | "last_by" | "first_by" => self.link_classes(args[0]),
+                "filter" | "last_by" | "first_by" | "over" => self.link_classes(args[0]),
                 _ => None,
             },
             Node::Var(n) => {
@@ -1966,6 +1983,8 @@ impl Checker<'_> {
             Node::Object { .. } => true,
             // A `via` or `recorded` has the target's value, not the link's.
             Node::Call { fn_name, .. } if matches!(fn_name.as_str(), "via" | "recorded") => false,
+            // Nor has an `over` its lists' values.
+            Node::Call { fn_name, args, .. } if fn_name == "over" => self.hides_classes(args[0]),
             Node::Var(n) => self.lets.iter().rev().find(|(m, _)| m == n).is_some_and(|(_, v)| self.hides_classes(*v)),
             _ => self.ast.children(id).into_iter().any(|c| self.hides_classes(c)),
         }
@@ -2057,6 +2076,57 @@ impl Checker<'_> {
         // `recorded` (15.13): the same rules, a boolean for each member of the link.
         let elem = if f == "recorded" { Box::new(Ty::Bool) } else { telem.clone() };
         Ok(Ty::Slice(elem, lkeys.clone()))
+    }
+
+    /// `over(read, list, ...)` (15.13): the slice `read` at the keys of the lists. Each list is a slice whose
+    /// open arguments are open or ranged arguments of the read, the same ones in every list; the read's other
+    /// open arguments follow the extents. The result has the type and the keys of the read.
+    fn t_over(&mut self, f: &str, args: &[NodeId]) -> Result<Ty, Error> {
+        let (ast, env) = (self.ast, self.env);
+        let Node::Read { fn_name, fn_hash: None, args: rargs } = ast.node(args[0]) else {
+            return Err(e(Code::Placement, format!("the first argument of {f}() is a read of a function")));
+        };
+        if !rargs.iter().any(|(_, a)| matches!(a, ReadArg::Open | ReadArg::Range(..))) {
+            return Err(e(Code::Placement, format!("the read of {f}() has an open argument")));
+        }
+        let t = self.read_with(args[0], false)?;
+        self.types[args[0] as usize] = Some(t.clone());
+        let Ty::Slice(_, keys) = &t else { return Err(e(Code::Placement, format!("the read of {f}() is a slice"))) };
+        let mut listed: Option<Vec<KeyTy>> = None;
+        for a in &args[1..] {
+            let l = self.node(*a)?;
+            let Ty::Slice(_, lkeys) = l else {
+                return Err(e(Code::Type, format!("{f}() takes slices as its lists")));
+            };
+            for lk in &lkeys {
+                let Some(k) = keys.iter().find(|k| k.name == lk.name && k.ty == lk.ty) else {
+                    return Err(e(
+                        Code::Join,
+                        format!("{f}(): {} of a list is not an open argument of the read with the same type", lk.name),
+                    ));
+                };
+                if k.unit != lk.unit {
+                    return Err(e(
+                        Code::Join,
+                        format!("{f}(): {} has another unit in a list than in the read", lk.name),
+                    ));
+                }
+                joinable(&k.name, &k.holds, &lk.holds, &format!("{f}()"))?;
+            }
+            match &listed {
+                Some(first) if !first.iter().map(|k| &k.name).eq(lkeys.iter().map(|k| &k.name)) => {
+                    return Err(e(Code::Join, format!("{f}(): the lists have different open arguments")));
+                }
+                Some(_) => {}
+                None => listed = Some(lkeys),
+            }
+        }
+        if env.lang_of(fn_name).unwrap_or("stored") != "stored" {
+            let sig =
+                env.signature_of(fn_name).ok_or_else(|| e(Code::Unresolved, format!("{fn_name} has no binding")))?;
+            self.extents(fn_name, sig, rargs, &listed.unwrap_or_default())?;
+        }
+        Ok(t)
     }
 
     fn along_key(&mut self, id: NodeId) -> Result<String, Error> {
@@ -2265,6 +2335,11 @@ impl Checker<'_> {
         }
         Ok(Ty::Slice(Box::new(bt), keys.clone()))
     }
+}
+
+/// Whether a range over an argument of this type is enumerated without an extent (15.13).
+pub(crate) fn enumerable(ty: Type) -> bool {
+    matches!(ty, Type::Date | Type::Number | Type::Integer | Type::Year | Type::Month)
 }
 
 /// The dimension of a lookup or scan over `keys` (15.13).

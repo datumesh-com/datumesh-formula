@@ -260,9 +260,45 @@ pub struct Env {
     /// Since the classes round (K5): the flattened class descriptors held by hash only, with no name
     /// bound (the env member `class_descriptors`). They decide whether a method is inherited.
     pub held: Vec<ClassDescriptor>,
+    /// The object lists (16.1, `extent.from`) of the classes whose computed methods the body reads by name and
+    /// that are not in `classes`, by class name. Kept apart: a class added there could change the name a parent
+    /// hash is printed with (16.3).
+    pub(crate) lists: BTreeMap<String, ObjectList>,
+}
+
+/// How a class's objects are listed (16.1, `extent.from`), for a slice of one of its computed methods (15.13).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct ObjectList {
+    /// The class keys, in class order.
+    pub(crate) keys: Vec<String>,
+    /// The class's methods and their function hashes.
+    pub(crate) methods: BTreeMap<String, String>,
+    /// The stored functions whose cells are the objects, by full name, in the order of `from`.
+    pub(crate) from: Vec<String>,
+}
+
+impl ObjectList {
+    /// The list of the class `desc`, whose method `m` is read as the function `named(m)`; `None` when it has none,
+    /// or a function cannot be named.
+    pub(crate) fn of(desc: &ClassDescriptor, named: impl Fn(&str) -> Option<String>) -> Option<ObjectList> {
+        let from = desc.extent.as_ref().map(|e| &e.from).filter(|f| !f.is_empty())?;
+        Some(ObjectList {
+            keys: desc.order.clone(),
+            methods: desc.methods.clone(),
+            from: from.iter().map(|m| named(m)).collect::<Option<_>>()?,
+        })
+    }
 }
 
 impl Env {
+    /// How the objects of `class` are listed, when the class says (16.1, `extent.from`).
+    pub(crate) fn object_list(&self, class: &str) -> Option<ObjectList> {
+        match self.classes.get(class) {
+            Some(d) => ObjectList::of(d, |m| crate::resolve::method_name(self, class, m).ok()),
+            None => self.lists.get(class).cloned(),
+        }
+    }
+
     /// The flattened descriptor with this class hash: a named class, or one held by hash only (K5).
     pub fn class_by_hash(&self, class_hash: &str) -> Option<ClassDescriptor> {
         match self.classes.by_hash(class_hash) {
@@ -284,6 +320,7 @@ impl Env {
             evaluating: false,
             pinned: BTreeMap::new(),
             held: Vec::new(),
+            lists: BTreeMap::new(),
         }
     }
 

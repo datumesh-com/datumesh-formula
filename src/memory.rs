@@ -413,6 +413,21 @@ impl MemoryWorld {
         r
     }
 
+    /// The cells of a computed function's slice, in order: every one must have a value.
+    fn computed_members(&mut self, name: &str, cells: Vec<Args>) -> Result<Vec<(Args, Version)>, Code> {
+        let asof = self.asof.clone();
+        let mut out = Vec::with_capacity(cells.len());
+        for args in cells {
+            let cell = CellKey { name: name.to_string(), args };
+            match self.version(&cell, &asof) {
+                Ok(Some(v)) => out.push((cell.args, v)),
+                Err(c) if c.is_mesh_failure() => return Err(c),
+                Ok(None) | Err(_) => return Err(Code::Absent),
+            }
+        }
+        Ok(out)
+    }
+
     fn receipt(&self, f: &Function, cell: &CellKey, o: &Outcome) -> Value {
         let s = |x: &str| Value::String(x.to_string());
         let (ns, _) = cell.name.rsplit_once('/').unwrap_or(("", &cell.name));
@@ -485,25 +500,15 @@ impl World for MemoryWorld {
                 }
             }
         } else {
-            // A computed function's slice: every cell of the extent must have a value.
-            for args in eval::extent_cells(&b.function, slice)? {
-                let cell = CellKey { name: slice.name.clone(), args };
-                match self.version(&cell, &asof) {
-                    Ok(Some(v)) => out.push((cell.args, v)),
-                    Err(c) if c.is_mesh_failure() => return Err(c.into()),
-                    Ok(None) | Err(_) => return Err(Code::Absent.into()),
-                }
-            }
+            out = self.computed_members(&slice.name, eval::extent_cells(&b.function, slice)?)?;
         }
-        out.sort_by(|a, b| {
-            for (x, y) in a.0.values().zip(b.0.values()) {
-                match eval::cmp_scalar(x, y) {
-                    std::cmp::Ordering::Equal => {}
-                    o => return o,
-                }
-            }
-            std::cmp::Ordering::Equal
-        });
+        out.sort_by(|a, b| eval::cmp_args(&a.0, &b.0));
+        self.charge(1 + out.len() as u64)?;
+        Ok(out)
+    }
+
+    fn members_at(&mut self, slice: &SliceKey, cells: &[Args]) -> Result<Vec<(Args, Version)>, Stop<Self::Error>> {
+        let out = self.computed_members(&slice.name, cells.to_vec())?;
         self.charge(1 + out.len() as u64)?;
         Ok(out)
     }

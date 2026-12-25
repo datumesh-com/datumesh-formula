@@ -219,6 +219,16 @@ pub trait World {
     /// `E_FORMULA_ABSENT` when one has no value. Costs 1 + members.
     fn members(&mut self, slice: &SliceKey) -> Result<Vec<(Args, Version)>, Stop<Self::Error>>;
 
+    /// The members of a slice of a computed function at `cells` (15.13, `over`), as of the evaluation asof: the
+    /// cells the lists of an `over` give, each within the pattern, in key order and once. Every one is evaluated,
+    /// in that order, and the first without a value is `E_FORMULA_ABSENT`; those after it are neither evaluated
+    /// nor charged. Costs 1 + members, after they are obtained. Provided: a world that cannot read so,
+    /// `E_FORMULA_UNSUPPORTED`.
+    fn members_at(&mut self, slice: &SliceKey, cells: &[Args]) -> Result<Vec<(Args, Version)>, Stop<Self::Error>> {
+        let _ = (slice, cells);
+        Err(Stop::Code(Code::Unsupported))
+    }
+
     /// The `(tx, asof)` of each stored cell matching the slice whose latest version as of the
     /// evaluation asof is a withdrawal (SPEC 8.2, since `spec-0.7.0`, D123): such a withdrawal left a
     /// member out of the read, so it counts for the receipt's time as an input does, though it is no
@@ -1193,9 +1203,14 @@ impl<W: World + ?Sized> Eval<'_, W> {
         }
         let slice = SliceKey { name: fn_name.clone(), args: pattern };
         let members = self.world.members(&slice)?;
+        self.slice_value(&f, &slice, members)
+    }
+
+    /// The value of a slice with these members, which are its lineage and count for the receipt's time.
+    fn slice_value(&mut self, f: &Function, slice: &SliceKey, members: Vec<(Args, Version)>) -> R<V, W::Error> {
         // Lineage: one entry for the slice.
         if self.track {
-            let obj = slice_object(&f, &slice);
+            let obj = slice_object(f, slice);
             let mut hashes: Vec<String> = members.iter().map(|(_, v)| v.receipt_hash.clone()).collect();
             hashes.sort();
             hashes.dedup();
@@ -1207,7 +1222,7 @@ impl<W: World + ?Sized> Eval<'_, W> {
             self.note_version(v);
         }
         // SPEC 8.2 (D123): a withdrawal that left a member out counts for time.
-        for (tx, asof) in self.world.withdrawn_in_slice(&slice)? {
+        for (tx, asof) in self.world.withdrawn_in_slice(slice)? {
             self.note_time(&tx, &asof);
         }
         // The slice value: keys are the open and ranged arguments, ascending.
@@ -1244,6 +1259,7 @@ impl<W: World + ?Sized> Eval<'_, W> {
             "group" => self.group(id, args),
             "via" => self.via(id, args, false),
             "recorded" => self.via(id, args, true),
+            "over" => self.over_lists(args),
             "at" | "latest" | "last_before" | "first_after" | "nearest" | "within" | "interpolate" => {
                 self.lookup(id, f, args, named)
             }
@@ -1814,6 +1830,98 @@ impl<W: World + ?Sized> Eval<'_, W> {
             ));
         }
         Ok(V::Slice(Rc::new(SliceV { keys: link.keys.clone(), members })))
+    }
+
+    /// `over(read, list, ...)` (15.13): the slice `read` at the keys of the lists. The lists are evaluated first,
+    /// and only their keys are used, each once; then the read's own arguments; then its cells at those keys, times
+    /// the values of its other open arguments, in key order. A key outside a range of the read is left out. Of a
+    /// stored function the whole slice is read, and the members at the keys are taken from it. A key without a
+    /// member is `E_FORMULA_ABSENT`. Charged: the lists as they are, and the read as a slice.
+    fn over_lists(&mut self, args: &[NodeId]) -> R<V, W::Error> {
+        let mut lists = Vec::with_capacity(args.len());
+        for l in &args[1..] {
+            lists.push(self.slice_of(*l)?);
+        }
+        self.charge(1)?; // the read node
+        let Node::Read { fn_name, .. } = self.c.ast.node(args[0]) else { return Err(Code::Placement.into()) };
+        let fn_name = fn_name.clone();
+        let f = self.binding(&fn_name, None)?.function.clone();
+        let pattern = self.read_args(args[0], &f)?;
+        // The lists' keys, ascending by name in every list, as the read's types.
+        let names: Vec<String> = lists[0].keys.iter().map(|k| k.name.clone()).collect();
+        let mut at: Vec<Vec<Scalar>> = Vec::new();
+        for l in &lists {
+            if !l.keys.iter().map(|k| &k.name).eq(&names) {
+                return Err(Code::Join.into());
+            }
+            for (key, _) in &l.members {
+                let mut tuple = Vec::with_capacity(names.len());
+                for (name, v) in names.iter().zip(key) {
+                    let d = f.signature.args.get(name).ok_or(Stop::Code(Code::Join))?;
+                    tuple.push(typed(v, d.ty)?);
+                }
+                at.push(tuple);
+            }
+        }
+        let mut inside = Vec::with_capacity(names.len());
+        for name in &names {
+            inside.push(match pattern.get(name) {
+                Some(PatternArg::Range(lo, hi)) => Some((lo.clone(), hi.clone())),
+                Some(PatternArg::Open) => None,
+                _ => return Err(Code::Join.into()),
+            });
+        }
+        at.retain(|t| {
+            t.iter().zip(&inside).all(|(v, r)| {
+                r.as_ref().is_none_or(|(lo, hi)| {
+                    cmp_scalar(v, lo) != std::cmp::Ordering::Less && cmp_scalar(v, hi) != std::cmp::Ordering::Greater
+                })
+            })
+        });
+        at.sort_by(|a, b| cmp_scalars(a, b));
+        at.dedup();
+        if f.lang == "stored" {
+            return self.members_of_stored(fn_name, f, pattern, &names, &at);
+        }
+        let slice = SliceKey { name: fn_name, args: pattern };
+        let cells = listed_cells(&f, &slice, &names, &at)?;
+        let members = self.world.members_at(&slice, &cells)?;
+        self.slice_value(&f, &slice, members)
+    }
+
+    /// The members of a stored slice, read whole, at the keys `at` of its open arguments `names`.
+    fn members_of_stored(
+        &mut self,
+        fn_name: String,
+        f: Arc<Function>,
+        pattern: BTreeMap<String, PatternArg>,
+        names: &[String],
+        at: &[Vec<Scalar>],
+    ) -> R<V, W::Error> {
+        let V::Slice(whole) = self.read_pattern(fn_name, f, pattern, None, None)? else {
+            return Err(Code::Type.into());
+        };
+        let mut wanted = Vec::with_capacity(at.len());
+        for t in at {
+            wanted.push(t.iter().map(from_scalar).collect::<Result<Vec<V>, Code>>()?);
+        }
+        let mut pos = Vec::with_capacity(names.len());
+        for n in names {
+            pos.push(whole.keys.iter().position(|k| k.name == *n).ok_or(Stop::Code(Code::Join))?);
+        }
+        let mut found = vec![false; wanted.len()];
+        let mut members = Vec::with_capacity(wanted.len());
+        for (key, v) in &whole.members {
+            let tuple: Vec<V> = pos.iter().map(|&p| key[p].clone()).collect();
+            if let Ok(i) = wanted.binary_search_by(|w| cmp_keys(w, &tuple)) {
+                found[i] = true;
+                members.push((key.clone(), v.clone()));
+            }
+        }
+        if found.contains(&false) {
+            return Err(Code::Absent.into());
+        }
+        Ok(V::Slice(Rc::new(SliceV { keys: whole.keys.clone(), members })))
     }
 
     /// The member of the target slice `t` at the thing the link value `text` names (15.13), if any.
@@ -2673,28 +2781,7 @@ fn fixed(x: &Decimal, digits: &Decimal) -> Result<String, Code> {
 pub fn extent_cells(f: &Function, slice: &SliceKey) -> Result<Vec<Args>, Code> {
     let mut lists: Vec<(String, Vec<Scalar>)> = Vec::new();
     for (name, p) in &slice.args {
-        let decl = f.signature.args.get(name).ok_or(Code::Absent)?;
-        let values: Vec<Scalar> = match p {
-            PatternArg::Value(v) => vec![v.clone()],
-            PatternArg::Open | PatternArg::Range(..) => {
-                let mut vals = match &decl.extent {
-                    Some(x) => extent_values(decl.ty, x)?,
-                    None => match p {
-                        PatternArg::Range(lo, hi) => range_values(decl.ty, lo, hi)?,
-                        _ => return Err(Code::Unbounded),
-                    },
-                };
-                if let PatternArg::Range(lo, hi) = p {
-                    vals.retain(|v| {
-                        cmp_scalar(v, lo) != std::cmp::Ordering::Less
-                            && cmp_scalar(v, hi) != std::cmp::Ordering::Greater
-                    });
-                }
-                vals.sort_by(cmp_scalar);
-                vals
-            }
-        };
-        lists.push((name.clone(), values));
+        lists.push((name.clone(), argument_values(f, name, p)?));
     }
     let total: u128 = lists.iter().map(|(_, v)| v.len() as u128).product();
     if total > 1_048_576 {
@@ -2713,6 +2800,59 @@ pub fn extent_cells(f: &Function, slice: &SliceKey) -> Result<Vec<Args>, Code> {
         out = next;
     }
     Ok(out)
+}
+
+/// The values of one argument of a slice over a function that is not `stored` (15.13), ascending.
+fn argument_values(f: &Function, name: &str, p: &PatternArg) -> Result<Vec<Scalar>, Code> {
+    let decl = f.signature.args.get(name).ok_or(Code::Absent)?;
+    if let PatternArg::Value(v) = p {
+        return Ok(vec![v.clone()]);
+    }
+    let mut vals = match (&decl.extent, p) {
+        (Some(x), _) => extent_values(decl.ty, x)?,
+        (None, PatternArg::Range(lo, hi)) => range_values(decl.ty, lo, hi)?,
+        (None, _) => return Err(Code::Unbounded),
+    };
+    if let PatternArg::Range(lo, hi) = p {
+        vals.retain(|v| {
+            cmp_scalar(v, lo) != std::cmp::Ordering::Less && cmp_scalar(v, hi) != std::cmp::Ordering::Greater
+        });
+    }
+    vals.sort_by(cmp_scalar);
+    Ok(vals)
+}
+
+/// The cells of an `over` (15.13): each of the key tuples `at` of the arguments `names`, times the values of the
+/// slice's other arguments, in key order; `E_FORMULA_UNBOUNDED` beyond 1,048,576 cells.
+fn listed_cells(f: &Function, slice: &SliceKey, names: &[String], at: &[Vec<Scalar>]) -> Result<Vec<Args>, Code> {
+    let mut others: Vec<(&String, Vec<Scalar>)> = Vec::new();
+    for (name, p) in slice.args.iter().filter(|(n, _)| !names.contains(n)) {
+        others.push((name, argument_values(f, name, p)?));
+    }
+    let total: u128 = others.iter().map(|(_, v)| v.len() as u128).product::<u128>() * at.len() as u128;
+    if total > 1_048_576 {
+        return Err(Code::Unbounded);
+    }
+    let mut out: Vec<Args> = at.iter().map(|t| names.iter().cloned().zip(t.iter().cloned()).collect()).collect();
+    for (name, values) in others {
+        let with = |a: &Args, v: &Scalar| {
+            let mut b = a.clone();
+            b.insert(name.clone(), v.clone());
+            b
+        };
+        out = out.iter().flat_map(|a| values.iter().map(move |v| with(a, v))).collect();
+    }
+    out.sort_by(|a, b| cmp_args(a, b));
+    Ok(out)
+}
+
+/// The key order of two cells of one slice (15.13): by the arguments, ascending by name.
+pub(crate) fn cmp_args(a: &Args, b: &Args) -> std::cmp::Ordering {
+    a.values().zip(b.values()).map(|(x, y)| cmp_scalar(x, y)).find(|o| o.is_ne()).unwrap_or(std::cmp::Ordering::Equal)
+}
+
+fn cmp_scalars(a: &[Scalar], b: &[Scalar]) -> std::cmp::Ordering {
+    a.iter().zip(b).map(|(x, y)| cmp_scalar(x, y)).find(|o| o.is_ne()).unwrap_or(std::cmp::Ordering::Equal)
 }
 
 fn extent_values(ty: Type, x: &Extent) -> Result<Vec<Scalar>, Code> {
