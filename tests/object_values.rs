@@ -196,7 +196,7 @@ fn in_if_and_let() {
     assert_eq!(value_text(&r), enc("Bob"));
     let r = meth(
         &w,
-        "count(filter(books.example.org/row_customer(company: company, row: *), c -> c != this))",
+        "count(filter(books.example.org/row_customer(company: company, row: *), c -> c <> this))",
         COUNT,
         QUOTED,
     )
