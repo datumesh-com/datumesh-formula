@@ -191,7 +191,7 @@ fn a_subclass_with_a_day_of_its_own_has_both() {
 }
 
 fn refused(signature: &Value, day: &str) -> String {
-    let e = applying_from("balance", "super.balance(day) + 10", signature, &keys(), day).err().expect("refused");
+    let e = applying_from("balance", "super.balance(day) + 10", signature, &keys(), day).expect_err("refused");
     assert_eq!(e.code(), "E_CLASS_METHOD", "{e}");
     e.to_string()
 }
@@ -212,9 +212,9 @@ fn the_refusals() {
 /// is refused: the wrapping must not make it valid.
 #[test]
 fn a_syntax_error_in_the_override_is_its_own() {
-    let e = applying_from("balance", "super.balance(day) +", &sig_day(), &keys(), "2026-01-03").err().expect("refused");
+    let e = applying_from("balance", "super.balance(day) +", &sig_day(), &keys(), "2026-01-03").expect_err("refused");
     assert!(e.code().starts_with("E_FORMULA_"), "{e}");
-    let e = applying_from("balance", "1) + (2", &sig_day(), &keys(), "2026-01-03").err().expect("refused");
+    let e = applying_from("balance", "1) + (2", &sig_day(), &keys(), "2026-01-03").expect_err("refused");
     assert_ne!(e.code(), "E_CLASS_MEMBER", "{e}");
 }
 
@@ -228,6 +228,6 @@ fn a_month_and_a_year_argument() {
     let year = sig(&[("account", KEY_S), ("y", r#"{"type":"year","valid":false,"view":true}"#)], ONE);
     applying_from("balance", "super.balance(y) + 1", &parse(&year), &keys(), "2026").unwrap_or_else(|e| panic!("{e}"));
     let e =
-        applying_from("balance", "super.balance(y) + 1", &parse(&year), &keys(), "2026-01-01").err().expect("refused");
+        applying_from("balance", "super.balance(y) + 1", &parse(&year), &keys(), "2026-01-01").expect_err("refused");
     assert_eq!(e.code(), "E_CLASS_METHOD", "{e}");
 }

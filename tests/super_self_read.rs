@@ -218,7 +218,7 @@ fn a_new_method_with_nothing_overridden_reads_the_parents_cell() {
 #[test]
 fn a_circle_that_changes_no_argument_is_refused() {
     let (mut w, ph) = world();
-    let e = try_sub(&mut w, &ph, &[("moves", "this.balance(day) + 1")]).err().expect("refused");
+    let e = try_sub(&mut w, &ph, &[("moves", "this.balance(day) + 1")]).expect_err("refused");
     assert_eq!(e.code(), "E_CLASS_METHOD", "{e}");
     let words: Vec<String> =
         e.to_string().split(|c: char| !(c.is_alphanumeric() || c == '_')).map(str::to_string).collect();

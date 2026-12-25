@@ -170,7 +170,7 @@ fn without_a_list_it_stays_unbounded_and_says_what_to_do() {
     }
     w.classes.insert(ROW.to_string(), c);
     let env = w.env(F, &sig(&[], ONE));
-    let e = define("sum(books.example.org/row/total(row: *))", &env).err().expect("refused");
+    let e = define("sum(books.example.org/row/total(row: *))", &env).expect_err("refused");
     assert_eq!(e.code.as_str(), "E_FORMULA_UNBOUNDED");
     assert!(e.detail.contains("from") && e.detail.contains("over"), "the refusal says what to do: {}", e.detail);
     // an open argument that is no class key: unbounded, as today, with the list in place
