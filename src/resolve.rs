@@ -826,10 +826,11 @@ impl Resolver<'_> {
         }
         let pre = self.pre_keys(&obj, &order[..k])?;
         let bound = self.bind(&fq, Some(sig), pre, args)?;
-        // With every argument the method's own, unchanged, it is the cell itself, which can only go in a circle.
+        // With every argument the method's own, unchanged, it is the cell itself, which can only go in a circle: refused
+        // while the method is first written (K7). Where the method is bound already it is read as any other.
         let same = |x: NodeId, n: &str| matches!(&self.out[x as usize], Node::Var(v) if v == n);
         let unchanged = bound.iter().all(|(n, a)| matches!(a, ReadArg::Expr(x) if same(*x, n)));
-        if own && unchanged {
+        if own && unchanged && !env.functions.contains_key(&fq) {
             return Err(e(Code::Cycle, format!("{fq} reads itself with its own arguments, unchanged (16.3)")));
         }
         Ok(self.push(Node::Read { fn_name: fq, fn_hash: None, args: bound }))

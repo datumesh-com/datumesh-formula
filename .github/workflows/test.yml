@@ -30,8 +30,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install ${{ matrix.toolchain }} --profile minimal && rustup default ${{ matrix.toolchain }}
-      - run: cargo test --locked # default features: the engine tests on PostgreSQL too
-      - run: cargo test --no-default-features --locked # the language alone
+      - run: cargo test --locked --no-fail-fast # default features: the engine tests on PostgreSQL too
+      - run: cargo test --no-default-features --locked --no-fail-fast # the language alone
 
   lint:
     runs-on: ubuntu-latest
