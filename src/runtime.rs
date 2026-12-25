@@ -74,7 +74,8 @@ struct Prepared {
 /// The formula runtime: `Engine::builder(..).runtime(Arc::new(FormulaRuntime::new(store)))`.
 pub struct FormulaRuntime {
     callees: Arc<dyn Callees + Send + Sync>,
-    prepared: Mutex<HashMap<String, Arc<Prepared>>>,
+    /// By function hash, with the descriptor of that hash.
+    prepared: Mutex<HashMap<String, (Arc<FunctionDescriptor>, Arc<Prepared>)>>,
     /// Descriptors compiled against the bindings an evaluation saw: (function hash, callee
     /// hashes) to the compiled body.
     prepared_at: Mutex<HashMap<PreparedKey, Arc<Prepared>>>,
@@ -175,11 +176,19 @@ impl FormulaRuntime {
         Ok(())
     }
 
-    /// The descriptor checked against its callees as bound now, compiled.
-    fn prepare(&self, d: &FunctionDescriptor, name: &str) -> Result<Arc<Prepared>, DefineError> {
+    /// The descriptor checked against its callees as bound now, compiled. `claimed` is the function hash the cell gives:
+    /// what is held under it is used when its descriptor is equal to `d`, so `d` is not hashed at every evaluation (an
+    /// extent makes it long) and the claim is not taken on its word.
+    fn prepare(&self, d: &FunctionDescriptor, name: &str, claimed: &str) -> Result<Arc<Prepared>, DefineError> {
+        let held = |hash: &str| self.prepared.lock().unwrap_or_else(|p| p.into_inner()).get(hash).cloned();
+        if let Some((of, p)) = held(claimed) {
+            if *of == *d {
+                return Ok(p);
+            }
+        }
         let fn_hash = d.hash();
-        if let Some(p) = self.prepared.lock().unwrap_or_else(|p| p.into_inner()).get(&fn_hash) {
-            return Ok(p.clone());
+        if let Some((_, p)) = held(&fn_hash) {
+            return Ok(p);
         }
         let value = d.to_value();
         let function = Arc::new(Function::from_value(&value).map_err(|e| DefineError::Callees(e.0))?);
@@ -202,7 +211,8 @@ impl FormulaRuntime {
         let compiled = Arc::new(check_descriptor(name, &value, &env)?);
         let p = Arc::new(Prepared { function, env, compiled });
         // Errors are not kept: a later binding may cure them.
-        self.prepared.lock().unwrap_or_else(|p| p.into_inner()).insert(fn_hash, p.clone());
+        let held = (Arc::new(d.clone()), p.clone());
+        self.prepared.lock().unwrap_or_else(|p| p.into_inner()).insert(fn_hash, held);
         Ok(p)
     }
 
@@ -322,7 +332,7 @@ impl Runtime for FormulaRuntime {
     ) -> Result<Scalar, EvalError> {
         self.counters.attempts.fetch_add(1, Ordering::Relaxed);
         let name = cell.function_name();
-        let p = match self.prepare(descriptor, &name) {
+        let p = match self.prepare(descriptor, &name, &cell.fn_hash) {
             Ok(p) => p,
             // Against the latest bindings the body does not check: against those of the asof.
             Err(DefineError::Formula(_)) => self.prepare_at(descriptor, &name, inputs)?,
