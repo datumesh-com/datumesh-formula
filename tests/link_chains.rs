@@ -62,7 +62,7 @@ fn world() -> W {
     class(&mut w, D, &[("to_e", &[E])]);
     class(&mut w, E, &[]);
     let link = |w: &mut W, f: &str, from: &str, to: String| {
-        w.put_s(&format!("{f}"), &[("k", from)], "string", &to);
+        w.put_s(f, &[("k", from)], "string", &to);
     };
     link(&mut w, &format!("{A}/to_b"), "a1", key(B, "b1"));
     link(&mut w, &format!("{A}/to_any"), "a1", key(B, "b1"));

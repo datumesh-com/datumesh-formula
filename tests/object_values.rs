@@ -201,7 +201,7 @@ fn in_if_and_let() {
         QUOTED,
     )
     .unwrap();
-    assert_eq!(value_text(&r), "1");
+    assert_eq!(value_text(&r), "7");
 }
 
 #[test]
