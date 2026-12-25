@@ -313,6 +313,10 @@ pub fn method_function(
 /// whose cells they are. `None` when no class is bound to the name, it has no list, or one of the functions cannot
 /// be named. An error is the source's own failure.
 pub fn object_list(class: &str, callees: &dyn Callees, at: &str) -> Result<Option<ObjectList>, String> {
+    // A function straight under a host is no method: `calc.example.net` is not a class name (2.3).
+    if !crate::names::is_function_name(class) {
+        return Ok(None);
+    }
     let Some(c) = callees.bound_class(class, at)? else { return Ok(None) };
     let mut named = BTreeMap::new();
     for m in c.descriptor.extent.iter().flat_map(|e| &e.from) {
@@ -333,8 +337,7 @@ fn load_lists(env: &mut Env, callees: &dyn Callees, at: &str) -> Result<(), Defi
         .iter()
         .filter(|(_, f)| f.lang != "stored")
         .filter_map(|(n, _)| n.rsplit_once('/').map(|(class, _)| class.to_string()))
-        // A function straight under a host is no method: `calc.example.net` is not a class name (2.3).
-        .filter(|class| crate::names::is_function_name(class) && env.classes.get(class).is_none())
+        .filter(|class| env.classes.get(class).is_none())
         .collect();
     for class in read {
         if let Some(list) = object_list(&class, callees, at).map_err(DefineError::Callees)? {
