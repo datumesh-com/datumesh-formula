@@ -249,6 +249,11 @@ fn collect_names(
     names
 }
 
+/// The classes the walk of a parsed body needs next and `env` does not have (16.3, "Links in a row").
+pub(crate) fn unbound_classes(tree: &parse::Tree, env: &Env) -> Vec<String> {
+    deep(tree.nodes.len(), || resolve::unbound_classes(tree, env))
+}
+
 /// Run `f`, on a thread with a large stack when the body is long enough to nest deeply: the
 /// recursive descent at 256 levels needs more than the 2 MiB of a default thread in a debug
 /// build. Where threads cannot be spawned, `f` runs on the caller's stack.

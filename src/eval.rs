@@ -1165,7 +1165,7 @@ impl<W: World + ?Sized> Eval<'_, W> {
         for (k, p) in &slice.args {
             if !matches!(p, PatternArg::Value(_)) {
                 let d = &f.signature.args[k];
-                keys.push(KeyTy { name: k.clone(), ty: d.ty, unit: None, valid: d.valid });
+                keys.push(KeyTy { name: k.clone(), ty: d.ty, unit: None, valid: d.valid, holds: Vec::new() });
             }
         }
         let mut ms = Vec::with_capacity(members.len());
@@ -1967,8 +1967,9 @@ impl<W: World + ?Sized> Eval<'_, W> {
             let base = self.scope.len();
             self.scope.push((params[0].clone(), val.clone()));
             for p in &params[1..] {
-                let i = s.keys.iter().position(|k| &k.name == p).ok_or(Stop::Code(Code::LambdaParam))?;
-                self.scope.push((p.clone(), key[i].clone()));
+                let (k, name) = crate::ast::lambda_key(p);
+                let i = s.keys.iter().position(|x| x.name == k).ok_or(Stop::Code(Code::LambdaParam))?;
+                self.scope.push((name.to_string(), key[i].clone()));
             }
             let r = self.node(body);
             self.scope.truncate(base);
@@ -2177,7 +2178,7 @@ impl<W: World + ?Sized> Eval<'_, W> {
             ));
         }
         members.sort_by(|a, b| cmp_keys(&a.0, &b.0));
-        let key = KeyTy { name: "tx".to_string(), ty: Type::Instant, unit: None, valid: true };
+        let key = KeyTy { name: "tx".to_string(), ty: Type::Instant, unit: None, valid: true, holds: Vec::new() };
         Ok(V::Slice(Rc::new(SliceV { keys: vec![key], members })))
     }
 

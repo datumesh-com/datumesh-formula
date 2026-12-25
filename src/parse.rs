@@ -117,6 +117,7 @@ pub(crate) enum PNode {
         name: String,
         args: Vec<PArg>,
     },
+    /// A lambda: its parameters, a renamed key as `key: name` (15.3), and its body.
     Lambda(Vec<String>, Id),
     /// A key literal (15.15): an uppercase word, or digits and `D`, `M` or `Y`; a string in a
     /// `string` position of a read, and reserved elsewhere.
@@ -369,8 +370,8 @@ impl<'a> Parser<'a> {
         r
     }
 
-    /// `name "->"` or `"(" name *( "," name ) ")" "->"` at the cursor: the parameter names and
-    /// the number of tokens of the head.
+    /// `name "->"` or `"(" name *( "," lambda-key ) ")" "->"` at the cursor, a lambda-key being `name` or
+    /// `name ":" name`: the parameters and the number of tokens of the head.
     fn lambda_head(&self) -> Option<(Vec<String>, usize)> {
         let t = self.peek();
         if t.kind == Kind::Word && self.peek_at(1).is("->") {
@@ -384,7 +385,13 @@ impl<'a> Parser<'a> {
                 if w.kind != Kind::Word {
                     return None;
                 }
-                names.push(w.text.clone());
+                let (label, name) = (self.peek_at(k + 1), self.peek_at(k + 2));
+                if k > 1 && label.is(":") && name.kind == Kind::Word {
+                    names.push(format!("{}: {}", w.text, name.text));
+                    k += 2;
+                } else {
+                    names.push(w.text.clone());
+                }
                 let sep = self.peek_at(k + 1);
                 if sep.is(",") {
                     k += 2;

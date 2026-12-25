@@ -261,6 +261,33 @@ fn descriptor_classes(v: &Value) -> Vec<String> {
     out
 }
 
+/// The most classes one definition loads by following links (16.3, "Links in a row").
+const MAX_LINK_CLASSES: usize = 256;
+
+/// The classes a body's links lead to, from link to link (16.3, "Links in a row"): each is loaded when the walk of
+/// the body reaches it, so a definition loads what its body names and no more of the mesh. A class that `callees`
+/// does not know is left for the resolver to report.
+fn load_links(env: &mut Env, tree: &Tree, callees: &dyn Callees, at: &str) -> Result<(), DefineError> {
+    let mut asked = BTreeSet::new();
+    loop {
+        let next: Vec<String> =
+            crate::unbound_classes(tree, env).into_iter().filter(|c| asked.insert(c.clone())).collect();
+        if next.is_empty() {
+            return Ok(());
+        }
+        if asked.len() > MAX_LINK_CLASSES {
+            return Err(Error::new(
+                Code::Limit,
+                format!("the links of this body lead to more than {MAX_LINK_CLASSES} classes (16.3)"),
+            )
+            .into());
+        }
+        for class in &next {
+            load_class(env, class, callees, at)?;
+        }
+    }
+}
+
 /// The parent of a method's class, for `super` (16.3): the parent class, by its name (from the
 /// callees), with its methods' functions by their hashes, each under a name made of its name and
 /// hash, so that a pinned read finds it by hash (the binding of `P/m` may be another function).
@@ -424,6 +451,7 @@ fn define_in(
             }
         }
     }
+    load_links(&mut env, tree, callees, at)?;
     let compiled = define_tree(tree, &env)?;
     let value = descriptor_value(&compiled.body, &compiled.inputs, signature);
     let descriptor = FunctionDescriptor::from_value(&value).map_err(DefineError::Descriptor)?;
@@ -681,7 +709,7 @@ pub(crate) fn stand_in_steward(class: &str) -> Value {
 /// callees give them.
 struct DraftCallees<'a> {
     class: &'a str,
-    /// The method being defined: it is not bound in the draft's class (a read of it is unresolved).
+    /// The method being defined: it is not bound, and a read of it is of the signature being defined (16.3).
     own: &'a str,
     desc: ClassDescriptor,
     hash: String,
