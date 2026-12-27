@@ -583,7 +583,8 @@ fn a_check_after_a_list_that_is_absent_is_not_read_and_one_before_it_is() {
         NONE_SIG,
     );
     assert_eq!(fx.run("calc.example.net/q_two", &[]), ran(Ok("7"), 52, Some(T3), None));
-    // Outside it, first: read, and an input of the receipt.
+    // Outside it, first: read, and an input of the receipt. A world of its own: the first question's cells are not held in it.
+    let mut fx = Fx::of(WORLD);
     fx.add(
         "calc.example.net/q_two_out",
         "calc.example.net/in_order() + otherwise(sum(calc.example.net/above(k: *)), 7)",
