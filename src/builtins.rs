@@ -35,11 +35,11 @@ pub(crate) fn params(name: &str) -> Option<Params> {
         "sum" | "count" | "mean" | "min" | "max" | "first" | "last" | "median" | "stdev" | "stdev_p" | "concat" => {
             Variadic(1)
         }
-        "and" | "or" | "over" => Variadic(2),
+        "and" | "or" | "for_each" => Variadic(2),
         "asof" => Asof,
         "last_by" | "first_by" => Fixed(&["slice", "by"], &[]),
         "group" => Fixed(&["slice", "by", "aggregate"], &[]),
-        "via" | "recorded" => Fixed(&["link", "target"], &[]),
+        "follow" | "has_value" => Fixed(&["link", "target"], &[]),
         "at" => Fixed(&["slice", "key"], &["along"]),
         "latest" => Fixed(&["slice"], &["bound", "along"]),
         "last_before" | "first_after" | "nearest" => Fixed(&["slice", "x"], &["bound", "along"]),

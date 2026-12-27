@@ -109,7 +109,7 @@ fn joinable(name: &str, a: &[String], b: &[String], what: &str) -> Result<(), Er
     Err(e(
         Code::Join,
         format!(
-            "{what}: {name} holds {} on one side and {} on the other, so no two are ever equal: declare the class on both, or use via",
+            "{what}: {name} holds {} on one side and {} on the other, so no two are ever equal: declare the class on both, or use follow",
             text(a),
             text(b)
         ),
@@ -184,7 +184,7 @@ pub(crate) struct Checked {
     pub(crate) inputs: Vec<String>,
     pub(crate) asof_dependent: bool,
     pub(crate) types: Vec<Option<Ty>>,
-    /// The classes of the link of each `via` whose values are object keys (15.13), by node.
+    /// The classes of the link of each `follow` whose values are object keys (15.13), by node.
     pub(crate) via_classes: std::collections::BTreeMap<NodeId, Vec<String>>,
     /// The classes of the objects written as values, and of their class-typed keys (16.3).
     pub(crate) object_classes: Classes,
@@ -1042,7 +1042,7 @@ impl Checker<'_> {
         self.read_with(id, true)
     }
 
-    /// A read; `bounded` when its open arguments need an extent (15.13), which those of an `over` have from its
+    /// A read; `bounded` when its open arguments need an extent (15.13), which those of a `for_each` have from its
     /// lists.
     fn read_with(&mut self, id: NodeId, bounded: bool) -> Result<Ty, Error> {
         let ast = self.ast;
@@ -1253,7 +1253,7 @@ impl Checker<'_> {
                     None => {
                         return Err(e(
                             Code::Unbounded,
-                            format!("{fn_name}({name}: *) has no extent: name the class's list of objects in its extent.from, or write over({fn_name}({name}: *), <list>({name}: *))"),
+                            format!("{fn_name}({name}: *) has no extent: name the class's list of objects in its extent.objects_from, or write for_each({fn_name}({name}: *), <list>({name}: *))"),
                         ));
                     }
                 },
@@ -1312,8 +1312,8 @@ impl Checker<'_> {
         }
         match f {
             "group" => self.t_group(f, args),
-            "via" | "recorded" => self.t_via(id, f, args),
-            "over" => self.t_over(f, args),
+            "follow" | "has_value" => self.t_via(id, f, args),
+            "for_each" => self.t_over(f, args),
             "map" | "filter" => self.map_filter(f, args),
             "scan" | "window" => self.t_scan(id, f, args, named),
             "otherwise" => self.t_otherwise(id, f, args, named),
@@ -1946,7 +1946,7 @@ impl Checker<'_> {
     }
 
     /// The classes a slice of object keys may name (16.5), when its expression says: a read whose function
-    /// returns `classes`, or the target of a `via`, or a `filter` or ordering of one.
+    /// returns `classes`, or the target of a `follow`, or a `filter` or ordering of one.
     fn link_classes(&self, id: NodeId) -> Option<Vec<String>> {
         match self.ast.node(id) {
             Node::Read { fn_name, fn_hash, .. } => {
@@ -1957,8 +1957,8 @@ impl Checker<'_> {
                 sig.returns_classes.clone()
             }
             Node::Call { fn_name, args, .. } => match fn_name.as_str() {
-                "via" => self.link_classes(args[1]),
-                "filter" | "last_by" | "first_by" | "over" => self.link_classes(args[0]),
+                "follow" => self.link_classes(args[1]),
+                "filter" | "last_by" | "first_by" | "for_each" => self.link_classes(args[0]),
                 _ => None,
             },
             Node::Var(n) => {
@@ -1981,16 +1981,16 @@ impl Checker<'_> {
                 sig.is_some_and(|s| s.returns_classes.is_some())
             }
             Node::Object { .. } => true,
-            // A `via` or `recorded` has the target's value, not the link's.
-            Node::Call { fn_name, .. } if matches!(fn_name.as_str(), "via" | "recorded") => false,
-            // Nor has an `over` its lists' values.
-            Node::Call { fn_name, args, .. } if fn_name == "over" => self.hides_classes(args[0]),
+            // A `follow` or `has_value` has the target's value, not the link's.
+            Node::Call { fn_name, .. } if matches!(fn_name.as_str(), "follow" | "has_value") => false,
+            // Nor has a `for_each` its lists' values.
+            Node::Call { fn_name, args, .. } if fn_name == "for_each" => self.hides_classes(args[0]),
             Node::Var(n) => self.lets.iter().rev().find(|(m, _)| m == n).is_some_and(|(_, v)| self.hides_classes(*v)),
             _ => self.ast.children(id).into_iter().any(|c| self.hides_classes(c)),
         }
     }
 
-    /// `via(link, target)` (15.13): `link` is a slice of strings, `target` a read of a stored function with an
+    /// `follow(link, target)` (15.13): `link` is a slice of strings, `target` a read of a stored function with an
     /// open argument. The result has the keys of `link` and the type and unit of `target`.
     fn t_via(&mut self, id: NodeId, f: &str, args: &[NodeId]) -> Result<Ty, Error> {
         let (ast, env) = (self.ast, self.env);
@@ -1999,21 +1999,21 @@ impl Checker<'_> {
         if classes_checked && self.link_classes(args[0]).is_none() && self.hides_classes(args[0]) {
             return Err(e(
                 Code::Join,
-                "via(): the link's expression hides the classes of a recorded link beneath it; use the recorded link itself (a let may bind it)",
+                "follow(): the link's expression hides the classes of a recorded link beneath it; use the recorded link itself (a let may bind it)",
             ));
         }
         let l = self.node(args[0])?;
         let Ty::Slice(lelem, lkeys) = &l else {
-            return Err(e(Code::Type, "via() takes a slice of strings as its link"));
+            return Err(e(Code::Type, "follow() takes a slice of strings as its link"));
         };
         if **lelem != Ty::Str {
-            return Err(e(Code::Type, "via(): the link is a slice of strings"));
+            return Err(e(Code::Type, "follow(): the link is a slice of strings"));
         }
         let Node::Read { fn_name, fn_hash, args: rargs } = ast.node(args[1]) else {
-            return Err(e(Code::Placement, "the target of via() is a read of a function"));
+            return Err(e(Code::Placement, "the target of follow() is a read of a function"));
         };
         if !rargs.iter().any(|(_, a)| matches!(a, ReadArg::Open | ReadArg::Range(..))) {
-            return Err(e(Code::Placement, "the target of via() has an open argument"));
+            return Err(e(Code::Placement, "the target of follow() has an open argument"));
         }
         let sig = match fn_hash {
             Some(h) => crate::resolve::signature_by_hash(env, h),
@@ -2021,10 +2021,10 @@ impl Checker<'_> {
         }
         .ok_or_else(|| e(Code::Unresolved, format!("{fn_name} has no binding")))?;
         if env.lang_of(fn_name).unwrap_or("stored") != "stored" {
-            return Err(e(Code::Unbounded, format!("the target of via(), {fn_name}, is computed")));
+            return Err(e(Code::Unbounded, format!("the target of follow(), {fn_name}, is computed")));
         }
         let t = self.node(args[1])?;
-        let Ty::Slice(telem, _) = &t else { return Err(e(Code::Placement, "the target of via() is a slice")) };
+        let Ty::Slice(telem, _) = &t else { return Err(e(Code::Placement, "the target of follow() is a slice")) };
         let open: Vec<&String> =
             rargs.iter().filter(|(_, a)| matches!(a, ReadArg::Open | ReadArg::Range(..))).map(|(n, _)| n).collect();
         match self.link_classes(args[0]) {
@@ -2041,7 +2041,7 @@ impl Checker<'_> {
                     if let Some(k) = desc.keys.keys().find(|k| !rargs.iter().any(|(n, _)| n == *k)) {
                         return Err(e(
                             Code::Join,
-                            format!("via(): the key {k} of {c} is not an argument of {fn_name}"),
+                            format!("follow(): the key {k} of {c} is not an argument of {fn_name}"),
                         ));
                     }
                     for (name, _) in rargs {
@@ -2054,7 +2054,7 @@ impl Checker<'_> {
                         if !fits {
                             return Err(e(
                                 Code::Join,
-                                format!("via(): {name} of {fn_name} is not a key of {c} with the same type"),
+                                format!("follow(): {name} of {fn_name} is not a key of {c} with the same type"),
                             ));
                         }
                     }
@@ -2063,22 +2063,22 @@ impl Checker<'_> {
             }
             None => {
                 if open.len() != 1 || sig.args[open[0]].ty != Type::String {
-                    return Err(e(Code::Join, "via(): a plain link needs a target with one open string argument"));
+                    return Err(e(Code::Join, "follow(): a plain link needs a target with one open string argument"));
                 }
                 if classes_checked && sig.args[open[0]].extras.classes.is_some() {
                     return Err(e(
                         Code::Join,
-                        "via(): a plain link never equals the key of an object the target's argument names",
+                        "follow(): a plain link never equals the key of an object the target's argument names",
                     ));
                 }
             }
         }
-        // `recorded` (15.13): the same rules, a boolean for each member of the link.
-        let elem = if f == "recorded" { Box::new(Ty::Bool) } else { telem.clone() };
+        // `has_value` (15.13): the same rules, a boolean for each member of the link.
+        let elem = if f == "has_value" { Box::new(Ty::Bool) } else { telem.clone() };
         Ok(Ty::Slice(elem, lkeys.clone()))
     }
 
-    /// `over(read, list, ...)` (15.13): the slice `read` at the keys of the lists. Each list is a slice whose
+    /// `for_each(read, list, ...)` (15.13): the slice `read` at the keys of the lists. Each list is a slice whose
     /// open arguments are open or ranged arguments of the read, the same ones in every list; the read's other
     /// open arguments follow the extents. The result has the type and the keys of the read.
     fn t_over(&mut self, f: &str, args: &[NodeId]) -> Result<Ty, Error> {

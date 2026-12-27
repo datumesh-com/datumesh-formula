@@ -260,13 +260,13 @@ pub struct Env {
     /// Since the classes round (K5): the flattened class descriptors held by hash only, with no name
     /// bound (the env member `class_descriptors`). They decide whether a method is inherited.
     pub held: Vec<ClassDescriptor>,
-    /// The object lists (16.1, `extent.from`) of the classes whose computed methods the body reads by name and
+    /// The object lists (16.1, `extent.objects_from`) of the classes whose computed methods the body reads by name and
     /// that are not in `classes`, by class name. Kept apart: a class added there could change the name a parent
     /// hash is printed with (16.3).
     pub(crate) lists: BTreeMap<String, ObjectList>,
 }
 
-/// How a class's objects are listed (16.1, `extent.from`), for a slice of one of its computed methods (15.13).
+/// How a class's objects are listed (16.1, `extent.objects_from`), for a slice of one of its computed methods (15.13).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ObjectList {
@@ -291,7 +291,7 @@ impl ObjectList {
     /// The list of the class `desc`, whose method `m` is read as the function `named(m)`; `None` when it has none,
     /// or a function cannot be named.
     pub(crate) fn of(desc: &ClassDescriptor, named: impl Fn(&str) -> Option<String>) -> Option<ObjectList> {
-        let from = desc.extent.as_ref().map(|e| &e.from).filter(|f| !f.is_empty())?;
+        let from = desc.extent.as_ref().map(|e| &e.objects_from).filter(|f| !f.is_empty())?;
         Some(ObjectList {
             keys: desc.order.clone(),
             methods: desc.methods.clone(),
@@ -301,7 +301,7 @@ impl ObjectList {
 }
 
 impl Env {
-    /// How the objects of `class` are listed, when the class says (16.1, `extent.from`).
+    /// How the objects of `class` are listed, when the class says (16.1, `extent.objects_from`).
     pub(crate) fn object_list(&self, class: &str) -> Option<ObjectList> {
         match self.classes.get(class) {
             Some(d) => ObjectList::of(d, |m| crate::resolve::method_name(self, class, m).ok()),

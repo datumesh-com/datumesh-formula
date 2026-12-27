@@ -86,8 +86,8 @@ struct Resolver<'a> {
     out: Vec<Node>,
     /// The classes of a dispatch that the environment does not have (`unbound_classes`).
     unbound: Vec<String>,
-    /// The read that is not given its class's object list, being the slice of an `over` or the target of a
-    /// `via` or `recorded` (15.13).
+    /// The read that is not given its class's object list, being the slice of a `for_each` or the target of a
+    /// `follow` or `has_value` (15.13).
     unfilled: Option<Id>,
 }
 
@@ -484,8 +484,8 @@ impl Resolver<'_> {
     }
 
     /// Slices over a class's objects (15.13): a read of the computed method `N/m` that no extent bounds along a
-    /// class key becomes `over(N/m(...), N/x(...), ...)`, with one list for each method `x` that the class's
-    /// `extent.from` names, read with the same key arguments. Any other read, and every read of a stored body
+    /// class key becomes `for_each(N/m(...), N/x(...), ...)`, with one list for each method `x` that the class's
+    /// `extent.objects_from` names, read with the same key arguments. Any other read, and every read of a stored body
     /// checked again, is as it was written.
     fn listed(&mut self, read: NodeId, fill: bool) -> NodeId {
         let Some((lists, args)) = self.object_lists(read).filter(|_| fill) else { return read };
@@ -504,7 +504,7 @@ impl Resolver<'_> {
                 .collect();
             slices.push(self.push(Node::Read { fn_name, fn_hash: None, args }));
         }
-        self.push(Node::Call { fn_name: "over".to_string(), args: slices, named: Vec::new() })
+        self.push(Node::Call { fn_name: "for_each".to_string(), args: slices, named: Vec::new() })
     }
 
     /// The object lists a read needs (see [`Resolver::listed`]) and its class key arguments; `None` when it
@@ -1232,7 +1232,7 @@ impl Resolver<'_> {
                     if let Some(l) = &a.label {
                         return Err(e(Code::ArgUnknown, format!("{name}() has no parameter {l}")));
                     }
-                    if name == "over" && i == 0 {
+                    if name == "for_each" && i == 0 {
                         self.leave_unfilled(&a.value);
                     }
                     vals.push(self.value(&a.value)?);

@@ -4,19 +4,19 @@ All notable changes to `datumesh-formula`.
 
 ## Unreleased: slices over a class's objects (the class layer, SPEC 15.13, 16.1; provisional)
 
-Requires the unreleased datumesh-core with `ClassExtent::from`.
+Requires the unreleased datumesh-core with `ClassExtent::objects_from`.
 
-- **`over(read, list, ...)`**: the slice `read` at the keys of the lists, each a slice. Every key must have a member, else
+- **`for_each(read, list, ...)`**: the slice `read` at the keys of the lists, each a slice. Every key must have a member, else
   `E_FORMULA_ABSENT`.
 - **An open class key of a computed method ranges over the class's objects** when the class says how they are listed
-  (`extent.from`): define writes the lists into the body as an `over`. Only a read that was `E_FORMULA_UNBOUNDED` is
-  changed, never the target of `via` or `recorded`, and never a stored body.
+  (`extent.objects_from`): define writes the lists into the body as a `for_each`. Only a read that was `E_FORMULA_UNBOUNDED` is
+  changed, never the target of `follow` or `has_value`, and never a stored body.
 - **`definition::object_list`** and **`definition::method_function`** say how a class's objects are listed, and which function a
   method is read as, for a mesh that serves a slice of a computed method.
 - **`definition::add_object_lists`** gives an environment a caller built for `define` the lists a definition has; without them
   a calculation over a class's open key was `E_FORMULA_UNBOUNDED`. **`pinned_reads`** and **`Env::add_pinned`** are for a caller
-  that checks a stored body with a pinned `super` read. The refusals of `over` and of an unbounded read say how to write it.
-- **`World::members_at`**, the cells an `over` reads. Provided as `E_FORMULA_UNSUPPORTED`; the memory world has it, the
+  that checks a stored body with a pinned `super` read. The refusals of `for_each` and of an unbounded read say how to write it.
+- **`World::members_at`**, the cells a `for_each` reads. Provided as `E_FORMULA_UNSUPPORTED`; the memory world has it, the
   engine's world not yet.
 
 ## Unreleased: a long process
@@ -41,9 +41,9 @@ Requires the unreleased datumesh-core with `ClassEnv::allow_generated`.
 - **An override reaches the parent's formulas.** `definition::define_subclasses` defines a list of classes with their formula
   methods: each inherited formula that reads an overridden method of its own object is defined again as the subclass's, in
   turn, and `super.a()` reads the class's `super_a` when the parent's `a` has such a read. It gives the functions in the
-  order they are read, the flattened descriptor, and `rebuilt_from`. A circle is `E_CLASS_METHOD`, a rebuilt method a final
+  order they are read, the flattened descriptor, and `from_parent`. A circle is `E_CLASS_METHOD`, a rebuilt method a final
   parent does not open `E_CLASS_FINAL`, a written `super_` name `E_CLASS_MEMBER`.
-- **`definition::rebuilt_from`** gives a class answer's `rebuilt_from` (16.8) from stored descriptors.
+- **`definition::from_parent`** gives a class answer's `from_parent` (16.8) from stored descriptors.
 - **`Ast::children`** is public: a caller's walk of a body meets every kind of node.
 - **A method that reads itself reads the subclass's.** In `S/super_a`, and in a rebuilt `S/a`, the parent's `a` reads `S/a` where
   it read itself, as in C++: what `S` adds is added at every step. Methods of a class may read each other: a circle is refused

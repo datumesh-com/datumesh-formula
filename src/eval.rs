@@ -221,8 +221,8 @@ pub trait World {
     /// `E_FORMULA_ABSENT` when one has no value. Costs 1 + members.
     fn members(&mut self, slice: &SliceKey) -> Result<Vec<(Args, Version)>, Stop<Self::Error>>;
 
-    /// The members of a slice of a computed function at `cells` (15.13, `over`), as of the evaluation asof: the
-    /// cells the lists of an `over` give, each within the pattern, in key order and once. Every one is evaluated,
+    /// The members of a slice of a computed function at `cells` (15.13, `for_each`), as of the evaluation asof: the
+    /// cells the lists of a `for_each` give, each within the pattern, in key order and once. Every one is evaluated,
     /// in that order, and the first without a value is `E_FORMULA_ABSENT`; those after it are neither evaluated
     /// nor charged. Costs 1 + members, after they are obtained. Provided: a world that cannot read so,
     /// `E_FORMULA_UNSUPPORTED`.
@@ -732,7 +732,7 @@ impl<W: World + ?Sized> Eval<'_, W> {
         self.obs.branch_taken(id, arm);
     }
 
-    /// The classes of the link of the `via` at `id`, when its values are object keys (15.13).
+    /// The classes of the link of the `follow` at `id`, when its values are object keys (15.13).
     fn via_classes(&self, id: NodeId) -> Option<&Vec<String>> {
         match &self.over {
             Some(c) => c.via_classes.get(&id),
@@ -1293,9 +1293,9 @@ impl<W: World + ?Sized> Eval<'_, W> {
         }
         match f {
             "group" => self.group(id, args),
-            "via" => self.via(id, args, false),
-            "recorded" => self.via(id, args, true),
-            "over" => self.over_lists(args),
+            "follow" => self.via(id, args, false),
+            "has_value" => self.via(id, args, true),
+            "for_each" => self.over_lists(args),
             "at" | "latest" | "last_before" | "first_after" | "nearest" | "within" | "interpolate" => {
                 self.lookup(id, f, args, named)
             }
@@ -1840,9 +1840,9 @@ impl<W: World + ?Sized> Eval<'_, W> {
         Ok(V::Slice(Rc::new(SliceV { keys, members })))
     }
 
-    /// `via(link, target)` (15.13): each member of `link` takes the value of `target` at the thing it names. The
+    /// `follow(link, target)` (15.13): each member of `link` takes the value of `target` at the thing it names. The
     /// target is read once, as a whole, and looked up by its sorted keys; each distinct link value is decoded
-    /// once. A member with no member of `target` is `E_FORMULA_ABSENT`; for `recorded` (15.13) each member is instead
+    /// once. A member with no member of `target` is `E_FORMULA_ABSENT`; for `has_value` (15.13) each member is instead
     /// whether `target` has one. Charged: one for each member of `link`.
     fn via(&mut self, id: NodeId, args: &[NodeId], recorded: bool) -> R<V, W::Error> {
         let link = self.slice_of(args[0])?;
@@ -1868,7 +1868,7 @@ impl<W: World + ?Sized> Eval<'_, W> {
         Ok(V::Slice(Rc::new(SliceV { keys: link.keys.clone(), members })))
     }
 
-    /// `over(read, list, ...)` (15.13): the slice `read` at the keys of the lists. The lists are evaluated first,
+    /// `for_each(read, list, ...)` (15.13): the slice `read` at the keys of the lists. The lists are evaluated first,
     /// and only their keys are used, each once; then the read's own arguments; then its cells at those keys, times
     /// the values of its other open arguments, in key order. A key outside a range of the read is left out. Of a
     /// stored function the whole slice is read, and the members at the keys are taken from it. A key without a
@@ -2861,7 +2861,7 @@ fn argument_values(f: &Function, name: &str, p: &PatternArg) -> Result<Vec<Scala
     Ok(vals)
 }
 
-/// The cells of an `over` (15.13): each of the key tuples `at` of the arguments `names`, times the values of the
+/// The cells of a `for_each` (15.13): each of the key tuples `at` of the arguments `names`, times the values of the
 /// slice's other arguments, in key order; `E_FORMULA_UNBOUNDED` beyond 1,048,576 cells.
 fn listed_cells(f: &Function, slice: &SliceKey, names: &[String], at: &[Vec<Scalar>]) -> Result<Vec<Args>, Code> {
     let mut others: Vec<(&String, Vec<Scalar>)> = Vec::new();

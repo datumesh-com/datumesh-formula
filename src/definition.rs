@@ -29,7 +29,7 @@ use crate::parse::Tree;
 use crate::{check_descriptor, define_tree, Code, Compiled, DefineError, Error};
 
 pub use crate::subclass::{
-    applying_from, define_subclasses, rebuilt_from, unchanged_circles, Built, SubclassDefinition, SubclassSpec,
+    applying_from, define_subclasses, from_parent, unchanged_circles, Built, SubclassDefinition, SubclassSpec,
 };
 
 /// The latest instant: callees resolved "now and from now on".
@@ -309,7 +309,7 @@ pub fn method_function(
     }
 }
 
-/// How the objects of the class bound to `class` as of `at` are listed (16.1, `extent.from`): the stored functions
+/// How the objects of the class bound to `class` as of `at` are listed (16.1, `extent.objects_from`): the stored functions
 /// whose cells they are. `None` when no class is bound to the name, it has no list, or one of the functions cannot
 /// be named. An error is the source's own failure.
 pub fn object_list(class: &str, callees: &dyn Callees, at: &str) -> Result<Option<ObjectList>, String> {
@@ -319,7 +319,7 @@ pub fn object_list(class: &str, callees: &dyn Callees, at: &str) -> Result<Optio
     }
     let Some(c) = callees.bound_class(class, at)? else { return Ok(None) };
     let mut named = BTreeMap::new();
-    for m in c.descriptor.extent.iter().flat_map(|e| &e.from) {
+    for m in c.descriptor.extent.iter().flat_map(|e| &e.objects_from) {
         if let Some(f) = method_function(class, &c.descriptor, m, callees)? {
             named.insert(m.clone(), f);
         }
@@ -710,7 +710,7 @@ impl ClassDraft {
         // A method the class's list of objects is made from is stored (16.1), and a stored function is known by
         // its signature.
         let extent = self.others.iter().find(|(k, _)| k == "extent").map(|(_, x)| x);
-        let listed = |m: &str| match extent.and_then(|x| x.get("from")) {
+        let listed = |m: &str| match extent.and_then(|x| x.get("objects_from")) {
             Some(Value::Array(from)) => from.iter().any(|f| f.as_str() == Some(m)),
             _ => false,
         };

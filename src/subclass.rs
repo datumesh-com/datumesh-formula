@@ -60,8 +60,8 @@ pub struct SubclassDefinition {
     /// stand-in when the draft gives none.
     pub descriptor: ClassDescriptor,
     /// Each method whose body is the parent's as this class sees it, to that parent's method (16.8, see
-    /// [`rebuilt_from`]).
-    pub rebuilt_from: BTreeMap<String, String>,
+    /// [`from_parent`]).
+    pub from_parent: BTreeMap<String, String>,
 }
 
 fn class_error(code: ErrorCode, method: &str, detail: String) -> DefineError {
@@ -558,8 +558,8 @@ fn define_one(spec: &SubclassSpec, callees: &dyn Callees, at: &str) -> Result<Su
     }
     let descriptor = class_of(spec, &ancestors, &written, &functions, callees, at)?;
     let made = Made { functions: &functions, inner: callees };
-    let rebuilt_from = rebuilt_from(class, &descriptor, &made)?;
-    Ok(SubclassDefinition { class: class.to_string(), functions, descriptor, rebuilt_from })
+    let from_parent = from_parent(class, &descriptor, &made)?;
+    Ok(SubclassDefinition { class: class.to_string(), functions, descriptor, from_parent })
 }
 
 /// Whether a draft's method is given by the function hash `h`.
@@ -791,13 +791,13 @@ impl Callees for Made<'_> {
     }
 }
 
-/// `rebuilt_from` of a class answer (16.8), from the stored descriptors alone: each method of the class
+/// `from_parent` of a class answer (16.8), from the stored descriptors alone: each method of the class
 /// `name` (flattened as `descriptor`) whose body is that of its parent's method with the reads of the
 /// overridden methods replaced (16.3), to that parent's method (`{"a": "P/a", "super_a": "P/a"}`). So a
 /// mesh need not keep what define said. A method its author wrote with exactly that text is the same function,
 /// and is named too. A method whose parent, or whose function, `callees` does not know
 /// is left out.
-pub fn rebuilt_from(
+pub fn from_parent(
     name: &str,
     descriptor: &ClassDescriptor,
     callees: &dyn Callees,

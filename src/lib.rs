@@ -97,7 +97,7 @@ pub struct Compiled {
     pub asof_dependent: bool,
     /// The checker's type of every node (indexed by node id), for the evaluator.
     pub(crate) types: Vec<Option<Ty>>,
-    /// The classes of the link of each `via` whose values are object keys (15.13), by node.
+    /// The classes of the link of each `follow` whose values are object keys (15.13), by node.
     pub(crate) via_classes: std::collections::BTreeMap<NodeId, Vec<String>>,
     /// The classes of the objects written as values (16.3), for the evaluator.
     pub(crate) object_classes: Classes,
