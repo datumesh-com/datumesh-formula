@@ -1,0 +1,257 @@
+{
+  "id": "formula-eval/stop-branch-not-chosen",
+  "kind": "formula-eval",
+  "description": "stop: A stop in a branch that is not chosen does nothing.",
+  "valid": true,
+  "world": {
+    "functions": {
+      "data.example.org/state": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "k": {
+                "type": "number",
+                "unit": "1",
+                "valid": false
+              }
+            },
+            "order": [
+              "k"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/line": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "if data.example.org/state(k: k) = 2 then stop(\"The line is not in order: ask state\") else 10 / data.example.org/state(k: k)\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "data.example.org/state"
+          ],
+          "signature": {
+            "args": {
+              "k": {
+                "type": "number",
+                "unit": "1",
+                "valid": false,
+                "extent": {
+                  "hi": "3",
+                  "lo": "1"
+                }
+              }
+            },
+            "order": [
+              "k"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/plain": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "10 / data.example.org/state(k: k)\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "data.example.org/state"
+          ],
+          "signature": {
+            "args": {
+              "k": {
+                "type": "number",
+                "unit": "1",
+                "valid": false,
+                "extent": {
+                  "hi": "3",
+                  "lo": "1"
+                }
+              }
+            },
+            "order": [
+              "k"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/above": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "calc.example.net/line(k: k) + 1\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "calc.example.net/line"
+          ],
+          "signature": {
+            "args": {
+              "k": {
+                "type": "number",
+                "unit": "1",
+                "valid": false,
+                "extent": {
+                  "hi": "3",
+                  "lo": "1"
+                }
+              }
+            },
+            "order": [
+              "k"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/total": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "sum(calc.example.net/line(k: *))\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "calc.example.net/line"
+          ],
+          "signature": {
+            "args": {},
+            "order": [],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/plain_total": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "sum(calc.example.net/plain(k: *))\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "calc.example.net/plain"
+          ],
+          "signature": {
+            "args": {},
+            "order": [],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/in_order": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "if data.example.org/state(k: 1) = 2 then stop(\"The first line is not in order\") else 0\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "data.example.org/state"
+          ],
+          "signature": {
+            "args": {},
+            "order": [],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/empty": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "max(data.example.org/state(k: [8..9]))\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "data.example.org/state"
+          ],
+          "signature": {
+            "args": {
+              "k": {
+                "type": "number",
+                "unit": "1",
+                "valid": false,
+                "extent": {
+                  "hi": "3",
+                  "lo": "1"
+                }
+              }
+            },
+            "order": [
+              "k"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/q": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "if 1 = 1 then 5 else stop(\"x\")\n",
+            "lang": "formula"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {},
+            "order": [],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      }
+    },
+    "receipts": []
+  },
+  "cell": {
+    "args": {},
+    "fn": "calc.example.net/q"
+  },
+  "asof": "2026-06-01T00:00:00.000000Z",
+  "value": {
+    "type": "number",
+    "value": "5"
+  },
+  "fuel_used": 5,
+  "receipt_asof": "0001-01-01T00:00:00.000000Z",
+  "tx": "0001-01-01T00:00:00.000000Z",
+  "lineage": [],
+  "receipt_hash": "ce9d1701933c87066898531b6ae225500526847cdd1b3417ef4539bbde1f5296"
+}

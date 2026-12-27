@@ -1,0 +1,230 @@
+{
+  "id": "formula/stop-in-lambda",
+  "kind": "formula",
+  "description": "stop: A branch in the lambda of map.",
+  "valid": true,
+  "input": "sum(map(data.example.org/state(k: *), x -> if x < 0 then stop(\"Below 0\") else x))",
+  "env": {
+    "name": "calc.example.net/q",
+    "signature": {
+      "args": {
+        "k": {
+          "type": "number",
+          "unit": "1",
+          "valid": false
+        }
+      },
+      "order": [
+        "k"
+      ],
+      "returns": {
+        "type": "number",
+        "unit": "1"
+      }
+    },
+    "functions": {
+      "data.example.org/state": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "k": {
+              "type": "number",
+              "unit": "1",
+              "valid": false
+            }
+          },
+          "order": [
+            "k"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "calc.example.net/line": {
+        "code": {
+          "body": "if data.example.org/state(k: k) = 2 then stop(\"The line is not in order: ask state\") else 10 / data.example.org/state(k: k)\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "data.example.org/state"
+        ],
+        "signature": {
+          "args": {
+            "k": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "3",
+                "lo": "1"
+              }
+            }
+          },
+          "order": [
+            "k"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "calc.example.net/plain": {
+        "code": {
+          "body": "10 / data.example.org/state(k: k)\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "data.example.org/state"
+        ],
+        "signature": {
+          "args": {
+            "k": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "3",
+                "lo": "1"
+              }
+            }
+          },
+          "order": [
+            "k"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "calc.example.net/above": {
+        "code": {
+          "body": "calc.example.net/line(k: k) + 1\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "calc.example.net/line"
+        ],
+        "signature": {
+          "args": {
+            "k": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "3",
+                "lo": "1"
+              }
+            }
+          },
+          "order": [
+            "k"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "calc.example.net/total": {
+        "code": {
+          "body": "sum(calc.example.net/line(k: *))\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "calc.example.net/line"
+        ],
+        "signature": {
+          "args": {},
+          "order": [],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "calc.example.net/plain_total": {
+        "code": {
+          "body": "sum(calc.example.net/plain(k: *))\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "calc.example.net/plain"
+        ],
+        "signature": {
+          "args": {},
+          "order": [],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "calc.example.net/in_order": {
+        "code": {
+          "body": "if data.example.org/state(k: 1) = 2 then stop(\"The first line is not in order\") else 0\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "data.example.org/state"
+        ],
+        "signature": {
+          "args": {},
+          "order": [],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "calc.example.net/empty": {
+        "code": {
+          "body": "max(data.example.org/state(k: [8..9]))\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "data.example.org/state"
+        ],
+        "signature": {
+          "args": {
+            "k": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "3",
+                "lo": "1"
+              }
+            }
+          },
+          "order": [
+            "k"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      }
+    },
+    "aliases": {}
+  },
+  "body": "sum(map(data.example.org/state(k: *), x -> if x < 0 then stop(\"Below 0\") else x))\n",
+  "ast": "{\"args\":[{\"args\":[{\"args\":{\"k\":{\"node\":\"open\"}},\"fn\":\"data.example.org/state\",\"node\":\"read\"},{\"body\":{\"cond\":{\"args\":[{\"name\":\"x\",\"node\":\"var\"},{\"node\":\"num\",\"value\":\"0\"}],\"node\":\"op\",\"op\":\"<\"},\"else\":{\"name\":\"x\",\"node\":\"var\"},\"node\":\"if\",\"then\":{\"args\":[{\"node\":\"str\",\"value\":\"Below 0\"}],\"fn\":\"stop\",\"named\":{},\"node\":\"call\"}},\"node\":\"lambda\",\"params\":[\"x\"]}],\"fn\":\"map\",\"named\":{},\"node\":\"call\"}],\"fn\":\"sum\",\"named\":{},\"node\":\"call\"}",
+  "ast_sha256": "08b103fc979e5540ce824eaf5e657f11e42634c8972d73a54a191a62e57fe3bb",
+  "inputs": [
+    "data.example.org/state"
+  ],
+  "returns": {
+    "type": "number",
+    "unit": "1"
+  },
+  "asof_dependent": false
+}

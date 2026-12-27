@@ -1,0 +1,334 @@
+{
+  "id": "invalid/formula-eval-stop-after-fault-one-level-up",
+  "kind": "formula-eval",
+  "description": "stop: above has no stop of its own; it reads line, which can stop.",
+  "valid": false,
+  "world": {
+    "functions": {
+      "data.example.org/state": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "k": {
+                "type": "number",
+                "unit": "1",
+                "valid": false
+              }
+            },
+            "order": [
+              "k"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/line": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "if data.example.org/state(k: k) = 2 then stop(\"The line is not in order: ask state\") else 10 / data.example.org/state(k: k)\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "data.example.org/state"
+          ],
+          "signature": {
+            "args": {
+              "k": {
+                "type": "number",
+                "unit": "1",
+                "valid": false,
+                "extent": {
+                  "hi": "3",
+                  "lo": "1"
+                }
+              }
+            },
+            "order": [
+              "k"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/plain": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "10 / data.example.org/state(k: k)\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "data.example.org/state"
+          ],
+          "signature": {
+            "args": {
+              "k": {
+                "type": "number",
+                "unit": "1",
+                "valid": false,
+                "extent": {
+                  "hi": "3",
+                  "lo": "1"
+                }
+              }
+            },
+            "order": [
+              "k"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/above": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "calc.example.net/line(k: k) + 1\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "calc.example.net/line"
+          ],
+          "signature": {
+            "args": {
+              "k": {
+                "type": "number",
+                "unit": "1",
+                "valid": false,
+                "extent": {
+                  "hi": "3",
+                  "lo": "1"
+                }
+              }
+            },
+            "order": [
+              "k"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/total": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "sum(calc.example.net/line(k: *))\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "calc.example.net/line"
+          ],
+          "signature": {
+            "args": {},
+            "order": [],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/plain_total": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "sum(calc.example.net/plain(k: *))\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "calc.example.net/plain"
+          ],
+          "signature": {
+            "args": {},
+            "order": [],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/in_order": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "if data.example.org/state(k: 1) = 2 then stop(\"The first line is not in order\") else 0\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "data.example.org/state"
+          ],
+          "signature": {
+            "args": {},
+            "order": [],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/empty": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "max(data.example.org/state(k: [8..9]))\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "data.example.org/state"
+          ],
+          "signature": {
+            "args": {
+              "k": {
+                "type": "number",
+                "unit": "1",
+                "valid": false,
+                "extent": {
+                  "hi": "3",
+                  "lo": "1"
+                }
+              }
+            },
+            "order": [
+              "k"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "calc.example.net/q": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "otherwise(sum(calc.example.net/above(k: *)), 7)\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "calc.example.net/above"
+          ],
+          "signature": {
+            "args": {},
+            "order": [],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      }
+    },
+    "receipts": [
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "k": {
+              "type": "number",
+              "value": "1"
+            }
+          },
+          "fn": "state",
+          "fn_hash": "a90a7a1fa273b468464b62b5791ef9a5533b00ba7aaabe0653c460e0693f915d",
+          "ns": "data.example.org"
+        },
+        "computed_by": "data.example.org#efb20f82a7e15e96",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "data.example.org",
+        "summary": "A recorded value of state.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "0",
+        "sig": "3b1230bfbd2798013b43afbcf64323176118aadbe212facde069fbdb353465e30655ce8f561dc0ff98198357396c63b0eb5019f2529585b5a5958b3048edeb08"
+      },
+      {
+        "asof": "2026-02-02T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "k": {
+              "type": "number",
+              "value": "2"
+            }
+          },
+          "fn": "state",
+          "fn_hash": "a90a7a1fa273b468464b62b5791ef9a5533b00ba7aaabe0653c460e0693f915d",
+          "ns": "data.example.org"
+        },
+        "computed_by": "data.example.org#efb20f82a7e15e96",
+        "inputs": [],
+        "issued": "2026-02-02T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "data.example.org",
+        "summary": "A recorded value of state.",
+        "tx": "2026-02-02T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "2",
+        "sig": "55276dc69ff03de3f417c849e71ffa3d9c79ce6595e7cbeb9110e18cbf932d3b497102f1216d6b698c2001835003f56ae0d1ad56558d480e74d977950bb14208"
+      },
+      {
+        "asof": "2026-02-03T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "k": {
+              "type": "number",
+              "value": "3"
+            }
+          },
+          "fn": "state",
+          "fn_hash": "a90a7a1fa273b468464b62b5791ef9a5533b00ba7aaabe0653c460e0693f915d",
+          "ns": "data.example.org"
+        },
+        "computed_by": "data.example.org#efb20f82a7e15e96",
+        "inputs": [],
+        "issued": "2026-02-03T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "data.example.org",
+        "summary": "A recorded value of state.",
+        "tx": "2026-02-03T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "1",
+        "sig": "da217301e4dad3282d3454da10438882b5418ccd3e7ba20fcb602d9042833d614534ef6acb427d3df46c504603d002f1a3eb1fd977bc03a924eef9951a002a09"
+      }
+    ]
+  },
+  "cell": {
+    "args": {},
+    "fn": "calc.example.net/q"
+  },
+  "asof": "2026-06-01T00:00:00.000000Z",
+  "stop": {
+    "cell": "calc.example.net/line(k: 2)",
+    "text": "The line is not in order: ask state"
+  },
+  "error": "E_FORMULA_STOP"
+}

@@ -1,0 +1,228 @@
+{
+  "id": "formula/stop-operand-of-if",
+  "kind": "formula",
+  "description": "stop: An if with one stop is an operand like any other.",
+  "valid": true,
+  "input": "1 + (if k = 0 then 2 else stop(\"x\"))",
+  "env": {
+    "name": "calc.example.net/q",
+    "signature": {
+      "args": {
+        "k": {
+          "type": "number",
+          "unit": "1",
+          "valid": false
+        }
+      },
+      "order": [
+        "k"
+      ],
+      "returns": {
+        "type": "number",
+        "unit": "1"
+      }
+    },
+    "functions": {
+      "data.example.org/state": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "k": {
+              "type": "number",
+              "unit": "1",
+              "valid": false
+            }
+          },
+          "order": [
+            "k"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "calc.example.net/line": {
+        "code": {
+          "body": "if data.example.org/state(k: k) = 2 then stop(\"The line is not in order: ask state\") else 10 / data.example.org/state(k: k)\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "data.example.org/state"
+        ],
+        "signature": {
+          "args": {
+            "k": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "3",
+                "lo": "1"
+              }
+            }
+          },
+          "order": [
+            "k"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "calc.example.net/plain": {
+        "code": {
+          "body": "10 / data.example.org/state(k: k)\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "data.example.org/state"
+        ],
+        "signature": {
+          "args": {
+            "k": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "3",
+                "lo": "1"
+              }
+            }
+          },
+          "order": [
+            "k"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "calc.example.net/above": {
+        "code": {
+          "body": "calc.example.net/line(k: k) + 1\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "calc.example.net/line"
+        ],
+        "signature": {
+          "args": {
+            "k": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "3",
+                "lo": "1"
+              }
+            }
+          },
+          "order": [
+            "k"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "calc.example.net/total": {
+        "code": {
+          "body": "sum(calc.example.net/line(k: *))\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "calc.example.net/line"
+        ],
+        "signature": {
+          "args": {},
+          "order": [],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "calc.example.net/plain_total": {
+        "code": {
+          "body": "sum(calc.example.net/plain(k: *))\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "calc.example.net/plain"
+        ],
+        "signature": {
+          "args": {},
+          "order": [],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "calc.example.net/in_order": {
+        "code": {
+          "body": "if data.example.org/state(k: 1) = 2 then stop(\"The first line is not in order\") else 0\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "data.example.org/state"
+        ],
+        "signature": {
+          "args": {},
+          "order": [],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      "calc.example.net/empty": {
+        "code": {
+          "body": "max(data.example.org/state(k: [8..9]))\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "data.example.org/state"
+        ],
+        "signature": {
+          "args": {
+            "k": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "3",
+                "lo": "1"
+              }
+            }
+          },
+          "order": [
+            "k"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      }
+    },
+    "aliases": {}
+  },
+  "body": "1 + (if k = 0 then 2 else stop(\"x\"))\n",
+  "ast": "{\"args\":[{\"node\":\"num\",\"value\":\"1\"},{\"cond\":{\"args\":[{\"name\":\"k\",\"node\":\"var\"},{\"node\":\"num\",\"value\":\"0\"}],\"node\":\"op\",\"op\":\"=\"},\"else\":{\"args\":[{\"node\":\"str\",\"value\":\"x\"}],\"fn\":\"stop\",\"named\":{},\"node\":\"call\"},\"node\":\"if\",\"then\":{\"node\":\"num\",\"value\":\"2\"}}],\"node\":\"op\",\"op\":\"+\"}",
+  "ast_sha256": "7ac317417715f78378f53fd024ae1a594bf4cd623c90e04bbee7e35139ec9de3",
+  "inputs": [],
+  "returns": {
+    "type": "number",
+    "unit": "a bare number"
+  },
+  "asof_dependent": false
+}
