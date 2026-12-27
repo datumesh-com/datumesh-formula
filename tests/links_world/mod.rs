@@ -1,5 +1,5 @@
-//! Shared by `group.rs`, `via.rs` and `links_engine.rs` (included with `#[path]`; a directory, so
-//! it is not a test target of its own). Worlds for `group` and `via` (SPEC 15.7, 15.13, provisional),
+//! Shared by `group.rs`, `follow.rs` and `links_engine.rs` (included with `#[path]`; a directory, so
+//! it is not a test target of its own). Worlds for `group` and `follow` (SPEC 15.7, 15.13, provisional),
 //! built here from JSON so that every function hash is the one the receipts name, and the data
 //! tables of the books worlds, which the engine file records through a store as well.
 //!
@@ -435,7 +435,7 @@ pub fn rows_world() -> W {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The documents world of the `via` tests (company "acme").
+// The documents world of the `follow` tests (company "acme").
 //
 // row | net | document      document | date
 // r1  | 100 | d1            d1       | 2025-01-15
@@ -653,6 +653,6 @@ pub const LOW_BODY: &str = "let moved = books.example.org/mv_net(row: *) * map(b
 
 pub const LOW_ARGS: [(&str, &str); 3] = [("account", KEY_S), ("from", KEY_D), ("to", KEY_D)];
 
-// The composite of the `via` tests: the net of the rows whose document is dated by `as_at`.
-pub const COMPOSITE: &str = "sum(books.example.org/row_net(company: company, row: *) * map(filter(via(books.example.org/row_doc(company: company, row: *), books.example.org/doc_date(company: company, document: *)), d -> d <= as_at), d -> 1))";
+// The composite of the `follow` tests: the net of the rows whose document is dated by `as_at`.
+pub const COMPOSITE: &str = "sum(books.example.org/row_net(company: company, row: *) * map(filter(follow(books.example.org/row_doc(company: company, row: *), books.example.org/doc_date(company: company, document: *)), d -> d <= as_at), d -> 1))";
 pub const COMPOSITE_ARGS: [(&str, &str); 2] = [("company", KEY_S), ("as_at", KEY_D)];

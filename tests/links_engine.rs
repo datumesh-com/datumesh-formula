@@ -1,5 +1,5 @@
-//! `group` and `via` through the engine with the formula runtime on PostgreSQL (feature `engine`), as
-//! `brief.rs` runs the older built-ins: the same worlds as `group.rs` and `via.rs` (`links_world`) recorded as
+//! `group` and `follow` through the engine with the formula runtime on PostgreSQL (feature `engine`), as
+//! `brief.rs` runs the older built-ins: the same worlds as `group.rs` and `follow.rs` (`links_world`) recorded as
 //! signed receipts of a store, the answers and their receipts (value, the slice entries of `inputs`, the
 //! manifests), a receipt checked from scratch by a fresh engine (`verify` at `recomputed`), a document's date
 //! corrected between two reads, a member without a partner answered `not_covered` with `E_FORMULA_ABSENT`, and
@@ -186,7 +186,7 @@ fn the_lowest_balance_of_the_year_through_the_engine() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// via
+// follow
 
 fn define_composite(l: &Loaded) {
     l.m.define("calc.example.net/net_by", COMPOSITE, &sig(&COMPOSITE_ARGS, EUR), T0);
@@ -228,14 +228,14 @@ fn absent_for_a_member_with_no_target_and_two_links_in_a_row() {
     let t = r#"books.example.org/doc_date(company: "acme", document: *)"#;
     // r7 names another company's document; r8 a document without a date.
     for (f, name) in [("row_doc_x", "x"), ("row_doc_miss", "miss")] {
-        let src = format!(r#"count(via(books.example.org/{f}(company: "acme", row: *), {t}))"#);
+        let src = format!(r#"count(follow(books.example.org/{f}(company: "acme", row: *), {t}))"#);
         l.m.define(&format!("calc.example.net/via_{name}"), &src, &sig(&[], COUNT), T0);
         let a = engine_of(&l).get(&cell_ref(&format!("calc.example.net/via_{name}"), &[]), Some(ASOF)).unwrap();
         assert_eq!(a, Answer::NotCovered { fault: Some(Fault::Absent) }, "{f}");
     }
     // Two links in a row, and a plain link, through the engine.
-    let first = r#"via(books.example.org/row_doc(company: "acme", row: *), books.example.org/doc_vendor_plain(company: "acme", document: *))"#;
-    let src = format!(r#"at(via({first}, books.example.org/vendor_country(vendor: *)), row)"#);
+    let first = r#"follow(books.example.org/row_doc(company: "acme", row: *), books.example.org/doc_vendor_plain(company: "acme", document: *))"#;
+    let src = format!(r#"at(follow({first}, books.example.org/vendor_country(vendor: *)), row)"#);
     l.m.define("calc.example.net/country", &src, &sig(&[("row", KEY_S)], TEXT), T0);
     let engine = engine_of(&l);
     let (bytes, r) = receipt(engine.get(&cell_ref("calc.example.net/country", &[("row", text("r2"))]), Some(ASOF)));

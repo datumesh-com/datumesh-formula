@@ -7,7 +7,7 @@
 //! `{"formula", "signature"}`; keys and order its own only), `name`, `env` {classes, functions (by name, the descriptor
 //! itself), descriptors (held by hash only), aliases}. The runner flattens the keys and order onto the parent's (found in
 //! `env.classes` by the `parent` hash), calls `define_subclasses` (the entry point of `late_binding.rs`), and compares every
-//! made function (body, `fn_hash`, inputs; none more, none fewer) with `methods`, then `rebuilt_from`, `class_hash` and
+//! made function (body, `fn_hash`, inputs; none more, none fewer) with `methods`, then `from_parent`, `class_hash` and
 //! `flattened`; an invalid one compares the code.
 //! The counts: 112 files: formula 8 + 12, formula-eval 55 + 4, subclass 18 + 6 (the others, class and function, are core's).
 
@@ -206,14 +206,14 @@ fn subclass_vector(path: &str, v: &Value) -> Result<(), String> {
             problems.push(format!("{m} made and not expected"));
         }
     }
-    let want_from: BTreeMap<String, String> = match v.get("rebuilt_from") {
+    let want_from: BTreeMap<String, String> = match v.get("from_parent") {
         Some(Value::Object(m)) => {
             m.iter().filter_map(|(k, x)| x.as_str().map(|x| (k.clone(), x.to_string()))).collect()
         }
         _ => BTreeMap::new(),
     };
-    if out.rebuilt_from != want_from {
-        problems.push(format!("rebuilt_from {:?} want {want_from:?}", out.rebuilt_from));
+    if out.from_parent != want_from {
+        problems.push(format!("from_parent {:?} want {want_from:?}", out.from_parent));
     }
     if out.descriptor.hash() != s(v, "class_hash") {
         problems.push(format!("class_hash {}", out.descriptor.hash()));

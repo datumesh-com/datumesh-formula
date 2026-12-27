@@ -597,7 +597,7 @@ fn no_existing_vector_body_calls_group() {
                 stack.push(p);
             } else if p.extension().is_some_and(|x| x == "json") {
                 let text = std::fs::read_to_string(&p).unwrap();
-                for name in ["group(", "via("] {
+                for name in ["follow(", "group("] {
                     for (i, _) in text.match_indices(name) {
                         let before = text[..i].chars().next_back().unwrap_or(' ');
                         if !(before.is_alphanumeric() || before == '_' || before == '/' || before == '.') {

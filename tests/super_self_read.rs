@@ -177,7 +177,7 @@ fn only_moves_overridden_rebuilds_balance() {
     let out = with_sub(&mut w, &ph, &[("moves", "super.moves(day) + 100")]);
     assert!(has(&out, "balance") && !has(&out, "super_balance"));
     assert_eq!(on_five_days(&w, &format!("{S}/balance")), ["200", "350", "430", "560", "700"]);
-    assert_eq!(out.rebuilt_from.get("balance").map(String::as_str), Some(format!("{P}/balance").as_str()));
+    assert_eq!(out.from_parent.get("balance").map(String::as_str), Some(format!("{P}/balance").as_str()));
 }
 
 /// Three levels: T writes `balance` = `super.balance(day) + 1` over S's (+10): 255 on day 5.
@@ -272,19 +272,19 @@ fn a_circle_that_changes_the_day_is_accepted_and_is_a_cycle_when_evaluated() {
     assert_eq!(r.err().as_deref(), Some("E_FORMULA_CYCLE"));
 }
 
-/// A method whose author wrote exactly the text the rebuild would give is the same function, and is named in `rebuilt_from`.
+/// A method whose author wrote exactly the text the rebuild would give is the same function, and is named in `from_parent`.
 #[test]
-fn rebuilt_from_names_a_method_written_as_the_rebuild_would_be() {
+fn from_parent_names_a_method_written_as_the_rebuild_would_be() {
     let (mut w, ph) = world();
     let moves = format!("{S}/moves(account: account, day: day)");
     let text =
         format!("if day <= 2026-01-01 then {moves} else {S}/balance(account: account, day: day - 1 d) + {moves}");
     let out = with_sub(&mut w, &ph, &[("moves", "super.moves(day) + 100"), ("balance", &text)]);
     assert_eq!(
-        out.rebuilt_from.get("balance").map(String::as_str),
+        out.from_parent.get("balance").map(String::as_str),
         Some(format!("{P}/balance").as_str()),
         "{:?}",
-        out.rebuilt_from
+        out.from_parent
     );
     assert_eq!(day5(&w, &format!("{S}/balance")), "700");
 }

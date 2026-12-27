@@ -97,14 +97,14 @@ fn as_a_lookup_key() {
     fails(&w, &format!(r#"books.example.org/row_net(company: "acme", row: {PLAIN_1})"#), EUR);
 }
 
-/// A recorded link whose value is a number, followed by `via`.
+/// A recorded link whose value is a number, followed by `follow`.
 #[test]
 fn through_via() {
     let mut w = docs_world();
     wrong(&mut w, "row_doc", "number", "1");
     let link = r#"books.example.org/row_doc(company: "acme", row: *)"#;
     let target = r#"books.example.org/doc_date(company: "acme", document: *)"#;
-    fails(&w, &format!(r#"at(via({link}, {target}), "r1")"#), DATE);
+    fails(&w, &format!(r#"at(follow({link}, {target}), "r1")"#), DATE);
     // and the target's value
     let mut w = docs_world();
     w.put(
@@ -114,7 +114,7 @@ fn through_via() {
         "yesterday",
         TX2,
     );
-    fails(&w, &format!("count(via({link}, {target}))"), COUNT);
+    fails(&w, &format!("count(follow({link}, {target}))"), COUNT);
 }
 
 /// A `by` slice whose value is of another type than its function declares, in `group`.

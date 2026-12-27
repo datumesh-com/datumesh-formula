@@ -1,5 +1,5 @@
 //! Late binding and `super` in classes (the class layer, piece 3; SPEC 16.3 "An override reaches the parent's formulas",
-//! 16.2 step 4, 16.8 `rebuilt_from`), written from `ANSWER-super-follows-the-override.md` and the coordinator's rulings of
+//! 16.2 step 4, 16.8 `from_parent`), written from `ANSWER-super-follows-the-override.md` and the coordinator's rulings of
 //! 25 Dec, before any implementation. The tests assume ONE new entry point; everything else is today's API.
 //!
 //! PROPOSED API (provisional, `datumesh_formula::definition`), for a LIST of class pairs from the start:
@@ -21,7 +21,7 @@
 //!     pub class: String,
 //!     pub functions: Vec<Built>,                       // S's own, rebuilt and super_ functions, each after those it reads
 //!     pub descriptor: ClassDescriptor,                 // S's flattened descriptor (its `methods` hold every hash, S's own super_ ones too)
-//!     pub rebuilt_from: BTreeMap<String, String>,      // 16.8: {"a": "<P>/a", "super_a": "<P>/a"}; empty when none
+//!     pub from_parent: BTreeMap<String, String>,      // 16.8: {"a": "<P>/a", "super_a": "<P>/a"}; empty when none
 //! }
 //! pub fn define_subclasses(specs: &[SubclassSpec], callees: &dyn Callees, at: &str)
 //!     -> Result<Vec<SubclassDefinition>, DefineError>;
@@ -32,7 +32,7 @@
 //! The result is in the order of `specs`. Errors: a circle `E_CLASS_METHOD` naming the methods; a rebuilt method of a final
 //! parent that is not open `E_CLASS_FINAL` naming it and what it reads; a method written with a name `super_...`
 //! `E_CLASS_MEMBER`. Evaluation (2020, 2021) is not run here: the http tests (`cl_late_binding.rs`) read the values; this file
-//! pins bodies, inputs, hashes, names and descriptors. New names: all of the above, `Built::from`, `rebuilt_from`.
+//! pins bodies, inputs, hashes, names and descriptors. New names: all of the above, `Built::from`, `from_parent`.
 //!
 //! The world: class `P` (key `x`) with stored `b` (10 recorded), `m`, `n`, `st`, `v(n, d default asof)`; formulas
 //! `a = this.b() * 2`, `two = this.b() + this.m()`, `none = this.n() * 3`, `c = this.a() + 1`. `S` overrides `b` (and
@@ -379,18 +379,18 @@ fn stored_and_own_methods_are_never_rebuilt() {
     assert_eq!(hash(&s, "st"), w.class.methods["st"]);
 }
 
-/// `rebuilt_from` (16.8): each rebuilt method to the parent's method whose body it has; none for the author's own, and
+/// `from_parent` (16.8): each rebuilt method to the parent's method whose body it has; none for the author's own, and
 /// empty when nothing is rebuilt.
 #[test]
-fn rebuilt_from_names_the_parents_method() {
+fn from_parent_names_the_parents_method() {
     let (_, s) = sub(&[b1010()]);
     let want: BTreeMap<String, String> = ["a", "branch", "c", "forms", "two"]
         .iter()
         .map(|m| (m.to_string(), format!("calc.example.net/p/{m}")))
         .collect();
-    assert_eq!(s.rebuilt_from, want);
+    assert_eq!(s.from_parent, want);
     let (_, none) = sub(&[("extra", "1", sig_x())]);
-    assert!(none.rebuilt_from.is_empty());
+    assert!(none.from_parent.is_empty());
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -405,8 +405,8 @@ fn super_follows_the_override() {
     assert_eq!(built(&s, "super_a").from.as_deref(), Some("calc.example.net/p/a"));
     assert_eq!(body(&s, "a"), "calc.example.net/s/super_a(x: x) + 1\n");
     assert_eq!(inputs(&s, "a"), ["calc.example.net/s/super_a"]);
-    assert_eq!(s.rebuilt_from["super_a"], "calc.example.net/p/a");
-    assert!(!s.rebuilt_from.contains_key("a"), "S's own a is written, not rebuilt");
+    assert_eq!(s.from_parent["super_a"], "calc.example.net/p/a");
+    assert!(!s.from_parent.contains_key("a"), "S's own a is written, not rebuilt");
     // the copy is the body S/a would have had without the author's a: the same hash as the plain rebuild
     let plain = sub(&[b1010()]).1;
     assert_eq!(hash(&s, "super_a"), hash(&plain, "a"));
@@ -695,7 +695,7 @@ fn a_list_of_pairs_equals_the_pairs_one_by_one() {
     assert_eq!(both[1].descriptor.hash(), two.descriptor.hash());
     assert_eq!(body(&both[0], "a"), "calc.example.net/s1/b(x: x) * 2\n");
     assert_eq!(body(&both[1], "a"), "calc.example.net/s2/b(x: x) * 2\n");
-    assert_eq!(both[1].rebuilt_from["a"], "calc.example.net/p2/a");
+    assert_eq!(both[1].from_parent["a"], "calc.example.net/p2/a");
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -744,7 +744,7 @@ fn a_recursive_method_is_rebuilt_reading_itself() {
     i.sort();
     assert_eq!(i, ["calc.example.net/s/b", "calc.example.net/s/fact"]);
     assert_ne!(hash(&s, "fact"), d.fn_hash);
-    assert_eq!(s.rebuilt_from["fact"], format!("{P}/fact"));
+    assert_eq!(s.from_parent["fact"], format!("{P}/fact"));
     // nothing overridden that it reads: it stays the parent's
     let s0 = define_sub(&w, S, &[("extra", "1", sig_x())], &w.env).unwrap();
     assert!(!has(&s0, "fact"));

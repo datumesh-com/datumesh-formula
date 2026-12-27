@@ -1,14 +1,14 @@
-//! Shared by `over.rs` and `over_fill.rs` (included with `#[path]`; a directory, so not a test target): the books world
+//! Shared by `for_each.rs` and `for_each_fill.rs` (included with `#[path]`; a directory, so not a test target): the books world
 //! of DESIGN-object-lists-and-slices.md section 13 ("rows R1 to R3 with net 100, 200, 300; documents dated 2025-01-01,
-//! 02-01, 03-01"), built on `links_world`. Names are the tests' own; `extent.from` and `over` are provisional.
+//! 02-01, 03-01"), built on `links_world`. Names are the tests' own; `extent.objects_from` and `for_each` are provisional.
 //!
-//! * class `row` (key `row`), `extent.from: ["net"]`: stored `net`, `doc_date`, computed `total` = net * 2, computed
+//! * class `row` (key `row`), `extent.objects_from: ["net"]`: stored `net`, `doc_date`, computed `total` = net * 2, computed
 //!   `total_at(row, as_at)` with the view-marked `as_at`, computed `doc_of` (a link to a document, a plain string).
 //!   R4 has a document date and no net: it is not an object.
-//! * class `line`, key `row` typed to class `row` (a link), `from: ["amount"]`, computed `adj` = amount + 1.
-//! * class `entry`, keys `company` (string) and `number` (number), `from: ["name"]`, computed `balance(company, number,
+//! * class `line`, key `row` typed to class `row` (a link), `objects_from: ["amount"]`, computed `adj` = amount + 1.
+//! * class `entry`, keys `company` (string) and `number` (number), `objects_from: ["name"]`, computed `balance(company, number,
 //!   as_at)`.
-//! * class `flagged` (key `k`), `from: ["ok"]` with a boolean stored method: a false counts as an object.
+//! * class `flagged` (key `k`), `objects_from: ["ok"]` with a boolean stored method: a false counts as an object.
 //! * plain functions (no class): `plain_net(row)`, `line_net(region, row)`, `line_total(region, row)`, `dtotal(day, row)`.
 
 #![allow(dead_code)]
@@ -39,7 +39,7 @@ fn class_json(keys: &str, order: &str, methods: &[(&str, &str)], from: &[&str]) 
     let ms: Vec<String> = methods.iter().map(|(m, h)| format!("{}:{}", jstr(m), jstr(h))).collect();
     let from: Vec<String> = from.iter().map(|f| jstr(f)).collect();
     parse(&format!(
-        r#"{{"extent":{{"from":[{}]}},"keys":{{{keys}}},"methods":{{{}}},"order":[{order}],"steward":{{"namespace":"{HOST}","process":"https://{HOST}/classes/change"}}}}"#,
+        r#"{{"extent":{{"objects_from":[{}]}},"keys":{{{keys}}},"methods":{{{}}},"order":[{order}],"steward":{{"namespace":"{HOST}","process":"https://{HOST}/classes/change"}}}}"#,
         from.join(","),
         ms.join(",")
     ))
@@ -78,7 +78,7 @@ pub fn books() -> W {
         w.put_s("books.example.org/row/doc_date", &[("row", r)], "date", date);
     }
     w.put_s("books.example.org/row/doc_date", &[("row", "R4")], "date", "2025-04-01");
-    // documents of the rows, for `via`
+    // documents of the rows, for `follow`
     w.stored("books.example.org/doc_date", &[("document", KEY_S)], DATE);
     for (r, d) in [("R1", "d1"), ("R2", "d2"), ("R3", "d2")] {
         w.put_s("books.example.org/row_doc", &[("row", r)], "string", d);
@@ -136,7 +136,7 @@ pub fn books() -> W {
             TX,
         );
     }
-    // class flagged: a yes/no method in from; false counts
+    // class flagged: a yes/no method in objects_from; false counts
     w.stored("books.example.org/flagged/ok", &[("k", KEY_S)], BOOL);
     w.formula("books.example.org/flagged/val", "1", &[("k", KEY_S)], ONE);
     let (o, v) = (h(&w, "books.example.org/flagged/ok"), h(&w, "books.example.org/flagged/val"));

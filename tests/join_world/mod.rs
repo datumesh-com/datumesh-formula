@@ -1,5 +1,5 @@
 //! Shared by `join_keys.rs`, `self_read.rs`, `lambda_keys.rs` and `link_chains.rs` (included with `#[path]`; a copy of the links worktree's builder, without its books worlds).
-//! Worlds for `group` and `via` (SPEC 15.7, 15.13, provisional),
+//! Worlds for `group` and `follow` (SPEC 15.7, 15.13, provisional),
 //! built here from JSON so that every function hash is the one the receipts name, and the data
 //! tables of the books worlds, which the engine file records through a store as well.
 //!
