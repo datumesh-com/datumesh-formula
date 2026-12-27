@@ -108,12 +108,14 @@ codes! {
     /// A stored value of another type than its function declares (8.1, 10.2; provisional, the class layer): the
     /// evaluation fails with it and never uses the value. A code of 10.2, not a formula one.
     ValueType => "E_RETURN_TYPE",
+    /// Fault, provisional (15.12): a formula said that there is no value (`stop`). Never caught.
+    Stop => "E_FORMULA_STOP",
 }
 
 impl Code {
     /// Whether this is an evaluation fault a mesh reports in a `not_covered` envelope's `fault`
     /// member (SPEC 5.5, 15.12): division by zero, domain, range, empty, absent, future, and since
-    /// spec-0.5.0 the key and dispatch-key faults.
+    /// spec-0.5.0 the key and dispatch-key faults; provisional, a formula that stops.
     pub const fn is_fault(self) -> bool {
         matches!(
             self,
@@ -125,10 +127,12 @@ impl Code {
                 | Code::Future
                 | Code::Key
                 | Code::DispatchKey
+                | Code::Stop
         )
     }
 
-    /// Whether `otherwise` catches it (SPEC 15.12): `E_FORMULA_EMPTY` and `E_FORMULA_ABSENT`.
+    /// Whether `otherwise` catches it (SPEC 15.12): `E_FORMULA_EMPTY` and `E_FORMULA_ABSENT`, and never
+    /// `E_FORMULA_STOP`.
     pub const fn is_catchable(self) -> bool {
         matches!(self, Code::Empty | Code::Absent)
     }

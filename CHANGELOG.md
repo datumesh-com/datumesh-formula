@@ -2,6 +2,22 @@
 
 All notable changes to `datumesh-formula`.
 
+## Unreleased: a formula that stops (SPEC 15.7, 15.12; provisional)
+
+Requires the unreleased datumesh-core, datumesh-store and datumesh-engine with the word `stop`.
+
+- **`stop(text)`**: no value, with the text that says why, and nothing above it has a value: `E_FORMULA_STOP` (`Code::Stop`), which
+  `otherwise` never catches. It stands as a whole body, a branch of `if`, the body of a `let` or the fallback of `otherwise`
+  (`E_FORMULA_PLACEMENT` elsewhere), and takes the type and unit of that place (`Ty::Stop`). The text is a string literal, not empty
+  (`E_FORMULA_ENUM`), and costs nothing.
+- **`World::stopped(text)`** (provided): a world is told the text of the body's own stop. The engine's runtime returns
+  `EvalError::Stopped`, and `Runtime::stopping` says whether a body has a `stop` and what it reads by pin. A stop that a read gave
+  stays the fault `E_FORMULA_STOP`.
+- **`MemoryWorld`** reads a slice whose function can stop to its end before an ordinary fault makes it absent, and
+  `MemoryWorld::stopped` gives the call and the text of the last stop.
+- **Fixed in `MemoryWorld`: a value that rests on a caught fault is known from where that fault holds** (8.2 rule 2, as the engine and
+  the reference have it): its receipt's `asof` left the fault out.
+
 ## Unreleased: slices over a class's objects (the class layer, SPEC 15.13, 16.1; provisional)
 
 Requires the unreleased datumesh-core with `ClassExtent::objects_from`.

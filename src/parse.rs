@@ -181,6 +181,7 @@ pub const BUILTINS: &[&str] = &[
     "scan",
     "window",
     "otherwise",
+    "stop",
     "asof",
     "versions",
     "abs",

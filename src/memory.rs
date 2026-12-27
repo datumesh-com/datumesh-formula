@@ -72,6 +72,38 @@ pub struct Computed {
     pub receipt_hash: String,
 }
 
+/// Why a computed cell has no value.
+#[derive(Clone, Debug)]
+struct Failed {
+    code: Code,
+    /// Where it holds from (8.2 rule 2): the latest of what the evaluation read and relied on.
+    known: Option<String>,
+    /// With [`Code::Stop`], the canonical call of the cell whose own formula stopped, and its text.
+    stop: Option<(String, String)>,
+}
+
+impl From<Code> for Failed {
+    fn from(code: Code) -> Failed {
+        Failed { code, known: None, stop: None }
+    }
+}
+
+/// The instants an evaluation rests on (8.2 rule 2).
+#[derive(Clone, Debug, Default)]
+struct Rests {
+    /// The latest of what it read and of the bindings it relied on.
+    read: Option<String>,
+    /// The latest of where the faults its reads returned hold from: no lineage lists them.
+    faults: Option<String>,
+}
+
+/// Raises `latest` to `instant`.
+fn raise(latest: &mut Option<String>, instant: &str) {
+    if latest.as_deref().is_none_or(|l| instant > l) {
+        *latest = Some(instant.to_string());
+    }
+}
+
 /// An in-memory world.
 #[derive(Clone)]
 pub struct MemoryWorld {
@@ -81,11 +113,17 @@ pub struct MemoryWorld {
     /// Compiled bodies by function hash; cleared when a name is bound.
     compiled: HashMap<String, Arc<Compiled>>,
     /// Computed versions by cell, evaluation asof and function hash.
-    memo: HashMap<(CellKey, String, String), Result<Option<Version>, Code>>,
+    memo: HashMap<(CellKey, String, String), Result<Option<Version>, Failed>>,
     /// Blob content by SHA-256 (a vector world's `blobs`, spec-0.4.2).
     blobs: HashMap<String, Vec<u8>>,
     computed: HashMap<String, Computed>,
     stack: Vec<CellKey>,
+    /// What the evaluation on top of the stack rests on.
+    rests: Rests,
+    /// The text its own `stop` gave, until it ends.
+    said: Option<String>,
+    /// The stop the last evaluation ended with ([`MemoryWorld::stopped`]).
+    stop: Option<(String, String)>,
     /// The evaluation depth limit, in cells.
     pub max_depth: usize,
     /// The request's fuel (15.12), shared by every evaluation the world makes.
@@ -140,6 +178,9 @@ impl MemoryWorld {
             blobs: HashMap::new(),
             computed: HashMap::new(),
             stack: Vec::new(),
+            rests: Rests::default(),
+            said: None,
+            stop: None,
             max_depth: DEFAULT_MAX_DEPTH,
             fuel: Fuel::new(DEFAULT_FUEL),
             asof: asof.to_string(),
@@ -267,6 +308,33 @@ impl MemoryWorld {
         self.computed.get(hash)
     }
 
+    /// The stop the last [`compute`](MemoryWorld::compute) ended with, when it ended with [`Code::Stop`] (15.12): the
+    /// canonical call of the cell whose own formula stopped, and its text. Provisional.
+    pub fn stopped(&self) -> Option<(String, String)> {
+        self.stop.clone()
+    }
+
+    /// Whether a function can stop (15.12): its body has a `stop`, or it reads a function that can, by a name bound at
+    /// or before `asof` or by a pin.
+    fn can_stop(&self, name: &str, asof: &str) -> bool {
+        let bound = |n: &str| self.functions.get(n).filter(|b| b.start.as_str() <= asof).map(|b| &b.function);
+        let mut todo: Vec<&Arc<Function>> = bound(name).into_iter().collect();
+        let mut seen: Vec<&str> = Vec::new();
+        while let Some(f) = todo.pop() {
+            if f.lang != "formula" || seen.contains(&f.hash.as_str()) {
+                continue;
+            }
+            seen.push(&f.hash);
+            let (own, pinned) = crate::stopping(&f.body);
+            if own {
+                return true;
+            }
+            todo.extend(self.functions.values().map(|b| &b.function).filter(|g| pinned.contains(&g.hash)));
+            todo.extend(f.inputs.iter().filter_map(|n| bound(n)));
+        }
+        false
+    }
+
     /// The class whose method `name` is (16.3): the prefix class bound to `name`'s method hash.
     fn method_class(&self, name: &str, fn_hash: &str) -> Option<String> {
         let (class, method) = name.rsplit_once('/')?;
@@ -327,8 +395,7 @@ impl MemoryWorld {
     /// Evaluate a computed cell as of `asof`, building its receipt; fuel is charged to
     /// [`MemoryWorld::fuel`].
     pub fn compute(&mut self, cell: &CellKey, asof: &str) -> Result<Computed, Code> {
-        let f = self.functions.get(&cell.name).ok_or(Code::Unresolved)?.function.clone();
-        self.compute_with(&cell.name, f, cell, asof, &mut NoObserver)
+        self.compute_observed(cell, asof, &mut NoObserver)
     }
 
     /// [`MemoryWorld::compute`] with an observer, told each branch arm of the cell's own body as
@@ -340,8 +407,12 @@ impl MemoryWorld {
         asof: &str,
         observer: &mut dyn EvalObserver,
     ) -> Result<Computed, Code> {
+        self.stop = None;
         let f = self.functions.get(&cell.name).ok_or(Code::Unresolved)?.function.clone();
-        self.compute_with(&cell.name, f, cell, asof, observer)
+        self.compute_with(&cell.name, f, cell, asof, observer).map_err(|failed| {
+            self.stop = failed.stop;
+            failed.code
+        })
     }
 
     /// [`MemoryWorld::compute`] for the function `f` (the one named `name`, or one pinned to by its
@@ -353,23 +424,37 @@ impl MemoryWorld {
         cell: &CellKey,
         asof: &str,
         observer: &mut dyn EvalObserver,
-    ) -> Result<Computed, Code> {
+    ) -> Result<Computed, Failed> {
         if self.stack.contains(cell) {
-            return Err(Code::Cycle);
+            return Err(Code::Cycle.into());
         }
         if self.stack.len() >= self.max_depth {
-            return Err(Code::Depth);
+            return Err(Code::Depth.into());
         }
         let compiled = self.compiled_of(name, &f)?;
         let saved = std::mem::replace(&mut self.asof, asof.to_string());
+        let above = std::mem::take(&mut self.rests);
         self.stack.push(cell.clone());
         let r = eval::evaluate_observed(&compiled, &f, &cell.args, asof, self, observer);
         self.stack.pop();
         self.asof = saved;
-        let outcome = r.map_err(|s| match s {
-            Stop::Code(c) => c,
+        let rests = std::mem::replace(&mut self.rests, above);
+        let said = self.said.take();
+        let mut outcome = r.map_err(|s| match s {
+            Stop::Code(code) => {
+                let stop = match said {
+                    _ if code != Code::Stop => None,
+                    Some(text) => Some((crate::call::canonical_call(cell), text)),
+                    None => self.stop.clone(),
+                };
+                Failed { code, known: rests.read.max(rests.faults.clone()), stop }
+            }
             Stop::World(never) => match never {},
         })?;
+        // A fault that the function caught is in no lineage, and counts for the asof (8.2 rule 2).
+        if let Some(known) = rests.faults.filter(|k| !compiled.asof_dependent && *k > outcome.receipt_asof) {
+            outcome.receipt_asof = known;
+        }
         let receipt = self.receipt(&f, cell, &outcome);
         let hash = receipt_hash(&receipt);
         let c = Computed { outcome, receipt, receipt_hash: hash.clone() };
@@ -396,36 +481,66 @@ impl MemoryWorld {
             return Ok(self.stored_version(cell, &f.hash, at));
         }
         let key = (cell.clone(), at.to_string(), f.hash.clone());
-        if let Some(r) = self.memo.get(&key) {
-            return r.clone();
-        }
-        let r = self.compute_with(name, f, cell, at, &mut NoObserver).map(|c| {
-            Some(Version {
-                value: c.outcome.value.clone(),
-                receipt_hash: c.receipt_hash.clone(),
-                tx: c.outcome.tx.clone().unwrap_or_else(|| ZERO_INSTANT.to_string()),
-                asof: c.outcome.receipt_asof.clone(),
-            })
+        let held = self.memo.get(&key).cloned();
+        let r = held.unwrap_or_else(|| {
+            let r = self.compute_with(name, f, cell, at, &mut NoObserver).map(|c| {
+                Some(Version {
+                    value: c.outcome.value.clone(),
+                    receipt_hash: c.receipt_hash.clone(),
+                    tx: c.outcome.tx.clone().unwrap_or_else(|| ZERO_INSTANT.to_string()),
+                    asof: c.outcome.receipt_asof.clone(),
+                })
+            });
+            if !matches!(&r, Err(failed) if failed.code.is_mesh_failure()) {
+                self.memo.insert(key, r.clone());
+            }
+            r
         });
-        if !matches!(r, Err(c) if c.is_mesh_failure()) {
-            self.memo.insert(key, r.clone());
-        }
-        r
+        r.map_err(|failed| {
+            if let Some(known) = &failed.known {
+                raise(&mut self.rests.faults, known);
+            }
+            if failed.stop.is_some() {
+                self.stop = failed.stop;
+            }
+            failed.code
+        })
     }
 
-    /// The cells of a computed function's slice, in order: every one must have a value.
+    /// The cells of a computed function's slice, in order: every one must have a value. One that stopped ends the
+    /// read, and where the function can stop no other does (15.12).
     fn computed_members(&mut self, name: &str, cells: Vec<Args>) -> Result<Vec<(Args, Version)>, Code> {
         let asof = self.asof.clone();
         let mut out = Vec::with_capacity(cells.len());
+        let mut absent = false;
         for args in cells {
             let cell = CellKey { name: name.to_string(), args };
             match self.version(&cell, &asof) {
                 Ok(Some(v)) => out.push((cell.args, v)),
-                Err(c) if c.is_mesh_failure() => return Err(c),
-                Ok(None) | Err(_) => return Err(Code::Absent),
+                Err(c) if c.is_mesh_failure() || c == Code::Stop => return Err(c),
+                Ok(None) | Err(_) => {
+                    if !absent && !self.can_stop(name, &asof) {
+                        return Err(Code::Absent);
+                    }
+                    absent = true;
+                }
             }
         }
+        if absent {
+            // It rests on every member: each has been seen not to stop.
+            for (_, v) in &out {
+                raise(&mut self.rests.faults, &v.asof);
+            }
+            return Err(Code::Absent);
+        }
         Ok(out)
+    }
+
+    /// The evaluation has read these versions.
+    fn rest_on<'v>(&mut self, versions: impl IntoIterator<Item = &'v Version>) {
+        for v in versions {
+            raise(&mut self.rests.read, &v.asof);
+        }
     }
 
     fn receipt(&self, f: &Function, cell: &CellKey, o: &Outcome) -> Value {
@@ -470,13 +585,26 @@ impl World for MemoryWorld {
 
     fn function(&mut self, name: &str, at: Option<&str>) -> Result<Option<Binding>, Self::Error> {
         let at = at.unwrap_or(&self.asof);
-        Ok(self.functions.get(name).filter(|b| b.start.as_str() <= at).cloned())
+        let bound = self.functions.get(name).filter(|b| b.start.as_str() <= at).cloned();
+        if let Some(b) = &bound {
+            raise(&mut self.rests.read, &b.start);
+        }
+        Ok(bound)
+    }
+
+    fn stopped(&mut self, text: &str) {
+        self.said = Some(text.to_string());
     }
 
     fn read(&mut self, cell: &CellKey, at: Option<&str>) -> Result<Option<Version>, Stop<Self::Error>> {
         self.charge(1)?;
+        if let Some(t) = at {
+            raise(&mut self.rests.read, t);
+        }
         let at = at.map(str::to_string).unwrap_or_else(|| self.asof.clone());
-        Ok(self.version(cell, &at)?)
+        let v = self.version(cell, &at)?;
+        self.rest_on(&v);
+        Ok(v)
     }
 
     fn members(&mut self, slice: &SliceKey) -> Result<Vec<(Args, Version)>, Stop<Self::Error>> {
@@ -504,12 +632,14 @@ impl World for MemoryWorld {
         }
         out.sort_by(|a, b| eval::cmp_args(&a.0, &b.0));
         self.charge(1 + out.len() as u64)?;
+        self.rest_on(out.iter().map(|(_, v)| v));
         Ok(out)
     }
 
     fn members_at(&mut self, slice: &SliceKey, cells: &[Args]) -> Result<Vec<(Args, Version)>, Stop<Self::Error>> {
         let out = self.computed_members(&slice.name, cells.to_vec())?;
         self.charge(1 + out.len() as u64)?;
+        self.rest_on(out.iter().map(|(_, v)| v));
         Ok(out)
     }
 
@@ -537,6 +667,9 @@ impl World for MemoryWorld {
                 }
             }
         }
+        for (_, asof) in &out {
+            raise(&mut self.rests.read, asof);
+        }
         Ok(out)
     }
 
@@ -558,6 +691,8 @@ impl World for MemoryWorld {
             .collect();
         out.sort_by(|a, b| a.tx.cmp(&b.tx));
         self.charge(1 + out.len() as u64)?;
+        raise(&mut self.rests.read, to);
+        self.rest_on(&out);
         Ok(out)
     }
 
@@ -599,7 +734,9 @@ impl World for MemoryWorld {
         let f = self.functions.values().find(|b| b.function.hash == fn_hash).map(|b| b.function.clone());
         let f = f.ok_or(Stop::Code(Code::Unresolved))?;
         let at = self.asof.clone();
-        Ok(self.version_with(&cell.name, f, cell, &at)?)
+        let v = self.version_with(&cell.name, f, cell, &at)?;
+        self.rest_on(&v);
+        Ok(v)
     }
 }
 

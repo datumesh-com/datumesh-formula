@@ -231,6 +231,13 @@ fn canonical_cell(cell: &CellRef) -> String {
     format!("{}/{}({})", cell.ns, cell.fn_name, parts.join(", "))
 }
 
+/// The canonical call of a cell (16.7), as the `cell` of a stop (5.5) and `resolved.call` write it.
+pub(crate) fn canonical_call(cell: &crate::eval::CellKey) -> String {
+    let parts: Vec<String> =
+        cell.args.iter().map(|(k, v)| format!("{k}: {}", literal(&Arg::Value(v.clone())))).collect();
+    format!("{}({})", cell.name, parts.join(", "))
+}
+
 #[cfg(feature = "engine")]
 fn store_descriptor<S: datumesh_store::Store + ?Sized>(
     store: &S,

@@ -139,6 +139,8 @@ pub enum Ty {
     Month,
     /// A slice: member type and keys (ascending by name).
     Slice(Box<Ty>, Vec<KeyTy>),
+    /// A `stop`, which has no value: of the type and unit its place asks for (15.7). Provisional.
+    Stop,
 }
 
 impl Ty {
@@ -154,6 +156,7 @@ impl Ty {
             Ty::Instant => "instant",
             Ty::Blob => "blob",
             Ty::Slice(..) => "slice",
+            Ty::Stop => "stop",
         }
     }
 
@@ -168,7 +171,7 @@ impl Ty {
             Ty::Date => Type::Date,
             Ty::Instant => Type::Instant,
             Ty::Blob => Type::Blob,
-            Ty::Slice(..) => return None,
+            Ty::Slice(..) | Ty::Stop => return None,
         })
     }
 
@@ -295,6 +298,8 @@ struct Checker<'a> {
     object_classes: Classes,
     /// Lambda parameters that hold object keys, with the classes they may be of.
     linked: Vec<(String, Vec<String>)>,
+    /// The nodes where a `stop` may stand (15.7), as they are met: where a formula's result can stand.
+    may_stop: BTreeSet<NodeId>,
 }
 
 /// Check a resolved body against its environment.
@@ -326,6 +331,7 @@ pub(crate) fn check(ast: &Ast, env: &Env) -> Result<Checked, Error> {
         lets: Vec::new(),
         object_classes: Classes::new(),
         linked: Vec::new(),
+        may_stop: BTreeSet::from([ast.root]),
     };
     let ty = c.node(ast.root)?;
     let ty = c.returns(&ty, &env.signature)?;
@@ -464,6 +470,12 @@ impl Checker<'_> {
             }
         }
         let t = self.node_inner(id)?;
+        if t == Ty::Stop && !self.may_stop.contains(&id) {
+            return Err(e(
+                Code::Placement,
+                "stop() is a whole body, a branch of if, the body of a let or the fallback of otherwise()",
+            ));
+        }
         self.types[id as usize] = Some(t.clone());
         Ok(t)
     }
@@ -553,6 +565,7 @@ impl Checker<'_> {
                 if c != Ty::Bool {
                     return Err(e(Code::Type, format!("the condition of if is {}, not boolean", c.name())));
                 }
+                self.may_stop.extend([*then, *els]);
                 let a = self.scalar_of(*then)?;
                 let b = self.scalar_of(*els)?;
                 self.unify(&a, &b, "the branches of if")
@@ -573,6 +586,9 @@ impl Checker<'_> {
                 };
                 self.scope.names.push((name.clone(), v, src));
                 self.lets.push((name.clone(), *value));
+                if self.may_stop.contains(&id) {
+                    self.may_stop.insert(*body);
+                }
                 let r = self.node(*body);
                 self.lets.pop();
                 self.scope.names.pop();
@@ -589,6 +605,14 @@ impl Checker<'_> {
     }
 
     fn unify(&mut self, a: &Ty, b: &Ty, what: &str) -> Result<Ty, Error> {
+        // A stop is of the type and unit of the other branch (15.7).
+        if *a == Ty::Stop || *b == Ty::Stop {
+            let other = if *a == Ty::Stop { b } else { a };
+            return Ok(match other {
+                Ty::Num(NumUnit::Bare { zero, .. }) => Ty::Num(NumUnit::Bare { zero: *zero, lit: Lit::No }),
+                _ => other.clone(),
+            });
+        }
         // spec-0.7.3: a bare literal where a year is expected is a year (merged with a year, it is one).
         if matches!(a, Ty::Year) && num_view(b).is_some() {
             self.as_year(b, what)?;
@@ -755,6 +779,13 @@ impl Checker<'_> {
     fn returns(&mut self, ty: &Ty, sig: &Signature) -> Result<Ty, Error> {
         if ty.is_slice() {
             return Err(e(Code::SliceValue, "a function returns a scalar, not a slice"));
+        }
+        if *ty == Ty::Stop {
+            // A function that always stops is of the type it declares.
+            return Ok(match (sig.returns, &sig.returns_unit) {
+                (Type::Number, Some(u)) => Ty::Num(own_unit(u)),
+                (t, _) => scalar(t),
+            });
         }
         match sig.returns {
             Type::Integer => {
@@ -1317,6 +1348,13 @@ impl Checker<'_> {
             "map" | "filter" => self.map_filter(f, args),
             "scan" | "window" => self.t_scan(id, f, args, named),
             "otherwise" => self.t_otherwise(id, f, args, named),
+            "stop" => match str_literal(self.ast, args[0]) {
+                Some(text) if !text.is_empty() => {
+                    self.types[args[0] as usize] = Some(Ty::Str);
+                    Ok(Ty::Stop)
+                }
+                _ => Err(e(Code::Enum, "the text of stop() is a string literal, and not empty")),
+            },
             "asof" => self.t_asof(id, f, args, named),
             "versions" => self.t_versions(id, f, args, named),
             "abs" => {
@@ -1435,6 +1473,7 @@ impl Checker<'_> {
     #[inline(never)]
     #[allow(unused_variables)]
     fn t_otherwise(&mut self, id: NodeId, f: &str, args: &[NodeId], named: &[(String, NodeId)]) -> Result<Ty, Error> {
+        self.may_stop.insert(args[1]);
         let a = self.node(args[0])?;
         let b = self.node(args[1])?;
         if a.is_slice() || b.is_slice() {

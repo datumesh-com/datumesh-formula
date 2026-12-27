@@ -49,6 +49,7 @@ pub(crate) fn params(name: &str) -> Option<Params> {
         "scan" => Fixed(&["slice", "aggregate"], &["along"]),
         "window" => Fixed(&["slice", "n", "aggregate"], &["along"]),
         "otherwise" => Fixed(&["x", "fallback"], &[]),
+        "stop" => Fixed(&["text"], &[]),
         "versions" => Fixed(&["cell", "from", "to"], &[]),
         "abs" | "floor" | "ceiling" | "sqrt" | "exp" | "ln" | "sin" | "cos" | "text" => Fixed(&["x"], &[]),
         "round" | "round_up" | "round_down" => Fixed(&["x"], &["digits"]),

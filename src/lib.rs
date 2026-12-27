@@ -7,6 +7,9 @@
 //!   environment: for every canonical AST, `parse(print(ast)) = ast`.
 //! - [`decimal`] is the exact decimal arithmetic of 15.9 with the 40-digit algorithms, on
 //!   integers only.
+//! - `stop(text)` (15.12, provisional) gives a cell no value, and nothing above it has one: the
+//!   evaluation ends with [`Code::Stop`], which no `otherwise` catches, and the world is told the
+//!   text ([`eval::World::stopped`]).
 //! - [`eval`] evaluates a defined function over a [`eval::World`] with fuel, faults and lineage;
 //!   [`memory::MemoryWorld`] is a world in memory (the vectors' world).
 //!
@@ -185,6 +188,14 @@ pub(crate) fn tree_pins(tree: &parse::Tree) -> Vec<(String, String)> {
         .collect()
 }
 
+/// What of a body decides whether its function can stop (15.12): whether it calls the built-in `stop`, and the
+/// function hashes it reads by pin. A body that does not parse here is taken as one that can.
+pub(crate) fn stopping(body: &str) -> (bool, Vec<String>) {
+    let Ok(tree) = parse_tree(body) else { return (true, Vec::new()) };
+    let own = tree.nodes.iter().any(|n| matches!(n, parse::PNode::Call { name, .. } if name == "stop"));
+    (own, tree_pins(&tree).into_iter().map(|(_, hash)| hash).collect())
+}
+
 /// The names `source` reads, as written, after lexing and parsing it (datumesh-formula 0.6.2,
 /// CONTRACT-next-patch item 16). Aliases stay in their `@` form, built-ins and variables are not
 /// names, and a name is listed once. A method call `N(...).m(...)` yields the class `N` and the
@@ -341,7 +352,8 @@ pub(crate) fn define_tree(tree: &parse::Tree, env: &Env) -> Result<Compiled, Err
             Ty::Bool => Type::Boolean,
             Ty::Date => Type::Date,
             Ty::Instant => Type::Instant,
-            Ty::Blob | Ty::Slice(..) => Type::Blob,
+            // Neither a slice nor a stop is a checked body's type.
+            Ty::Blob | Ty::Slice(..) | Ty::Stop => Type::Blob,
         },
         unit: match &checked.ty {
             Ty::Num(u) => Some(u.text()),

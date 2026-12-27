@@ -731,6 +731,7 @@ pub fn datumesh_formula::eval::World::no_value(&Self::Error) -> bool
 pub fn datumesh_formula::eval::World::read(&mut self, &datumesh_formula::eval::CellKey, core::option::Option<&str>) -> core::result::Result<core::option::Option<datumesh_formula::eval::Version>, datumesh_formula::eval::Stop<Self::Error>>
 pub fn datumesh_formula::eval::World::read_pinned(&mut self, &str, &datumesh_formula::eval::CellKey) -> core::result::Result<core::option::Option<datumesh_formula::eval::Version>, datumesh_formula::eval::Stop<Self::Error>>
 pub fn datumesh_formula::eval::World::rebound(&mut self, &str, &datumesh_formula::eval::Binding) -> core::result::Result<core::option::Option<alloc::rcs::arc::Arc<datumesh_formula::Compiled>>, datumesh_formula::eval::Stop<Self::Error>>
+pub fn datumesh_formula::eval::World::stopped(&mut self, &str)
 pub fn datumesh_formula::eval::World::versions(&mut self, &datumesh_formula::eval::CellKey, &str, &str) -> core::result::Result<alloc::vec::Vec<datumesh_formula::eval::Version>, datumesh_formula::eval::Stop<Self::Error>>
 pub fn datumesh_formula::eval::World::withdrawn_in_slice(&mut self, &datumesh_formula::eval::SliceKey) -> core::result::Result<alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, datumesh_formula::eval::Stop<Self::Error>>
 pub fn datumesh_formula::eval::World::wrong_type(&mut self, &str, datumesh_core::model::Type, datumesh_core::model::Type)
@@ -750,6 +751,7 @@ pub fn datumesh_formula::memory::MemoryWorld::no_value(&Self::Error) -> bool
 pub fn datumesh_formula::memory::MemoryWorld::read(&mut self, &datumesh_formula::eval::CellKey, core::option::Option<&str>) -> core::result::Result<core::option::Option<datumesh_formula::eval::Version>, datumesh_formula::eval::Stop<Self::Error>>
 pub fn datumesh_formula::memory::MemoryWorld::read_pinned(&mut self, &str, &datumesh_formula::eval::CellKey) -> core::result::Result<core::option::Option<datumesh_formula::eval::Version>, datumesh_formula::eval::Stop<Self::Error>>
 pub fn datumesh_formula::memory::MemoryWorld::rebound(&mut self, &str, &datumesh_formula::eval::Binding) -> core::result::Result<core::option::Option<alloc::rcs::arc::Arc<datumesh_formula::Compiled>>, datumesh_formula::eval::Stop<Self::Error>>
+pub fn datumesh_formula::memory::MemoryWorld::stopped(&mut self, &str)
 pub fn datumesh_formula::memory::MemoryWorld::versions(&mut self, &datumesh_formula::eval::CellKey, &str, &str) -> core::result::Result<alloc::vec::Vec<datumesh_formula::eval::Version>, datumesh_formula::eval::Stop<Self::Error>>
 pub fn datumesh_formula::memory::MemoryWorld::withdrawn_in_slice(&mut self, &datumesh_formula::eval::SliceKey) -> core::result::Result<alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, datumesh_formula::eval::Stop<Self::Error>>
 pub fn datumesh_formula::memory::MemoryWorld::wrong_type(&mut self, &str, datumesh_core::model::Type, datumesh_core::model::Type)
@@ -798,6 +800,7 @@ pub fn datumesh_formula::memory::MemoryWorld::computed(&self, &str) -> core::opt
 pub fn datumesh_formula::memory::MemoryWorld::evaluated(&self) -> alloc::vec::Vec<(datumesh_formula::eval::CellKey, alloc::string::String, datumesh_formula::eval::Version)>
 pub fn datumesh_formula::memory::MemoryWorld::from_value(&datumesh_core::json::Value, &str) -> core::result::Result<datumesh_formula::memory::MemoryWorld, datumesh_formula::EnvError>
 pub fn datumesh_formula::memory::MemoryWorld::new(&str) -> datumesh_formula::memory::MemoryWorld
+pub fn datumesh_formula::memory::MemoryWorld::stopped(&self) -> core::option::Option<(alloc::string::String, alloc::string::String)>
 impl core::clone::Clone for datumesh_formula::memory::MemoryWorld
 pub fn datumesh_formula::memory::MemoryWorld::clone(&self) -> Self
 impl datumesh_formula::eval::World for datumesh_formula::memory::MemoryWorld
@@ -816,6 +819,7 @@ pub fn datumesh_formula::memory::MemoryWorld::no_value(&Self::Error) -> bool
 pub fn datumesh_formula::memory::MemoryWorld::read(&mut self, &datumesh_formula::eval::CellKey, core::option::Option<&str>) -> core::result::Result<core::option::Option<datumesh_formula::eval::Version>, datumesh_formula::eval::Stop<Self::Error>>
 pub fn datumesh_formula::memory::MemoryWorld::read_pinned(&mut self, &str, &datumesh_formula::eval::CellKey) -> core::result::Result<core::option::Option<datumesh_formula::eval::Version>, datumesh_formula::eval::Stop<Self::Error>>
 pub fn datumesh_formula::memory::MemoryWorld::rebound(&mut self, &str, &datumesh_formula::eval::Binding) -> core::result::Result<core::option::Option<alloc::rcs::arc::Arc<datumesh_formula::Compiled>>, datumesh_formula::eval::Stop<Self::Error>>
+pub fn datumesh_formula::memory::MemoryWorld::stopped(&mut self, &str)
 pub fn datumesh_formula::memory::MemoryWorld::versions(&mut self, &datumesh_formula::eval::CellKey, &str, &str) -> core::result::Result<alloc::vec::Vec<datumesh_formula::eval::Version>, datumesh_formula::eval::Stop<Self::Error>>
 pub fn datumesh_formula::memory::MemoryWorld::withdrawn_in_slice(&mut self, &datumesh_formula::eval::SliceKey) -> core::result::Result<alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, datumesh_formula::eval::Stop<Self::Error>>
 pub fn datumesh_formula::memory::MemoryWorld::wrong_type(&mut self, &str, datumesh_core::model::Type, datumesh_core::model::Type)
@@ -847,6 +851,7 @@ impl datumesh_engine::runtime::Runtime for datumesh_formula::runtime::FormulaRun
 pub fn datumesh_formula::runtime::FormulaRuntime::asof_dependent(&self, &datumesh_core::descriptor::FunctionDescriptor) -> bool
 pub fn datumesh_formula::runtime::FormulaRuntime::evaluate(&self, &datumesh_core::descriptor::FunctionDescriptor, &datumesh_core::model::Cell, &mut dyn datumesh_engine::runtime::Inputs, &mut datumesh_engine::runtime::Budget) -> core::result::Result<datumesh_core::model::Scalar, datumesh_engine::error::EvalError>
 pub fn datumesh_formula::runtime::FormulaRuntime::lang(&self) -> &str
+pub fn datumesh_formula::runtime::FormulaRuntime::stopping(&self, &datumesh_core::descriptor::FunctionDescriptor) -> datumesh_engine::Stopping
 #[non_exhaustive] pub struct datumesh_formula::runtime::RuntimeStats
 pub datumesh_formula::runtime::RuntimeStats::attempts: u64
 pub datumesh_formula::runtime::RuntimeStats::completed: u64
@@ -960,6 +965,7 @@ pub datumesh_formula::Code::ReturnUnit
 pub datumesh_formula::Code::Shadow
 pub datumesh_formula::Code::SliceBound
 pub datumesh_formula::Code::SliceValue
+pub datumesh_formula::Code::Stop
 pub datumesh_formula::Code::String
 pub datumesh_formula::Code::Syntax
 pub datumesh_formula::Code::TxArg
@@ -1149,6 +1155,7 @@ pub datumesh_formula::Ty::Int
 pub datumesh_formula::Ty::Month
 pub datumesh_formula::Ty::Num(datumesh_formula::NumUnit)
 pub datumesh_formula::Ty::Slice(alloc::boxed::Box<datumesh_formula::Ty>, alloc::vec::Vec<datumesh_formula::KeyTy>)
+pub datumesh_formula::Ty::Stop
 pub datumesh_formula::Ty::Str
 pub datumesh_formula::Ty::Year
 impl core::clone::Clone for datumesh_formula::Ty

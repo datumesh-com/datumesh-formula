@@ -208,6 +208,11 @@ rebound, or a name read as of an earlier `T`) checks the body again (15.8), and 
 check against the latest bindings is checked against those of the evaluation asof.
 `FormulaRuntime::stats` counts attempts and completed evaluations.
 
+`stop(text)` (15.12, provisional) gives a cell no value and says why, for example `if total = 0 then 0 GBP else
+stop("The books do not balance")`. It is `E_FORMULA_STOP`: the function's own is `EvalError::Stopped` with the text, and every
+cell above it has stopped too. `otherwise` never catches it, but what stands after an ordinary fault is not evaluated: a check
+belongs outside the fallback, `check() + otherwise(sum(a(k: *)), 0)`.
+
 ## Conformance
 
 - Every vector of kinds `formula` (330), `formula-eval` (174), `excel` (79), `call` (45) and `decimal` (20

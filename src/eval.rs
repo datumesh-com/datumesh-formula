@@ -218,7 +218,9 @@ pub trait World {
     /// The members of a slice as of the evaluation asof (15.13): for a stored function, its cells
     /// matching the pattern with a version answering as of the asof; for any other, the cells of
     /// the declared extent within the pattern ([`extent_cells`]), every one evaluated, and
-    /// `E_FORMULA_ABSENT` when one has no value. Costs 1 + members.
+    /// `E_FORMULA_ABSENT` when one has no value. Provisional (15.12): a member that stopped makes it
+    /// `E_FORMULA_STOP`, the first in key order, and where the function can stop a member without a value does
+    /// not end the read. Costs 1 + members.
     fn members(&mut self, slice: &SliceKey) -> Result<Vec<(Args, Version)>, Stop<Self::Error>>;
 
     /// The members of a slice of a computed function at `cells` (15.13, `for_each`), as of the evaluation asof: the
@@ -249,6 +251,13 @@ pub trait World {
     /// evaluation fails with `E_RETURN_TYPE`: for the world's message. Provided: nothing.
     fn wrong_type(&mut self, name: &str, declared: Type, given: Type) {
         let _ = (name, declared, given);
+    }
+
+    /// Told the text of the evaluated body's own `stop` (15.12), before the evaluation ends with
+    /// [`Code::Stop`]: a stop that a read gave ends it with that code and without this. Provided: nothing.
+    /// Provisional.
+    fn stopped(&mut self, text: &str) {
+        let _ = text;
     }
 
     /// Charge `n` units of fuel; `E_FORMULA_BUDGET` when the request's budget is exceeded.
@@ -1302,6 +1311,12 @@ impl<W: World + ?Sized> Eval<'_, W> {
             "map" | "filter" => self.map_filter(f, args),
             "scan" | "window" => self.scan_window(f, args, named),
             "otherwise" => self.b_otherwise(id, f, args, named),
+            "stop" => {
+                // The text is not an evaluated node: it costs nothing.
+                let Node::Str(text) = self.c.ast.node(args[0]) else { return Err(Code::Enum.into()) };
+                self.world.stopped(text);
+                Err(Code::Stop.into())
+            }
             "asof" => self.b_asof(id, f, args, named),
             "versions" => self.versions(args),
             "abs" => self.b_abs(id, f, args, named),

@@ -19,7 +19,9 @@
 //!   the parent's hash (found through the callees), which relies on no binding.
 //! - A fault is [`EvalError::Fault`] with its code, so the engine answers
 //!   `NotCovered { fault }`; a computed input's fault comes back as the formula code, which
-//!   `otherwise` may catch (`E_FORMULA_EMPTY`, `E_FORMULA_ABSENT`). The engine's own errors
+//!   `otherwise` may catch (`E_FORMULA_EMPTY`, `E_FORMULA_ABSENT`). A `stop` of the function's own
+//!   (15.12, provisional) is [`EvalError::Stopped`] with its text, and [`Runtime::stopping`] says which
+//!   bodies have one; a stop that a read gave is the fault `E_FORMULA_STOP`. The engine's own errors
 //!   (an input not evaluated yet, without a value, a cycle, the depth, the budget) pass through
 //!   unchanged. Any other code (a define-time code, `E_FORMULA_UNRESOLVED` at a `T` before the
 //!   binding) is [`EvalError::Runtime`] with the code first in its message.
@@ -31,7 +33,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use datumesh_core::{Arg, Cell, ClassDescriptor, Fault, FunctionDescriptor, Scalar};
-use datumesh_engine::{Budget, EvalError, FnBinding, Inputs, Pattern, Runtime, SlicePattern};
+use datumesh_engine::{Budget, EvalError, FnBinding, Inputs, Pattern, Runtime, SlicePattern, Stopping};
 
 use crate::definition::{Callees, LATEST};
 use crate::env::{Env, Function};
@@ -397,10 +399,11 @@ impl Runtime for FormulaRuntime {
                 Arg::Slice => return Err(runtime_error(Code::Type, &format!("argument {k} is open"))),
             }
         }
-        let mut world = EngineWorld { rt: self, p: &p, inputs, budget, budget_error: None, wrong: None };
+        let mut world = EngineWorld { rt: self, p: &p, inputs, budget, budget_error: None, wrong: None, said: None };
         let r = eval::evaluate_value(&p.compiled, &p.function, &args, &mut world);
         let budget_error = world.budget_error.take();
         let wrong = world.wrong.take();
+        let said = world.said.take();
         let r = r.map_err(|s| match s {
             Stop::World(e) => e,
             Stop::Code(Code::Budget) => budget_error.unwrap_or(EvalError::BudgetExceeded { fuel: budget.limit() }),
@@ -410,6 +413,8 @@ impl Runtime for FormulaRuntime {
                 "$.value",
                 wrong.unwrap_or_else(|| "a stored value is of another type than its function declares".to_string()),
             )),
+            // The function's own stop, with its text; without one, the stop is a cell's that was read.
+            Stop::Code(Code::Stop) => said.map_or(EvalError::Fault(Fault::Stop), EvalError::Stopped),
             Stop::Code(c) => match Fault::from_code(c.as_str()) {
                 Some(f) => EvalError::Fault(f),
                 None => runtime_error(c, "evaluation"),
@@ -419,7 +424,7 @@ impl Runtime for FormulaRuntime {
             Ok(_) => {
                 self.counters.completed.fetch_add(1, Ordering::Relaxed);
             }
-            Err(EvalError::Fault(_)) => {
+            Err(EvalError::Fault(_) | EvalError::Stopped(_)) => {
                 self.counters.completed.fetch_add(1, Ordering::Relaxed);
                 self.counters.faults.fetch_add(1, Ordering::Relaxed);
             }
@@ -436,6 +441,11 @@ impl Runtime for FormulaRuntime {
         // canonical AST, which a printed body has without an environment.
         crate::canonical_ast(&descriptor.body, None).is_ok_and(|a| a.reads_asof())
     }
+
+    fn stopping(&self, descriptor: &FunctionDescriptor) -> Stopping {
+        let (own, pinned) = crate::stopping(&descriptor.body);
+        Stopping::new(own, pinned)
+    }
 }
 
 /// The evaluator's world over the engine's inputs, for one attempt.
@@ -448,6 +458,8 @@ struct EngineWorld<'a> {
     budget_error: Option<EvalError>,
     /// The stored value of the wrong type, for `E_RETURN_TYPE`.
     wrong: Option<String>,
+    /// The text of the function's own `stop`, for `E_FORMULA_STOP`.
+    said: Option<String>,
 }
 
 fn core_args(args: &Args) -> datumesh_core::Args {
@@ -536,6 +548,10 @@ impl World for EngineWorld<'_> {
             declared.as_str(),
             given.as_str()
         ));
+    }
+
+    fn stopped(&mut self, text: &str) {
+        self.said = Some(text.to_string());
     }
 
     fn charge(&mut self, n: u64) -> Result<(), Code> {
