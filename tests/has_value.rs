@@ -78,7 +78,7 @@ fn labelled_arguments_print_positionally_and_in_either_order() {
         format!("at(has_value(link: {LINK}, target: {TARGET}), \"r1\")"),
         format!("at(has_value(target: {TARGET}, link: {LINK}), \"r1\")"),
         format!("at(has_value({LINK}, target: {TARGET}), \"r1\")"),
-        format!("at(RECORDED({LINK}, {TARGET}), \"r1\")"),
+        format!("at(HAS_VALUE({LINK}, {TARGET}), \"r1\")"),
     ] {
         assert_eq!(w.body_of(&src, &[], BOOL).0, want, "{src}");
     }

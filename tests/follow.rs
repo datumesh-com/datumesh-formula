@@ -80,7 +80,7 @@ fn labelled_arguments_print_positionally_and_in_either_order() {
     ] {
         assert_eq!(w.body_of(&src, &[], DATE).0, want, "{src}");
     }
-    assert_eq!(w.body_of(&format!("at(VIA({LINK}, {TARGET}), \"r1\")"), &[], DATE).0, want);
+    assert_eq!(w.body_of(&format!("at(FOLLOW({LINK}, {TARGET}), \"r1\")"), &[], DATE).0, want);
 }
 
 #[test]
