@@ -190,13 +190,13 @@ fn line_2(a: &Result<Answer, EngineError>) {
 fn a_list_of_a_function_that_cannot_stop_ends_at_its_first_fault_and_only_that_member_counts() {
     // Line 1 divides by zero: the read is absent at once and the fallback is taken, as before.
     let m = mesh([0, 2, 1], PLAIN);
-    assert_eq!(value_and_asof(&m, LATER), ("7".to_string(), T1));
+    assert_eq!(value_and_asof(&m, LATER), ("7".to_string(), T1.to_string()));
 }
 
 #[test]
 fn a_list_of_a_function_that_can_stop_is_looked_at_whole_and_every_member_counts_for_the_asof() {
     let m = mesh([0, 1, 1], STOPPER);
-    assert_eq!(value_and_asof(&m, LATER), ("7".to_string(), T3));
+    assert_eq!(value_and_asof(&m, LATER), ("7".to_string(), T3.to_string()));
 }
 
 #[test]
@@ -212,18 +212,22 @@ fn it_can_stop_through_a_name_that_meant_a_function_with_a_stop_and_has_been_reb
     let m = mesh([0, 1, 1], STOPPER);
     // From 15 January `line` means a function that has no stop. As of June both bindings are at or before the asof.
     m.define(LINE, PLAIN, LISTED_SIG, D_REBOUND);
-    assert_eq!(value_and_asof(&m, LATER), ("7".to_string(), T3), "the earlier binding is one of the names it was");
+    assert_eq!(
+        value_and_asof(&m, LATER),
+        ("7".to_string(), T3.to_string()),
+        "the earlier binding is one of the names it was"
+    );
     // The rebinding is what answers: line 2 has no stop under it, so a 2 is a value, and the whole list was looked at all the same.
     let m = mesh([0, 2, 1], STOPPER);
     m.define(LINE, PLAIN, LISTED_SIG, D_REBOUND);
-    assert_eq!(value_and_asof(&m, LATER), ("7".to_string(), T3));
+    assert_eq!(value_and_asof(&m, LATER), ("7".to_string(), T3.to_string()));
 }
 
 #[test]
 fn a_function_that_never_had_a_stop_does_not_become_able_to_by_being_rebound() {
     let m = mesh([0, 2, 1], PLAIN);
     m.define(LINE, PLAIN, LISTED_SIG, D_REBOUND);
-    assert_eq!(value_and_asof(&m, LATER), ("7".to_string(), T1));
+    assert_eq!(value_and_asof(&m, LATER), ("7".to_string(), T1.to_string()));
 }
 
 #[test]
@@ -231,7 +235,7 @@ fn a_binding_after_the_asof_does_not_make_it_able_to_stop() {
     let m = mesh([0, 2, 1], PLAIN);
     m.define(LINE, STOPPER, LISTED_SIG, D_LATE);
     // As of March the name means the function without a stop and has meant no other.
-    assert_eq!(value_and_asof(&m, BETWEEN), ("7".to_string(), T1));
+    assert_eq!(value_and_asof(&m, BETWEEN), ("7".to_string(), T1.to_string()));
     // As of June it means one with a stop, and line 2 is reached after the fault at line 1.
     line_2(&ask(&m, LATER));
 }
@@ -239,7 +243,7 @@ fn a_binding_after_the_asof_does_not_make_it_able_to_stop() {
 #[test]
 fn a_stop_in_a_string_is_no_stop() {
     let m = mesh([0, 2, 1], IN_A_STRING);
-    assert_eq!(value_and_asof(&m, LATER), ("7".to_string(), T1));
+    assert_eq!(value_and_asof(&m, LATER), ("7".to_string(), T1.to_string()));
 }
 
 #[test]
