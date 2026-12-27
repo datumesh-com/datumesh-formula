@@ -51,7 +51,8 @@ required-features = ["engine"]
 name = "bench"
 required-features = ["engine"]
 
-# The class layer's branches (never in a release): core with super_ and view, the engine with kept lists.
+# THIS BRANCH ONLY, never in a release: the joined branches of the libraries, until they are on crates.io.
 [patch.crates-io]
-datumesh-core = { git = "https://github.com/datumesh-com/datumesh-core", rev = "ef32cd00f4c75a649f93bfb7b004915834959116" }
-datumesh-engine = { git = "https://github.com/datumesh-com/datumesh-engine", rev = "d31927ccc01c9d3544cb9a12e1065b5a0bb39eee" }
+datumesh-core = { git = "https://github.com/datumesh-com/datumesh-core", rev = "6d41135bf5cda29e8c3a2d221987d56134dc6dd7" }
+datumesh-store = { git = "https://github.com/datumesh-com/datumesh-store", rev = "c42de1f5ab5158557b1c9fbcab0913ad89e66ed8" }
+datumesh-engine = { git = "https://github.com/datumesh-com/datumesh-engine", rev = "8865f57cb86fb24941874fb0c3f8902e80730d24" }
