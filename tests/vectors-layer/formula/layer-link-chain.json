@@ -341,7 +341,7 @@
           "process": "https://books.example.org/classes/change"
         },
         "extent": {
-          "from": [
+          "objects_from": [
             "net"
           ]
         }

@@ -1,7 +1,7 @@
 {
-  "id": "formula-eval/layer-via-object",
+  "id": "formula-eval/layer-has-value",
   "kind": "formula-eval",
-  "description": "class-layer: The name of each invoice's customer, by its recorded link.",
+  "description": "class-layer: How many invoices have a document whose date is recorded.",
   "valid": true,
   "world": {
     "classes": {
@@ -72,7 +72,7 @@
             "process": "https://books.example.org/classes/change"
           },
           "extent": {
-            "from": [
+            "objects_from": [
               "net"
             ]
           }
@@ -381,12 +381,12 @@
         "bound": "2026-01-01T00:00:00.000000Z",
         "descriptor": {
           "code": {
-            "body": "count(filter(via(books.example.org/invoice/customer(no: *), books.example.org/customer/name(id: *)), n -> n = \"Ada\"))\n",
+            "body": "count(filter(has_value(books.example.org/invoice/doc(no: *), books.example.org/doc_date(doc: *)), r -> r))\n",
             "lang": "formula"
           },
           "inputs": [
-            "books.example.org/customer/name",
-            "books.example.org/invoice/customer"
+            "books.example.org/doc_date",
+            "books.example.org/invoice/doc"
           ],
           "signature": {
             "args": {},
@@ -877,14 +877,14 @@
   "asof": "2026-06-01T00:00:00.000000Z",
   "value": {
     "type": "number",
-    "value": "2"
+    "value": "3"
   },
   "lineage": [
-    "slice:4614a03d748d1e7247d5e3a7ebdb6eb5cc0f9618259430dda85e2f6061f4866e:14eb37abd58926b917638ca1bc1c3763dab730878162a0d67447289c4f8092c8",
-    "slice:6eb64daa37c14d27a0f7d576e37c1e794ec7ab778614468647f0b41ce0cf7dd9:086809f188173b722ae35e4752287b48faf7eab77bcbe4333a134fb133231939"
+    "slice:127f989950bc91b2f7f21138331ef3cdca694687869751323b7c9e35381798ef:379a4ca1fad8cab64c59ad988973ebc0fc99e6ca0f9ee8c059be46e04560b2fc",
+    "slice:dfaa6f0fe42125b53ccbc5603489362fe372dcb6382709006ed38cf7f4ce2ccc:27845fa493e9b77ec8e34514cad66e1540353e3cd0c20bad52224a22c0e0e34f"
   ],
   "tx": "2026-02-01T00:00:00.000000Z",
   "receipt_asof": "2026-02-01T00:00:00.000000Z",
-  "fuel_used": 26,
-  "receipt_hash": "27845c11ea9fdc6f7c89560241c068db804bb90cf60dbfc931397defd38704aa"
+  "fuel_used": 21,
+  "receipt_hash": "b06f5a403ff950a91b4dc24f8045098f3e6325fa7f15b53bb6738ad254bb6f22"
 }

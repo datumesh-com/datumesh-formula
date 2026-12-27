@@ -1,8 +1,8 @@
 {
-  "id": "invalid/formula-eval-layer-over-member-absent",
+  "id": "formula-eval/layer-follow-plain",
   "kind": "formula-eval",
-  "description": "class-layer: A key of the list with no value of the read is absent, never left out.",
-  "valid": false,
+  "description": "class-layer: The net of the invoices whose document, a plain string that is the target's one open key, is dated in January.",
+  "valid": true,
   "world": {
     "classes": {
       "books.example.org/region": {
@@ -72,7 +72,7 @@
             "process": "https://books.example.org/classes/change"
           },
           "extent": {
-            "from": [
+            "objects_from": [
               "net"
             ]
           }
@@ -381,12 +381,13 @@
         "bound": "2026-01-01T00:00:00.000000Z",
         "descriptor": {
           "code": {
-            "body": "sum(over(books.example.org/paid(no: *), books.example.org/invoice/net(no: *)))\n",
+            "body": "sum(for_each(books.example.org/invoice/net(no: *), filter(follow(books.example.org/invoice/doc(no: *), books.example.org/doc_date(doc: *)), d -> d <= 2026-01-31)))\n",
             "lang": "formula"
           },
           "inputs": [
-            "books.example.org/invoice/net",
-            "books.example.org/paid"
+            "books.example.org/doc_date",
+            "books.example.org/invoice/doc",
+            "books.example.org/invoice/net"
           ],
           "signature": {
             "args": {},
@@ -875,5 +876,17 @@
     "args": {}
   },
   "asof": "2026-06-01T00:00:00.000000Z",
-  "error": "E_FORMULA_ABSENT"
+  "value": {
+    "type": "number",
+    "value": "100"
+  },
+  "lineage": [
+    "slice:0ff86267469233b099820ce1b3e395a95a4673e5447714966d597215543eb28a:4f9b69eb4bd6f7d06be803ec852a2f9bc6f969726f4ee0b2faef01ceb7048c20",
+    "slice:127f989950bc91b2f7f21138331ef3cdca694687869751323b7c9e35381798ef:379a4ca1fad8cab64c59ad988973ebc0fc99e6ca0f9ee8c059be46e04560b2fc",
+    "slice:dfaa6f0fe42125b53ccbc5603489362fe372dcb6382709006ed38cf7f4ce2ccc:27845fa493e9b77ec8e34514cad66e1540353e3cd0c20bad52224a22c0e0e34f"
+  ],
+  "tx": "2026-02-01T00:00:00.000000Z",
+  "receipt_asof": "2026-02-01T00:00:00.000000Z",
+  "fuel_used": 31,
+  "receipt_hash": "016921ccefc4337474b38a603dd8a11fc9a5ac3444429f57097595d7dc4c9eeb"
 }

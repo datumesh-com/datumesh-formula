@@ -149,7 +149,7 @@
     },
     "descriptors": []
   },
-  "rebuilt_from": {
+  "from_parent": {
     "super_total": "books.example.org/p/total",
     "part": "books.example.org/p/part"
   },

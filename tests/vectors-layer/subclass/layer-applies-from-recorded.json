@@ -122,7 +122,7 @@
     },
     "descriptors": []
   },
-  "rebuilt_from": {
+  "from_parent": {
     "balance": "books.example.org/p/balance",
     "late": "books.example.org/p/late"
   },

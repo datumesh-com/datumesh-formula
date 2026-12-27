@@ -89,7 +89,7 @@
     },
     "descriptors": []
   },
-  "rebuilt_from": {},
+  "from_parent": {},
   "flattened": "{\"keys\":{\"account\":{\"key_normalisation\":\"none\",\"type\":\"string\"}},\"methods\":{\"balance\":\"afa54257e550ce09429b887eda0db81681f71df8b17fa8c5f2910dc144867314\",\"down\":\"28638d20659725da4ea1c60c9842d3f481801540d5dcd9158d1fcbdfb14792f8\",\"moves\":\"7b012ac0055100824a8b86acd63ceaa34e4c648c06b3b4f6d482b1ee103d4397\",\"up\":\"0ccb21edd3d372989268231c84cb7dda3ba14dc855214a0ff7631483b3703919\"},\"order\":[\"account\"],\"parent\":\"4f912b0ebfdf42bea548bfc9e7cc512590aedfc688d6be093ca55bd698054d9e\",\"steward\":{\"namespace\":\"books.example.org\",\"process\":\"https://books.example.org/classes/change\"}}",
   "class_hash": "d497b2866d8dd2f9e470aeae7ab83ccd29cb529b2d0d8af2627832174a1f2fe7",
   "methods": {

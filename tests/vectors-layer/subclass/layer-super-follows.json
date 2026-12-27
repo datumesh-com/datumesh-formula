@@ -176,7 +176,7 @@
     },
     "descriptors": []
   },
-  "rebuilt_from": {
+  "from_parent": {
     "super_a": "books.example.org/p/a",
     "c": "books.example.org/p/c",
     "d": "books.example.org/p/d"

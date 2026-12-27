@@ -1,13 +1,21 @@
 {
-  "id": "invalid/class-layer-extent-from-unknown",
-  "kind": "class",
-  "description": "class-layer: from names no method of the class.",
+  "id": "invalid/formula-layer-follow-not-a-read",
+  "kind": "formula",
+  "description": "class-layer: The target is a read.",
   "valid": false,
-  "name": "books.example.org/invoice",
-  "input": "{\n  \"keys\": {\n    \"no\": {\n      \"key_normalisation\": \"none\",\n      \"type\": \"string\"\n    }\n  },\n  \"methods\": {\n    \"net\": \"9f2f8e9543eaabe258c79cf4a28fe03ac715d5fcf68d792688c29bc07fbe364f\"\n  },\n  \"order\": [\n    \"no\"\n  ],\n  \"steward\": {\n    \"namespace\": \"books.example.org\",\n    \"process\": \"https://books.example.org/classes/change\"\n  },\n  \"extent\": {\n    \"from\": [\n      \"doc\"\n    ]\n  }\n}",
+  "input": "count(follow(books.example.org/invoice/doc(no: *), 1))",
   "env": {
-    "functions": [
-      {
+    "name": "books.example.org/q",
+    "signature": {
+      "args": {},
+      "order": [],
+      "returns": {
+        "type": "number",
+        "unit": "count"
+      }
+    },
+    "functions": {
+      "books.example.org/customer/name": {
         "code": {
           "body": "",
           "lang": "stored"
@@ -26,7 +34,7 @@
           "returns": "string"
         }
       },
-      {
+      "books.example.org/customer/region": {
         "code": {
           "body": "",
           "lang": "stored"
@@ -50,7 +58,7 @@
           }
         }
       },
-      {
+      "books.example.org/region/label": {
         "code": {
           "body": "",
           "lang": "stored"
@@ -69,7 +77,7 @@
           "returns": "string"
         }
       },
-      {
+      "books.example.org/customer/reach": {
         "code": {
           "body": "books.example.org/customer/region(id: id).label()\n",
           "lang": "formula"
@@ -91,7 +99,7 @@
           "returns": "string"
         }
       },
-      {
+      "books.example.org/invoice/net": {
         "code": {
           "body": "",
           "lang": "stored"
@@ -113,7 +121,7 @@
           }
         }
       },
-      {
+      "books.example.org/invoice/customer": {
         "code": {
           "body": "",
           "lang": "stored"
@@ -137,7 +145,7 @@
           }
         }
       },
-      {
+      "books.example.org/invoice/doc": {
         "code": {
           "body": "",
           "lang": "stored"
@@ -156,7 +164,7 @@
           "returns": "string"
         }
       },
-      {
+      "books.example.org/doc_date": {
         "code": {
           "body": "",
           "lang": "stored"
@@ -175,7 +183,7 @@
           "returns": "date"
         }
       },
-      {
+      "books.example.org/paid": {
         "code": {
           "body": "",
           "lang": "stored"
@@ -197,7 +205,7 @@
           }
         }
       },
-      {
+      "books.example.org/invoice/gross": {
         "code": {
           "body": "books.example.org/invoice/net(no: no) * 2\n",
           "lang": "formula"
@@ -221,7 +229,7 @@
           }
         }
       },
-      {
+      "books.example.org/by_customer": {
         "code": {
           "body": "",
           "lang": "stored"
@@ -246,7 +254,7 @@
           }
         }
       },
-      {
+      "books.example.org/fee": {
         "code": {
           "body": "",
           "lang": "stored"
@@ -267,37 +275,28 @@
             "unit": "1"
           }
         }
-      },
-      {
-        "code": {
-          "body": "",
-          "lang": "stored"
-        },
-        "inputs": [],
-        "signature": {
-          "args": {
-            "no": {
-              "type": "string",
-              "valid": false
-            },
-            "line": {
-              "type": "string",
-              "valid": false
-            }
-          },
-          "order": [
-            "no",
-            "line"
-          ],
-          "returns": {
-            "type": "number",
-            "unit": "1"
-          }
-        }
       }
-    ],
-    "classes": [
-      {
+    },
+    "classes": {
+      "books.example.org/region": {
+        "keys": {
+          "code": {
+            "key_normalisation": "none",
+            "type": "string"
+          }
+        },
+        "methods": {
+          "label": "1133c2b49d8b4955a62e9755a69acfb11aac8886b87c8e557e45d35265a48b73"
+        },
+        "order": [
+          "code"
+        ],
+        "steward": {
+          "namespace": "books.example.org",
+          "process": "https://books.example.org/classes/change"
+        }
+      },
+      "books.example.org/customer": {
         "keys": {
           "id": {
             "key_normalisation": "none",
@@ -317,7 +316,7 @@
           "process": "https://books.example.org/classes/change"
         }
       },
-      {
+      "books.example.org/invoice": {
         "keys": {
           "no": {
             "key_normalisation": "none",
@@ -338,12 +337,13 @@
           "process": "https://books.example.org/classes/change"
         },
         "extent": {
-          "from": [
+          "objects_from": [
             "net"
           ]
         }
       }
-    ]
+    },
+    "aliases": {}
   },
-  "error": "E_CLASS_MEMBER"
+  "error": "E_FORMULA_PLACEMENT"
 }

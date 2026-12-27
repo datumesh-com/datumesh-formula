@@ -1,9 +1,9 @@
 {
-  "id": "formula/layer-over-fill",
+  "id": "invalid/formula-layer-for-each-not-a-read",
   "kind": "formula",
-  "description": "class-layer: A slice of a computed method over its class's keys is filled with the class's list at define.",
-  "valid": true,
-  "input": "sum(books.example.org/invoice/gross(no: *))",
+  "description": "class-layer: for_each's first argument is a read.",
+  "valid": false,
+  "input": "sum(for_each(5, books.example.org/invoice/net(no: *)))",
   "env": {
     "name": "books.example.org/q",
     "signature": {
@@ -337,7 +337,7 @@
           "process": "https://books.example.org/classes/change"
         },
         "extent": {
-          "from": [
+          "objects_from": [
             "net"
           ]
         }
@@ -345,16 +345,5 @@
     },
     "aliases": {}
   },
-  "body": "sum(over(books.example.org/invoice/gross(no: *), books.example.org/invoice/net(no: *)))\n",
-  "ast": "{\"args\":[{\"args\":[{\"args\":{\"no\":{\"node\":\"open\"}},\"fn\":\"books.example.org/invoice/gross\",\"node\":\"read\"},{\"args\":{\"no\":{\"node\":\"open\"}},\"fn\":\"books.example.org/invoice/net\",\"node\":\"read\"}],\"fn\":\"over\",\"named\":{},\"node\":\"call\"}],\"fn\":\"sum\",\"named\":{},\"node\":\"call\"}",
-  "ast_sha256": "04bb70fbdb73bf73b86d431bf32208078498a2315a643ae6ae70488d0a163e7b",
-  "inputs": [
-    "books.example.org/invoice/gross",
-    "books.example.org/invoice/net"
-  ],
-  "returns": {
-    "type": "number",
-    "unit": "1"
-  },
-  "asof_dependent": false
+  "error": "E_FORMULA_PLACEMENT"
 }

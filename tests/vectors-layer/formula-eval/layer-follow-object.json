@@ -1,7 +1,7 @@
 {
-  "id": "formula-eval/layer-over-two-lists",
+  "id": "formula-eval/layer-follow-object",
   "kind": "formula-eval",
-  "description": "class-layer: Two lists are united, each key once.",
+  "description": "class-layer: The name of each invoice's customer, by its recorded link.",
   "valid": true,
   "world": {
     "classes": {
@@ -72,7 +72,7 @@
             "process": "https://books.example.org/classes/change"
           },
           "extent": {
-            "from": [
+            "objects_from": [
               "net"
             ]
           }
@@ -381,20 +381,19 @@
         "bound": "2026-01-01T00:00:00.000000Z",
         "descriptor": {
           "code": {
-            "body": "sum(over(books.example.org/invoice/gross(no: *), books.example.org/invoice/net(no: *), books.example.org/paid(no: *)))\n",
+            "body": "count(filter(follow(books.example.org/invoice/customer(no: *), books.example.org/customer/name(id: *)), n -> n = \"Ada\"))\n",
             "lang": "formula"
           },
           "inputs": [
-            "books.example.org/invoice/gross",
-            "books.example.org/invoice/net",
-            "books.example.org/paid"
+            "books.example.org/customer/name",
+            "books.example.org/invoice/customer"
           ],
           "signature": {
             "args": {},
             "order": [],
             "returns": {
               "type": "number",
-              "unit": "1"
+              "unit": "count"
             }
           }
         }
@@ -878,15 +877,14 @@
   "asof": "2026-06-01T00:00:00.000000Z",
   "value": {
     "type": "number",
-    "value": "1200"
+    "value": "2"
   },
   "lineage": [
-    "slice:0ff86267469233b099820ce1b3e395a95a4673e5447714966d597215543eb28a:4f9b69eb4bd6f7d06be803ec852a2f9bc6f969726f4ee0b2faef01ceb7048c20",
-    "slice:1c6c9d239451f0d1de45abd723ad277233b55a8744e344409f07c50ce3cc3c68:f3fc9ce02ee9b3e2b7d2b2e4e71ab9b14fd9736be5eb78d47f896ba485d2c7a9",
-    "slice:e58cad0c8d87494fd1689d5c984260da6b92289247a58c789407df84cb1493fb:a8e449d07c0b6eb7c57217f81a7b61b54d7b40c0fde1ee507db1d34bde99b6f5"
+    "slice:4614a03d748d1e7247d5e3a7ebdb6eb5cc0f9618259430dda85e2f6061f4866e:14eb37abd58926b917638ca1bc1c3763dab730878162a0d67447289c4f8092c8",
+    "slice:6eb64daa37c14d27a0f7d576e37c1e794ec7ab778614468647f0b41ce0cf7dd9:086809f188173b722ae35e4752287b48faf7eab77bcbe4333a134fb133231939"
   ],
   "tx": "2026-02-01T00:00:00.000000Z",
   "receipt_asof": "2026-02-01T00:00:00.000000Z",
-  "fuel_used": 33,
-  "receipt_hash": "3529ec80f83a3d596ba1758c6491710980de633b2fb98b2089ba1d2b4b5f7268"
+  "fuel_used": 26,
+  "receipt_hash": "478cd8d276ee500161e98803b1ef78aacff8f344200d5a47a03ebe4c6985fe39"
 }

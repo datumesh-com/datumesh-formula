@@ -1,8 +1,8 @@
 {
-  "id": "formula-eval/layer-over-empty-list",
+  "id": "invalid/formula-eval-layer-for-each-member-absent",
   "kind": "formula-eval",
-  "description": "class-layer: An empty list: the sum of nothing.",
-  "valid": true,
+  "description": "class-layer: A key of the list with no value of the read is absent, never left out.",
+  "valid": false,
   "world": {
     "classes": {
       "books.example.org/region": {
@@ -72,7 +72,7 @@
             "process": "https://books.example.org/classes/change"
           },
           "extent": {
-            "from": [
+            "objects_from": [
               "net"
             ]
           }
@@ -381,12 +381,12 @@
         "bound": "2026-01-01T00:00:00.000000Z",
         "descriptor": {
           "code": {
-            "body": "sum(over(books.example.org/invoice/gross(no: *), books.example.org/fee(no: *)))\n",
+            "body": "sum(for_each(books.example.org/paid(no: *), books.example.org/invoice/net(no: *)))\n",
             "lang": "formula"
           },
           "inputs": [
-            "books.example.org/fee",
-            "books.example.org/invoice/gross"
+            "books.example.org/invoice/net",
+            "books.example.org/paid"
           ],
           "signature": {
             "args": {},
@@ -875,16 +875,5 @@
     "args": {}
   },
   "asof": "2026-06-01T00:00:00.000000Z",
-  "value": {
-    "type": "number",
-    "value": "0"
-  },
-  "lineage": [
-    "slice:1c6c9d239451f0d1de45abd723ad277233b55a8744e344409f07c50ce3cc3c68:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "slice:d8564b97400ec0bfdb61beeb8496ec700a9f2b5491a82b63da89ff02311ee646:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
-  ],
-  "tx": "0001-01-01T00:00:00.000000Z",
-  "receipt_asof": "2026-01-01T00:00:00.000000Z",
-  "fuel_used": 6,
-  "receipt_hash": "4b498eb98d7675d4f716ac9e7295659bc797114880c37308e7b836a8ea279d25"
+  "error": "E_FORMULA_ABSENT"
 }

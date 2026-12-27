@@ -89,7 +89,7 @@
     },
     "descriptors": []
   },
-  "rebuilt_from": {
+  "from_parent": {
     "super_balance": "books.example.org/p/balance"
   },
   "flattened": "{\"keys\":{\"account\":{\"key_normalisation\":\"none\",\"type\":\"string\"}},\"methods\":{\"balance\":\"dfeee02623b1c3421dcba8d52589ed6bb375ceeef137e495019c6c9947a2a65f\",\"moves\":\"7b012ac0055100824a8b86acd63ceaa34e4c648c06b3b4f6d482b1ee103d4397\",\"super_balance\":\"67b21246c2493d92567a2d40b0e0c9508058ecc4e99bee3881f957ca6b3c64d0\"},\"order\":[\"account\"],\"parent\":\"4f912b0ebfdf42bea548bfc9e7cc512590aedfc688d6be093ca55bd698054d9e\",\"steward\":{\"namespace\":\"books.example.org\",\"process\":\"https://books.example.org/classes/change\"}}",

@@ -1,8 +1,8 @@
 {
-  "id": "formula-eval/layer-over-filtered",
+  "id": "invalid/formula-eval-layer-follow-absent",
   "kind": "formula-eval",
-  "description": "class-layer: Only the invoices of a list of two.",
-  "valid": true,
+  "description": "class-layer: A target with no value for a link that is recorded is absent.",
+  "valid": false,
   "world": {
     "classes": {
       "books.example.org/region": {
@@ -72,7 +72,7 @@
             "process": "https://books.example.org/classes/change"
           },
           "extent": {
-            "from": [
+            "objects_from": [
               "net"
             ]
           }
@@ -381,19 +381,19 @@
         "bound": "2026-01-01T00:00:00.000000Z",
         "descriptor": {
           "code": {
-            "body": "sum(over(books.example.org/invoice/gross(no: *), filter(books.example.org/invoice/net(no: *), n -> n >= 200)))\n",
+            "body": "count(follow(books.example.org/invoice/doc(no: *), books.example.org/fee(no: *)))\n",
             "lang": "formula"
           },
           "inputs": [
-            "books.example.org/invoice/gross",
-            "books.example.org/invoice/net"
+            "books.example.org/fee",
+            "books.example.org/invoice/doc"
           ],
           "signature": {
             "args": {},
             "order": [],
             "returns": {
               "type": "number",
-              "unit": "1"
+              "unit": "count"
             }
           }
         }
@@ -875,16 +875,5 @@
     "args": {}
   },
   "asof": "2026-06-01T00:00:00.000000Z",
-  "value": {
-    "type": "number",
-    "value": "1000"
-  },
-  "lineage": [
-    "slice:0ff86267469233b099820ce1b3e395a95a4673e5447714966d597215543eb28a:4f9b69eb4bd6f7d06be803ec852a2f9bc6f969726f4ee0b2faef01ceb7048c20",
-    "slice:1c6c9d239451f0d1de45abd723ad277233b55a8744e344409f07c50ce3cc3c68:a1e98e5742d1d0f2cb5e4eba2a2d0690766f5208cd6d908f96f7bd99c13762dc"
-  ],
-  "tx": "2026-02-01T00:00:00.000000Z",
-  "receipt_asof": "2026-02-01T00:00:00.000000Z",
-  "fuel_used": 33,
-  "receipt_hash": "3717358c283bd764d4029c4d2782d1b35480c4a785e046b9ed209ee720a68673"
+  "error": "E_FORMULA_ABSENT"
 }

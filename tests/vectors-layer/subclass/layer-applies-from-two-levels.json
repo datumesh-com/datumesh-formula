@@ -235,7 +235,7 @@
     },
     "descriptors": []
   },
-  "rebuilt_from": {
+  "from_parent": {
     "super_balance": "books.example.org/s/balance",
     "super_super_balance": "books.example.org/p/balance",
     "late": "books.example.org/s/late"

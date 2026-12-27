@@ -1,7 +1,7 @@
 {
-  "id": "formula-eval/layer-recorded",
+  "id": "formula-eval/layer-for-each-filtered",
   "kind": "formula-eval",
-  "description": "class-layer: How many invoices have a document whose date is recorded.",
+  "description": "class-layer: Only the invoices of a list of two.",
   "valid": true,
   "world": {
     "classes": {
@@ -72,7 +72,7 @@
             "process": "https://books.example.org/classes/change"
           },
           "extent": {
-            "from": [
+            "objects_from": [
               "net"
             ]
           }
@@ -381,19 +381,19 @@
         "bound": "2026-01-01T00:00:00.000000Z",
         "descriptor": {
           "code": {
-            "body": "count(filter(recorded(books.example.org/invoice/doc(no: *), books.example.org/doc_date(doc: *)), r -> r))\n",
+            "body": "sum(for_each(books.example.org/invoice/gross(no: *), filter(books.example.org/invoice/net(no: *), n -> n >= 200)))\n",
             "lang": "formula"
           },
           "inputs": [
-            "books.example.org/doc_date",
-            "books.example.org/invoice/doc"
+            "books.example.org/invoice/gross",
+            "books.example.org/invoice/net"
           ],
           "signature": {
             "args": {},
             "order": [],
             "returns": {
               "type": "number",
-              "unit": "count"
+              "unit": "1"
             }
           }
         }
@@ -877,14 +877,14 @@
   "asof": "2026-06-01T00:00:00.000000Z",
   "value": {
     "type": "number",
-    "value": "3"
+    "value": "1000"
   },
   "lineage": [
-    "slice:127f989950bc91b2f7f21138331ef3cdca694687869751323b7c9e35381798ef:379a4ca1fad8cab64c59ad988973ebc0fc99e6ca0f9ee8c059be46e04560b2fc",
-    "slice:dfaa6f0fe42125b53ccbc5603489362fe372dcb6382709006ed38cf7f4ce2ccc:27845fa493e9b77ec8e34514cad66e1540353e3cd0c20bad52224a22c0e0e34f"
+    "slice:0ff86267469233b099820ce1b3e395a95a4673e5447714966d597215543eb28a:4f9b69eb4bd6f7d06be803ec852a2f9bc6f969726f4ee0b2faef01ceb7048c20",
+    "slice:1c6c9d239451f0d1de45abd723ad277233b55a8744e344409f07c50ce3cc3c68:a1e98e5742d1d0f2cb5e4eba2a2d0690766f5208cd6d908f96f7bd99c13762dc"
   ],
   "tx": "2026-02-01T00:00:00.000000Z",
   "receipt_asof": "2026-02-01T00:00:00.000000Z",
-  "fuel_used": 21,
-  "receipt_hash": "3e61a77467953e57cefe492c6d6c4a7d87716222c611c644545e0884885e4f48"
+  "fuel_used": 33,
+  "receipt_hash": "34b2c313fd958b85459c7719d1e1e207afd2eddf612b4dd9384d09e3e3ffbed4"
 }

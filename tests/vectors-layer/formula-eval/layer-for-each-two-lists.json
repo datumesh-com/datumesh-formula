@@ -1,7 +1,7 @@
 {
-  "id": "formula-eval/layer-over-fill",
+  "id": "formula-eval/layer-for-each-two-lists",
   "kind": "formula-eval",
-  "description": "class-layer: 2 * (100 + 200 + 300).",
+  "description": "class-layer: Two lists are united, each key once.",
   "valid": true,
   "world": {
     "classes": {
@@ -72,7 +72,7 @@
             "process": "https://books.example.org/classes/change"
           },
           "extent": {
-            "from": [
+            "objects_from": [
               "net"
             ]
           }
@@ -381,12 +381,13 @@
         "bound": "2026-01-01T00:00:00.000000Z",
         "descriptor": {
           "code": {
-            "body": "sum(over(books.example.org/invoice/gross(no: *), books.example.org/invoice/net(no: *)))\n",
+            "body": "sum(for_each(books.example.org/invoice/gross(no: *), books.example.org/invoice/net(no: *), books.example.org/paid(no: *)))\n",
             "lang": "formula"
           },
           "inputs": [
             "books.example.org/invoice/gross",
-            "books.example.org/invoice/net"
+            "books.example.org/invoice/net",
+            "books.example.org/paid"
           ],
           "signature": {
             "args": {},
@@ -881,10 +882,11 @@
   },
   "lineage": [
     "slice:0ff86267469233b099820ce1b3e395a95a4673e5447714966d597215543eb28a:4f9b69eb4bd6f7d06be803ec852a2f9bc6f969726f4ee0b2faef01ceb7048c20",
-    "slice:1c6c9d239451f0d1de45abd723ad277233b55a8744e344409f07c50ce3cc3c68:f3fc9ce02ee9b3e2b7d2b2e4e71ab9b14fd9736be5eb78d47f896ba485d2c7a9"
+    "slice:1c6c9d239451f0d1de45abd723ad277233b55a8744e344409f07c50ce3cc3c68:f3fc9ce02ee9b3e2b7d2b2e4e71ab9b14fd9736be5eb78d47f896ba485d2c7a9",
+    "slice:e58cad0c8d87494fd1689d5c984260da6b92289247a58c789407df84cb1493fb:a8e449d07c0b6eb7c57217f81a7b61b54d7b40c0fde1ee507db1d34bde99b6f5"
   ],
   "tx": "2026-02-01T00:00:00.000000Z",
   "receipt_asof": "2026-02-01T00:00:00.000000Z",
-  "fuel_used": 30,
-  "receipt_hash": "6d8f3f340d9d42ffcbde3d483ba0403db948a71a42b408f6ee0b80ecf9154ac5"
+  "fuel_used": 33,
+  "receipt_hash": "77f5cfd84c916dcc37f0fe2f573695c916d67d8d4a5b1ca6e827bbba45970711"
 }

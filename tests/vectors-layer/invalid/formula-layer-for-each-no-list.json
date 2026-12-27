@@ -1,9 +1,9 @@
 {
-  "id": "invalid/formula-layer-via-computed-target",
+  "id": "invalid/formula-layer-for-each-no-list",
   "kind": "formula",
-  "description": "class-layer: The target is a stored function.",
+  "description": "class-layer: for_each needs a list.",
   "valid": false,
-  "input": "count(via(books.example.org/invoice/doc(no: *), books.example.org/invoice/gross(no: *)))",
+  "input": "sum(for_each(books.example.org/invoice/gross(no: *)))",
   "env": {
     "name": "books.example.org/q",
     "signature": {
@@ -11,7 +11,7 @@
       "order": [],
       "returns": {
         "type": "number",
-        "unit": "count"
+        "unit": "1"
       }
     },
     "functions": {
@@ -337,7 +337,7 @@
           "process": "https://books.example.org/classes/change"
         },
         "extent": {
-          "from": [
+          "objects_from": [
             "net"
           ]
         }
@@ -345,5 +345,5 @@
     },
     "aliases": {}
   },
-  "error": "E_FORMULA_UNBOUNDED"
+  "error": "E_FORMULA_ARITY"
 }

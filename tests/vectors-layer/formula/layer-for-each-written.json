@@ -1,9 +1,9 @@
 {
-  "id": "invalid/formula-layer-over-other-key",
+  "id": "formula/layer-for-each-written",
   "kind": "formula",
-  "description": "class-layer: A list with keys the read does not have open.",
-  "valid": false,
-  "input": "sum(over(books.example.org/invoice/gross(no: *), books.example.org/doc_date(doc: *)))",
+  "description": "class-layer: for_each written out has the hash of the filled one.",
+  "valid": true,
+  "input": "sum(for_each(books.example.org/invoice/gross(no: *), books.example.org/invoice/net(no: *)))",
   "env": {
     "name": "books.example.org/q",
     "signature": {
@@ -337,7 +337,7 @@
           "process": "https://books.example.org/classes/change"
         },
         "extent": {
-          "from": [
+          "objects_from": [
             "net"
           ]
         }
@@ -345,5 +345,16 @@
     },
     "aliases": {}
   },
-  "error": "E_FORMULA_JOIN"
+  "body": "sum(for_each(books.example.org/invoice/gross(no: *), books.example.org/invoice/net(no: *)))\n",
+  "ast": "{\"args\":[{\"args\":[{\"args\":{\"no\":{\"node\":\"open\"}},\"fn\":\"books.example.org/invoice/gross\",\"node\":\"read\"},{\"args\":{\"no\":{\"node\":\"open\"}},\"fn\":\"books.example.org/invoice/net\",\"node\":\"read\"}],\"fn\":\"for_each\",\"named\":{},\"node\":\"call\"}],\"fn\":\"sum\",\"named\":{},\"node\":\"call\"}",
+  "ast_sha256": "1cea280a2e86d16045b52e2fef68a3bc6993d6875e8733d7373347cf4e379c8b",
+  "inputs": [
+    "books.example.org/invoice/gross",
+    "books.example.org/invoice/net"
+  ],
+  "returns": {
+    "type": "number",
+    "unit": "1"
+  },
+  "asof_dependent": false
 }

@@ -1,7 +1,7 @@
 {
   "id": "subclass/layer-same-text",
   "kind": "subclass",
-  "description": "class-layer: S writes a with exactly the text the rebuild gives: the same function, so rebuilt_from names it too (16.8).",
+  "description": "class-layer: S writes a with exactly the text the rebuild gives: the same function, so from_parent names it too (16.8).",
   "valid": true,
   "name": "books.example.org/s",
   "input": "{\n  \"keys\": {},\n  \"methods\": {\n    \"b\": {\n      \"formula\": \"super.b() + 1000\",\n      \"signature\": {\n        \"args\": {\n          \"x\": {\n            \"type\": \"string\",\n            \"valid\": false\n          }\n        },\n        \"order\": [\n          \"x\"\n        ],\n        \"returns\": {\n          \"type\": \"number\",\n          \"unit\": \"1\"\n        }\n      }\n    },\n    \"a\": {\n      \"formula\": \"this.b() * 2\",\n      \"signature\": {\n        \"args\": {\n          \"x\": {\n            \"type\": \"string\",\n            \"valid\": false\n          }\n        },\n        \"order\": [\n          \"x\"\n        ],\n        \"returns\": {\n          \"type\": \"number\",\n          \"unit\": \"1\"\n        }\n      }\n    }\n  },\n  \"order\": [],\n  \"steward\": {\n    \"namespace\": \"books.example.org\",\n    \"process\": \"https://books.example.org/classes/change\"\n  },\n  \"parent\": \"a934fde9713d1798e86f62cbd72a4b45e4b0fcff1ad721d05e436a6e890fffe7\"\n}",
@@ -176,7 +176,7 @@
     },
     "descriptors": []
   },
-  "rebuilt_from": {
+  "from_parent": {
     "a": "books.example.org/p/a",
     "c": "books.example.org/p/c",
     "d": "books.example.org/p/d"

@@ -322,7 +322,7 @@
     },
     "descriptors": []
   },
-  "rebuilt_from": {
+  "from_parent": {
     "a": "books.example.org/s/a",
     "c": "books.example.org/s/c",
     "super_super_a": "books.example.org/p/a",

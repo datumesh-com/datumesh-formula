@@ -72,7 +72,7 @@
             "process": "https://books.example.org/classes/change"
           },
           "extent": {
-            "from": [
+            "objects_from": [
               "net"
             ]
           }
@@ -381,7 +381,7 @@
         "bound": "2026-01-01T00:00:00.000000Z",
         "descriptor": {
           "code": {
-            "body": "sum(over(books.example.org/invoice/net(no: *), filter(books.example.org/invoice/customer(no: *), c -> c = books.example.org/customer(id: id))))\n",
+            "body": "sum(for_each(books.example.org/invoice/net(no: *), filter(books.example.org/invoice/customer(no: *), c -> c = books.example.org/customer(id: id))))\n",
             "lang": "formula"
           },
           "inputs": [
@@ -898,5 +898,5 @@
   "tx": "2026-02-01T00:00:00.000000Z",
   "receipt_asof": "2026-02-01T00:00:00.000000Z",
   "fuel_used": 27,
-  "receipt_hash": "76625d7537b590a4b7f65221b68ae65a3c57a50391cdfa2d40c2161b9afd50d8"
+  "receipt_hash": "65a85f95b2f14fd11f62196f415e9036e8f8ad0ccaf28d3175013309f4aeab64"
 }

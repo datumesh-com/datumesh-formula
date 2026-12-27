@@ -1,8 +1,8 @@
 {
-  "id": "invalid/formula-eval-layer-via-absent",
+  "id": "formula-eval/layer-has-value-false",
   "kind": "formula-eval",
-  "description": "class-layer: A target with no value for a link that is recorded is absent.",
-  "valid": false,
+  "description": "class-layer: A link to nothing recorded is false, not a fault.",
+  "valid": true,
   "world": {
     "classes": {
       "books.example.org/region": {
@@ -72,7 +72,7 @@
             "process": "https://books.example.org/classes/change"
           },
           "extent": {
-            "from": [
+            "objects_from": [
               "net"
             ]
           }
@@ -381,7 +381,7 @@
         "bound": "2026-01-01T00:00:00.000000Z",
         "descriptor": {
           "code": {
-            "body": "count(via(books.example.org/invoice/doc(no: *), books.example.org/fee(no: *)))\n",
+            "body": "count(filter(has_value(books.example.org/invoice/doc(no: *), books.example.org/fee(no: *)), r -> not r))\n",
             "lang": "formula"
           },
           "inputs": [
@@ -875,5 +875,16 @@
     "args": {}
   },
   "asof": "2026-06-01T00:00:00.000000Z",
-  "error": "E_FORMULA_ABSENT"
+  "value": {
+    "type": "number",
+    "value": "3"
+  },
+  "lineage": [
+    "slice:d8564b97400ec0bfdb61beeb8496ec700a9f2b5491a82b63da89ff02311ee646:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "slice:dfaa6f0fe42125b53ccbc5603489362fe372dcb6382709006ed38cf7f4ce2ccc:27845fa493e9b77ec8e34514cad66e1540353e3cd0c20bad52224a22c0e0e34f"
+  ],
+  "tx": "2026-02-01T00:00:00.000000Z",
+  "receipt_asof": "2026-02-01T00:00:00.000000Z",
+  "fuel_used": 22,
+  "receipt_hash": "a6714f688b91af819c36010725cdfd7ad795e35bb812f0d8d563f132b9f3dac2"
 }
