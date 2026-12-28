@@ -1,0 +1,428 @@
+{
+  "id": "invalid/class-checks-unknown-method",
+  "kind": "class",
+  "description": "checks: So is what it checks.",
+  "valid": false,
+  "input": "{\"keys\": {\"account\": {\"type\": \"number\", \"unit\": \"1\"}}, \"methods\": {\"balance\": \"24b03c4116baf2a50585f514e7df2eae05a8fd94d354e898413dd5f1253c57ee\", \"bank\": \"ecaf2e241b7ffccf4198a77b880ade2b55febe53e7bbe0dc0751d6c6d4f52f14\", \"bank_agrees\": \"5da5dbd8254ef0e7939f6c80d77670cee4a5f18684131cf34db064761ef23795\", \"moved\": \"ee13e19006877e3d440e14223afcaa0dd5016b6a360388877665095a2f89d8d0\", \"movement\": \"bd2e27f16d1a6431bba4624d88c091edcc70a476df0439265c8d554eb6e3387f\", \"noted\": \"aa57c413fc46ff4bae8f6ac3bccafe9204f3007baba5d70157633ac52eedf037\", \"filed\": \"944c2321748045c1c1b590ce83a2189f2a59bf904f2311adcacbd90d80151ac8\", \"signed_off\": \"8dfaeb4b1c58a1a5db0fc98f03202ffb58783ff4d30270520689d5eead50534f\"}, \"order\": [\"account\"], \"steward\": {\"namespace\": \"books.example.org\", \"process\": \"https://books.example.org/classes/change\"}, \"checked_by\": {\"turnover\": [\"bank_agrees\"]}}",
+  "name": "books.example.org/ledger",
+  "env": {
+    "functions": [
+      {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "number",
+              "unit": "1",
+              "valid": false
+            },
+            "day": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "4",
+                "lo": "1"
+              }
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      {
+        "code": {
+          "body": "bank",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "number",
+              "unit": "1",
+              "valid": false
+            },
+            "day": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "4",
+                "lo": "1"
+              }
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      {
+        "code": {
+          "body": "noted",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "number",
+              "unit": "1",
+              "valid": false
+            },
+            "day": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "4",
+                "lo": "1"
+              }
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      {
+        "code": {
+          "body": "books.example.org/ledger/moved(account: account, day: day) * 1\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "books.example.org/ledger/moved"
+        ],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "number",
+              "unit": "1",
+              "valid": false
+            },
+            "day": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "4",
+                "lo": "1"
+              }
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      {
+        "code": {
+          "body": "if books.example.org/ledger/movement(account: account, day: day) = books.example.org/ledger/bank(account: account, day: day) then \"agreed\" else if otherwise(sum(books.example.org/ledger/noted(account: account, day: [day..day])), 0) = books.example.org/ledger/movement(account: account, day: day) - books.example.org/ledger/bank(account: account, day: day) then \"explained\" else \"not_agreed\"\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "books.example.org/ledger/bank",
+          "books.example.org/ledger/movement",
+          "books.example.org/ledger/noted"
+        ],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "number",
+              "unit": "1",
+              "valid": false
+            },
+            "day": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "4",
+                "lo": "1"
+              }
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": "string"
+        }
+      },
+      {
+        "code": {
+          "body": "sum(books.example.org/ledger/movement(account: account, day: *))\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "books.example.org/ledger/movement"
+        ],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "number",
+              "unit": "1",
+              "valid": false
+            }
+          },
+          "order": [
+            "account"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "1"
+          }
+        }
+      },
+      {
+        "code": {
+          "body": "filed",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "number",
+              "unit": "1",
+              "valid": false
+            },
+            "day": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "4",
+                "lo": "1"
+              }
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": "string"
+        }
+      },
+      {
+        "code": {
+          "body": "signed off",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "number",
+              "unit": "1",
+              "valid": false
+            }
+          },
+          "order": [
+            "account"
+          ],
+          "returns": "string"
+        }
+      },
+      {
+        "code": {
+          "body": "by currency",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "number",
+              "unit": "1",
+              "valid": false
+            },
+            "day": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "4",
+                "lo": "1"
+              }
+            },
+            "currency": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "account",
+            "day",
+            "currency"
+          ],
+          "returns": "string"
+        }
+      },
+      {
+        "code": {
+          "body": "a day as text",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "number",
+              "unit": "1",
+              "valid": false
+            },
+            "day": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": "string"
+        }
+      },
+      {
+        "code": {
+          "body": "a day in pounds",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "number",
+              "unit": "1",
+              "valid": false
+            },
+            "day": {
+              "type": "number",
+              "unit": "GBP",
+              "valid": false
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": "string"
+        }
+      },
+      {
+        "code": {
+          "body": "yes",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "number",
+              "unit": "1",
+              "valid": false
+            },
+            "day": {
+              "type": "number",
+              "unit": "1",
+              "valid": false,
+              "extent": {
+                "hi": "4",
+                "lo": "1"
+              }
+            }
+          },
+          "order": [
+            "account",
+            "day"
+          ],
+          "returns": "boolean"
+        }
+      },
+      {
+        "code": {
+          "body": "a key",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "account": {
+              "type": "number",
+              "unit": "1",
+              "valid": false
+            }
+          },
+          "order": [
+            "account"
+          ],
+          "returns": {
+            "classes": [
+              "books.example.org/ledger"
+            ],
+            "type": "string"
+          }
+        }
+      }
+    ],
+    "classes": [
+      {
+        "keys": {
+          "account": {
+            "type": "number",
+            "unit": "1"
+          }
+        },
+        "methods": {
+          "balance": "24b03c4116baf2a50585f514e7df2eae05a8fd94d354e898413dd5f1253c57ee",
+          "bank": "ecaf2e241b7ffccf4198a77b880ade2b55febe53e7bbe0dc0751d6c6d4f52f14",
+          "bank_agrees": "5da5dbd8254ef0e7939f6c80d77670cee4a5f18684131cf34db064761ef23795",
+          "moved": "ee13e19006877e3d440e14223afcaa0dd5016b6a360388877665095a2f89d8d0",
+          "movement": "bd2e27f16d1a6431bba4624d88c091edcc70a476df0439265c8d554eb6e3387f",
+          "noted": "aa57c413fc46ff4bae8f6ac3bccafe9204f3007baba5d70157633ac52eedf037"
+        },
+        "order": [
+          "account"
+        ],
+        "steward": {
+          "namespace": "books.example.org",
+          "process": "https://books.example.org/classes/change"
+        },
+        "checked_by": {
+          "movement": [
+            "bank_agrees"
+          ]
+        }
+      }
+    ],
+    "definer": "books.example.org"
+  },
+  "error": "E_CLASS_MEMBER"
+}

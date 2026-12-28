@@ -1,0 +1,609 @@
+{
+  "id": "checks/list-where",
+  "kind": "checks",
+  "description": "checks: The row that has the value is on the way, and does not agree.",
+  "valid": true,
+  "world": {
+    "classes": {
+      "books.example.org/page": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "keys": {
+            "n": {
+              "type": "number",
+              "unit": "1"
+            }
+          },
+          "methods": {
+            "figure": "95b5402caa7e99b1c24b3748a6452b2400b0c2cef1538606b4f724141f26e603",
+            "said": "f6f1ca1777fb8925e0d4f5a9234bcdfa24c78f40abedd493a6bb91ff0d952317"
+          },
+          "order": [
+            "n"
+          ],
+          "steward": {
+            "namespace": "books.example.org",
+            "process": "https://books.example.org/classes/change"
+          },
+          "checked_by": {
+            "figure": [
+              "said"
+            ]
+          }
+        }
+      }
+    },
+    "functions": {
+      "books.example.org/page/figure": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "n": {
+                "type": "number",
+                "unit": "1",
+                "valid": false
+              }
+            },
+            "order": [
+              "n"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/page/said": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "n": {
+                "type": "number",
+                "unit": "1",
+                "valid": false
+              }
+            },
+            "order": [
+              "n"
+            ],
+            "returns": "string"
+          }
+        }
+      },
+      "books.example.org/one": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "books.example.org/page/figure(n: n) + 1\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/page/figure"
+          ],
+          "signature": {
+            "args": {
+              "n": {
+                "type": "number",
+                "unit": "1",
+                "valid": false
+              }
+            },
+            "order": [
+              "n"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/all": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "sum(books.example.org/page/figure(n: *))\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/page/figure"
+          ],
+          "signature": {
+            "args": {},
+            "order": [],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/some": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "sum(books.example.org/page/figure(n: [3..4]))\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/page/figure"
+          ],
+          "signature": {
+            "args": {},
+            "order": [],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/history": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "last(versions(books.example.org/page/figure(n: 2), 2026-01-01T00:00:00.000000Z, 2026-04-01T00:00:00.000000Z))\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/page/figure"
+          ],
+          "signature": {
+            "args": {},
+            "order": [],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/mark": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "mark",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "n": {
+                "type": "number",
+                "unit": "1",
+                "valid": false
+              }
+            },
+            "order": [
+              "n"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/to": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "to",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "n": {
+                "type": "number",
+                "unit": "1",
+                "valid": false
+              }
+            },
+            "order": [
+              "n"
+            ],
+            "returns": {
+              "classes": [
+                "books.example.org/page"
+              ],
+              "type": "string"
+            }
+          }
+        }
+      },
+      "books.example.org/by_where": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "sum(where(books.example.org/page/figure(n: *), 20))\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/page/figure"
+          ],
+          "signature": {
+            "args": {},
+            "order": [],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      }
+    },
+    "receipts": [
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "number",
+              "value": "1"
+            }
+          },
+          "fn": "figure",
+          "fn_hash": "95b5402caa7e99b1c24b3748a6452b2400b0c2cef1538606b4f724141f26e603",
+          "ns": "books.example.org/page"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/page",
+        "summary": "A recorded value of figure.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "10",
+        "sig": "5794a13895693719eb9c0b3317aa3a4f6eb4d2a62919d9b2aff69d7f7cd213dc16c1fefe638fe777baa8d8e24f85ee6cf7664a62f851e4bbfd0e206416aec50e"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "number",
+              "value": "1"
+            }
+          },
+          "fn": "said",
+          "fn_hash": "f6f1ca1777fb8925e0d4f5a9234bcdfa24c78f40abedd493a6bb91ff0d952317",
+          "ns": "books.example.org/page"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/page",
+        "summary": "A recorded value of said.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "agreed",
+        "sig": "e91efdc24060732fe9923406af65fb440f891117eb22e0de232546b8d892a6118f4e0385e733f698b2c98c6fef0840bb78b674a9fd9335769a638b486e2f070f"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "number",
+              "value": "2"
+            }
+          },
+          "fn": "figure",
+          "fn_hash": "95b5402caa7e99b1c24b3748a6452b2400b0c2cef1538606b4f724141f26e603",
+          "ns": "books.example.org/page"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/page",
+        "summary": "A recorded value of figure.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "20",
+        "sig": "b13f5d1c319e7c51a31c5b7b6fb512bf6e74dfb26a6a65fbd49cedd002d25d41baf2309810f45c50758cfffa7db8a4bdd87ca935c2f53e0fdb576bed36ad270b"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "number",
+              "value": "2"
+            }
+          },
+          "fn": "said",
+          "fn_hash": "f6f1ca1777fb8925e0d4f5a9234bcdfa24c78f40abedd493a6bb91ff0d952317",
+          "ns": "books.example.org/page"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/page",
+        "summary": "A recorded value of said.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "not_agreed",
+        "sig": "a9ce5000acd8c5860508e8fccf914dca4a2ef0a408e6926992a341a3f07a4869aaf50a2964acb6b303745e114d5fe5371faf77f5ee3533de6d4e243dfd74f505"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "number",
+              "value": "3"
+            }
+          },
+          "fn": "figure",
+          "fn_hash": "95b5402caa7e99b1c24b3748a6452b2400b0c2cef1538606b4f724141f26e603",
+          "ns": "books.example.org/page"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/page",
+        "summary": "A recorded value of figure.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "30",
+        "sig": "f49ec9549d0a9efe79173908d4a97033ffc0e0541a79d98bddc2767690f3ec2f375fe2344fcece6ef490b7d57a4ab96e8f6999767263e6691601fe68af161106"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "number",
+              "value": "4"
+            }
+          },
+          "fn": "figure",
+          "fn_hash": "95b5402caa7e99b1c24b3748a6452b2400b0c2cef1538606b4f724141f26e603",
+          "ns": "books.example.org/page"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/page",
+        "summary": "A recorded value of figure.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "40",
+        "sig": "8bf9cab4a033ddf66b69fb97e74b08d5c3c8fda0656197433ae6906db5722f90ba64fa21afe48bb47918137482f4644d85d19169b9ad6801b136760df4bb1b0d"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "number",
+              "value": "4"
+            }
+          },
+          "fn": "said",
+          "fn_hash": "f6f1ca1777fb8925e0d4f5a9234bcdfa24c78f40abedd493a6bb91ff0d952317",
+          "ns": "books.example.org/page"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/page",
+        "summary": "A recorded value of said.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "explained",
+        "sig": "d9468390390d18ef9e294e6872b001cfb7378c9ffc980427e0d76d296b79e49478d2a016a1ae9b8909ff12353e41e49c75cb004786d5fc2c46b4f756e9f45205"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "number",
+              "value": "1"
+            }
+          },
+          "fn": "mark",
+          "fn_hash": "b9de36460422edcad67501e0568649d49930b7f3b533037d1abd21077184df02",
+          "ns": "books.example.org"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org",
+        "summary": "A recorded value of mark.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "7",
+        "sig": "f79c3a4a6fcf90a297c442b4cdcd43f2ca0fff29b1519af8a170f87f179b5a75e64e2536d2c03789b884042fc78a3882675f1fc5b6a121130be5c22305251102"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "number",
+              "value": "2"
+            }
+          },
+          "fn": "mark",
+          "fn_hash": "b9de36460422edcad67501e0568649d49930b7f3b533037d1abd21077184df02",
+          "ns": "books.example.org"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org",
+        "summary": "A recorded value of mark.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "8",
+        "sig": "95e6caba8cca7089b51d154cd7280744df11c0b8b50548f71c3b5b5b28910a96739c8d8b4a51ce99bdd5d184ac819628f8b622a0184341eafaf7caa231f4cb09"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "number",
+              "value": "3"
+            }
+          },
+          "fn": "mark",
+          "fn_hash": "b9de36460422edcad67501e0568649d49930b7f3b533037d1abd21077184df02",
+          "ns": "books.example.org"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org",
+        "summary": "A recorded value of mark.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "9",
+        "sig": "8ca85b682c08716717d8a0a944aabf248fcc0a9db9264176d2b4d075b6022ab280f2431c3bccd19d7d6b26ac2aee5032da2328e1c2efbc417ac51e5e24458b0f"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "number",
+              "value": "4"
+            }
+          },
+          "fn": "mark",
+          "fn_hash": "b9de36460422edcad67501e0568649d49930b7f3b533037d1abd21077184df02",
+          "ns": "books.example.org"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org",
+        "summary": "A recorded value of mark.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "7",
+        "sig": "930f871245ba5fd8f92eba2d82f8203d7259d0d96145aff349732a5c8ef35f81ae238857f51abcef061a0587beb92eb824ab5d71d554f6c3155c7864f4a3d508"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "number",
+              "value": "1"
+            }
+          },
+          "fn": "to",
+          "fn_hash": "2680f2d01f180ebf108c34118d7134837711757e956f9232ef8923903a14cf5f",
+          "ns": "books.example.org"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org",
+        "summary": "A recorded value of to.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "books.example.org/page(n:1)",
+        "sig": "df1ff1a449f29a229a62118eae527a26c0b174f39e286b0edb9a6a28d70a0ffa4b76f2280970dbbee87ff1eed5f7272c8972a8a8da3e2948b84109248f55990d"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "n": {
+              "type": "number",
+              "value": "2"
+            }
+          },
+          "fn": "to",
+          "fn_hash": "2680f2d01f180ebf108c34118d7134837711757e956f9232ef8923903a14cf5f",
+          "ns": "books.example.org"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org",
+        "summary": "A recorded value of to.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "string",
+        "valid": {},
+        "value": "books.example.org/page(n:1)",
+        "sig": "93439fc2c4f1c58ebe8e86fe5b4d5ad0c426f8e2dabf823bb14df89fbc4bd9b6dcc8bd576f37893cefc4ae235f57a8344c70e7213bcb2b36dfb625fc42e09e00"
+      }
+    ]
+  },
+  "cell": {
+    "args": {},
+    "fn": "books.example.org/by_where"
+  },
+  "asof": "2026-06-01T00:00:00.000000Z",
+  "value": {
+    "type": "number",
+    "value": "20"
+  },
+  "checks": {
+    "agreed": 0,
+    "explained": 0,
+    "not_agreed": 1,
+    "not_checked": 0,
+    "status": "not_agreed",
+    "first_not_agreed": [
+      "books.example.org/page/said(n: 2)"
+    ]
+  }
+}

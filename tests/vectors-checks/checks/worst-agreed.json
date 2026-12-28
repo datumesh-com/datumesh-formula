@@ -1,0 +1,517 @@
+{
+  "id": "checks/worst-agreed",
+  "kind": "checks",
+  "description": "checks: All four agree.",
+  "valid": true,
+  "world": {
+    "classes": {
+      "books.example.org/ledger": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "keys": {
+            "account": {
+              "type": "number",
+              "unit": "1"
+            }
+          },
+          "methods": {
+            "balance": "24b03c4116baf2a50585f514e7df2eae05a8fd94d354e898413dd5f1253c57ee",
+            "bank": "ecaf2e241b7ffccf4198a77b880ade2b55febe53e7bbe0dc0751d6c6d4f52f14",
+            "bank_agrees": "5da5dbd8254ef0e7939f6c80d77670cee4a5f18684131cf34db064761ef23795",
+            "moved": "ee13e19006877e3d440e14223afcaa0dd5016b6a360388877665095a2f89d8d0",
+            "movement": "bd2e27f16d1a6431bba4624d88c091edcc70a476df0439265c8d554eb6e3387f",
+            "noted": "aa57c413fc46ff4bae8f6ac3bccafe9204f3007baba5d70157633ac52eedf037"
+          },
+          "order": [
+            "account"
+          ],
+          "steward": {
+            "namespace": "books.example.org",
+            "process": "https://books.example.org/classes/change"
+          },
+          "checked_by": {
+            "movement": [
+              "bank_agrees"
+            ]
+          }
+        }
+      }
+    },
+    "functions": {
+      "books.example.org/ledger/moved": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "account": {
+                "type": "number",
+                "unit": "1",
+                "valid": false
+              },
+              "day": {
+                "type": "number",
+                "unit": "1",
+                "valid": false,
+                "extent": {
+                  "hi": "4",
+                  "lo": "1"
+                }
+              }
+            },
+            "order": [
+              "account",
+              "day"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/ledger/bank": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "bank",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "account": {
+                "type": "number",
+                "unit": "1",
+                "valid": false
+              },
+              "day": {
+                "type": "number",
+                "unit": "1",
+                "valid": false,
+                "extent": {
+                  "hi": "4",
+                  "lo": "1"
+                }
+              }
+            },
+            "order": [
+              "account",
+              "day"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/ledger/noted": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "noted",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "account": {
+                "type": "number",
+                "unit": "1",
+                "valid": false
+              },
+              "day": {
+                "type": "number",
+                "unit": "1",
+                "valid": false,
+                "extent": {
+                  "hi": "4",
+                  "lo": "1"
+                }
+              }
+            },
+            "order": [
+              "account",
+              "day"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/ledger/movement": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "books.example.org/ledger/moved(account: account, day: day) * 1\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/ledger/moved"
+          ],
+          "signature": {
+            "args": {
+              "account": {
+                "type": "number",
+                "unit": "1",
+                "valid": false
+              },
+              "day": {
+                "type": "number",
+                "unit": "1",
+                "valid": false,
+                "extent": {
+                  "hi": "4",
+                  "lo": "1"
+                }
+              }
+            },
+            "order": [
+              "account",
+              "day"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      },
+      "books.example.org/ledger/bank_agrees": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "if books.example.org/ledger/movement(account: account, day: day) = books.example.org/ledger/bank(account: account, day: day) then \"agreed\" else if otherwise(sum(books.example.org/ledger/noted(account: account, day: [day..day])), 0) = books.example.org/ledger/movement(account: account, day: day) - books.example.org/ledger/bank(account: account, day: day) then \"explained\" else \"not_agreed\"\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/ledger/bank",
+            "books.example.org/ledger/movement",
+            "books.example.org/ledger/noted"
+          ],
+          "signature": {
+            "args": {
+              "account": {
+                "type": "number",
+                "unit": "1",
+                "valid": false
+              },
+              "day": {
+                "type": "number",
+                "unit": "1",
+                "valid": false,
+                "extent": {
+                  "hi": "4",
+                  "lo": "1"
+                }
+              }
+            },
+            "order": [
+              "account",
+              "day"
+            ],
+            "returns": "string"
+          }
+        }
+      },
+      "books.example.org/ledger/balance": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "sum(books.example.org/ledger/movement(account: account, day: *))\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "books.example.org/ledger/movement"
+          ],
+          "signature": {
+            "args": {
+              "account": {
+                "type": "number",
+                "unit": "1",
+                "valid": false
+              }
+            },
+            "order": [
+              "account"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "1"
+            }
+          }
+        }
+      }
+    },
+    "receipts": [
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "account": {
+              "type": "number",
+              "value": "1"
+            },
+            "day": {
+              "type": "number",
+              "value": "1"
+            }
+          },
+          "fn": "moved",
+          "fn_hash": "ee13e19006877e3d440e14223afcaa0dd5016b6a360388877665095a2f89d8d0",
+          "ns": "books.example.org/ledger"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/ledger",
+        "summary": "A recorded value of moved.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "1",
+        "sig": "175da5f95968e6409d4c32b3a911d87312dcc5de82dbe9e186a10165af30708129d167c92700a003063091ed5ab948ba55ee9874a61111d9b214258143ffbe06"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "account": {
+              "type": "number",
+              "value": "1"
+            },
+            "day": {
+              "type": "number",
+              "value": "2"
+            }
+          },
+          "fn": "moved",
+          "fn_hash": "ee13e19006877e3d440e14223afcaa0dd5016b6a360388877665095a2f89d8d0",
+          "ns": "books.example.org/ledger"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/ledger",
+        "summary": "A recorded value of moved.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "2",
+        "sig": "d017c0e247b69bac7f0de875f2ff62c8df0349efd58f20108c4d3ca0b3f989cf5423590f3a250e0f0ed228675a2dda4d4e07c6da0df7fefe6fda4e3e1320d509"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "account": {
+              "type": "number",
+              "value": "1"
+            },
+            "day": {
+              "type": "number",
+              "value": "3"
+            }
+          },
+          "fn": "moved",
+          "fn_hash": "ee13e19006877e3d440e14223afcaa0dd5016b6a360388877665095a2f89d8d0",
+          "ns": "books.example.org/ledger"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/ledger",
+        "summary": "A recorded value of moved.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "3",
+        "sig": "9f0465ab68650e2588a72581d786e21e6a8ac635a847029a74587916f984b9308cef830f2a32be7db6e6c7753b4015387888de5cbfb02d579519ddcadfe40500"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "account": {
+              "type": "number",
+              "value": "1"
+            },
+            "day": {
+              "type": "number",
+              "value": "4"
+            }
+          },
+          "fn": "moved",
+          "fn_hash": "ee13e19006877e3d440e14223afcaa0dd5016b6a360388877665095a2f89d8d0",
+          "ns": "books.example.org/ledger"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/ledger",
+        "summary": "A recorded value of moved.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "4",
+        "sig": "022e8e18acee2ff4bd8e0758a34bc86781a4427d5e1d34d2c9bf6c8e22493ffd0003cfbd01d3c69cfba63db1edf04767caaf4a8fac5a92e8d45ccc9ade52a407"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "account": {
+              "type": "number",
+              "value": "1"
+            },
+            "day": {
+              "type": "number",
+              "value": "1"
+            }
+          },
+          "fn": "bank",
+          "fn_hash": "ecaf2e241b7ffccf4198a77b880ade2b55febe53e7bbe0dc0751d6c6d4f52f14",
+          "ns": "books.example.org/ledger"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/ledger",
+        "summary": "A recorded value of bank.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "1",
+        "sig": "f3c3f28748ad90a4694d2d241258a6c029af4505d4795941ae2fb0d33faa76ae99d83bf18d8fe317efb811b06d1de565a1bdddf349239e4f5ca26d79bb6a6d0c"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "account": {
+              "type": "number",
+              "value": "1"
+            },
+            "day": {
+              "type": "number",
+              "value": "2"
+            }
+          },
+          "fn": "bank",
+          "fn_hash": "ecaf2e241b7ffccf4198a77b880ade2b55febe53e7bbe0dc0751d6c6d4f52f14",
+          "ns": "books.example.org/ledger"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/ledger",
+        "summary": "A recorded value of bank.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "2",
+        "sig": "7e1981ff7ca84060296d901e08d450651f3e57a406e2658f91b244ad8afdd9cba0ebcaab74c1ba9197050b9ce191947c77c35d9e1e064b9bf625d94e8a62f706"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "account": {
+              "type": "number",
+              "value": "1"
+            },
+            "day": {
+              "type": "number",
+              "value": "3"
+            }
+          },
+          "fn": "bank",
+          "fn_hash": "ecaf2e241b7ffccf4198a77b880ade2b55febe53e7bbe0dc0751d6c6d4f52f14",
+          "ns": "books.example.org/ledger"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/ledger",
+        "summary": "A recorded value of bank.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "3",
+        "sig": "ad403651c2b440cc6fe17684c73324949eba4741bb616abe6084e48a80417e5650858b49de1c636087bcb82ca0d1d304dfb9dd78bb0751da962de18963c81201"
+      },
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "account": {
+              "type": "number",
+              "value": "1"
+            },
+            "day": {
+              "type": "number",
+              "value": "4"
+            }
+          },
+          "fn": "bank",
+          "fn_hash": "ecaf2e241b7ffccf4198a77b880ade2b55febe53e7bbe0dc0751d6c6d4f52f14",
+          "ns": "books.example.org/ledger"
+        },
+        "computed_by": "books.example.org#66f0b389a77d1eb0",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "books.example.org/ledger",
+        "summary": "A recorded value of bank.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "number",
+        "valid": {},
+        "value": "4",
+        "sig": "f202b16bab41fa35958399ade6c51bfdb3367f63e4eb3ef3a6257629432c7cbcc707a6d022e2e9a3960bd927b266c9810700556504082f8c105a0ae5c48eea04"
+      }
+    ]
+  },
+  "cell": {
+    "args": {
+      "account": {
+        "type": "number",
+        "value": "1"
+      }
+    },
+    "fn": "books.example.org/ledger/balance"
+  },
+  "asof": "2026-06-01T00:00:00.000000Z",
+  "value": {
+    "type": "number",
+    "value": "10"
+  },
+  "checks": {
+    "agreed": 4,
+    "explained": 0,
+    "not_agreed": 0,
+    "not_checked": 0,
+    "status": "agreed"
+  }
+}
