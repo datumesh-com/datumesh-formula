@@ -53,6 +53,6 @@ required-features = ["engine"]
 
 # THIS BRANCH ONLY, never in a release: the branches of the libraries, until they are on crates.io.
 [patch.crates-io]
-datumesh-core = { git = "https://github.com/datumesh-com/datumesh-core", rev = "b237c2ceb0bf073115950125e3aaf554cc9d84b6" }
-datumesh-store = { git = "https://github.com/datumesh-com/datumesh-store", rev = "26b1a91958706fd41ba71a32070e74f958f24b1f" }
-datumesh-engine = { git = "https://github.com/datumesh-com/datumesh-engine", rev = "b37806cf5efde0c51b991fd092367275d3c26393" }
+datumesh-core = { git = "https://github.com/datumesh-com/datumesh-core", rev = "e626ab0f329a2860e66d07f6373902d31c148d57" }
+datumesh-store = { git = "https://github.com/datumesh-com/datumesh-store", rev = "a7eac896ab3554c19d32ba21707454851570d825" }
+datumesh-engine = { git = "https://github.com/datumesh-com/datumesh-engine", rev = "e6d988c720ca14efcad7496727269025daf6e10b" }
