@@ -1,0 +1,367 @@
+{
+  "id": "formula-eval/where-left-twice",
+  "kind": "formula-eval",
+  "description": "rows-by-value: a leaves D1 at T2, comes back at T3 and leaves again at T4; at T5 it moves elsewhere. The departure is the second one, T4: not the first, and not the last version.",
+  "valid": true,
+  "world": {
+    "functions": {
+      "data.example.org/date": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "id": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "id"
+            ],
+            "returns": "date"
+          }
+        }
+      },
+      "data.example.org/amount": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "id": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "id"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "EUR"
+            }
+          }
+        }
+      },
+      "data.example.org/account": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "id": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "id"
+            ],
+            "returns": "string"
+          }
+        }
+      },
+      "data.example.org/line": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "doc": {
+                "type": "string",
+                "valid": false
+              },
+              "no": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "doc",
+              "no"
+            ],
+            "returns": "string"
+          }
+        }
+      },
+      "data.example.org/price": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "id": {
+                "type": "string",
+                "valid": false
+              },
+              "ccy": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "id",
+              "ccy"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": {
+                "arg": "ccy"
+              }
+            }
+          }
+        }
+      },
+      "data.example.org/scan": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "",
+            "lang": "stored"
+          },
+          "inputs": [],
+          "signature": {
+            "args": {
+              "id": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "id"
+            ],
+            "returns": "blob"
+          }
+        }
+      },
+      "data.example.org/twice": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "data.example.org/amount(id: id) * 2\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "data.example.org/amount"
+          ],
+          "signature": {
+            "args": {
+              "id": {
+                "type": "string",
+                "valid": false
+              }
+            },
+            "order": [
+              "id"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "EUR"
+            }
+          }
+        }
+      },
+      "calc.example.net/q": {
+        "bound": "2026-01-01T00:00:00.000000Z",
+        "descriptor": {
+          "code": {
+            "body": "count(where(data.example.org/date(id: *), d))\n",
+            "lang": "formula"
+          },
+          "inputs": [
+            "data.example.org/date"
+          ],
+          "signature": {
+            "args": {
+              "d": {
+                "type": "date",
+                "valid": false
+              }
+            },
+            "order": [
+              "d"
+            ],
+            "returns": {
+              "type": "number",
+              "unit": "count"
+            }
+          }
+        }
+      }
+    },
+    "receipts": [
+      {
+        "asof": "2026-02-01T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "id": {
+              "type": "string",
+              "value": "a"
+            }
+          },
+          "fn": "date",
+          "fn_hash": "9201a5897e1243bb49b615a76a13134e6f8d5525faddbac1ee3b1aa108711e76",
+          "ns": "data.example.org"
+        },
+        "computed_by": "data.example.org#efb20f82a7e15e96",
+        "inputs": [],
+        "issued": "2026-02-01T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "data.example.org",
+        "summary": "A recorded value of date.",
+        "tx": "2026-02-01T00:00:00.000000Z",
+        "type": "date",
+        "valid": {},
+        "value": "2026-03-01",
+        "sig": "50f9f80a8f23d834b857d9fcd2881f97ff17460285a1887a15a62a435a77716fbde9ae4df89997b619efafbcccd8e14c046a1bc283a8fffe55033ebe3d3b6f05"
+      },
+      {
+        "asof": "2026-02-02T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "id": {
+              "type": "string",
+              "value": "a"
+            }
+          },
+          "fn": "date",
+          "fn_hash": "9201a5897e1243bb49b615a76a13134e6f8d5525faddbac1ee3b1aa108711e76",
+          "ns": "data.example.org"
+        },
+        "computed_by": "data.example.org#efb20f82a7e15e96",
+        "inputs": [],
+        "issued": "2026-02-02T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "data.example.org",
+        "summary": "A recorded value of date.",
+        "tx": "2026-02-02T00:00:00.000000Z",
+        "type": "date",
+        "valid": {},
+        "value": "2026-03-02",
+        "sig": "51aa8d63681d439f94e306f050618382cb05e1f8f09cec6f5d3cb5f4124a4697a964b6b2945666d2010799e665e30211990395171daadcfb395aeff00779560d"
+      },
+      {
+        "asof": "2026-02-03T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "id": {
+              "type": "string",
+              "value": "a"
+            }
+          },
+          "fn": "date",
+          "fn_hash": "9201a5897e1243bb49b615a76a13134e6f8d5525faddbac1ee3b1aa108711e76",
+          "ns": "data.example.org"
+        },
+        "computed_by": "data.example.org#efb20f82a7e15e96",
+        "inputs": [],
+        "issued": "2026-02-03T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "data.example.org",
+        "summary": "A recorded value of date.",
+        "tx": "2026-02-03T00:00:00.000000Z",
+        "type": "date",
+        "valid": {},
+        "value": "2026-03-01",
+        "sig": "4ce61237ed44157612e71f5d042af0c61eef7631021abe4c5401e47e74fe3bba1a31081876fad25bd954ab0613310cddf7e07230b4b7493d1f82f3b1fea9390f"
+      },
+      {
+        "asof": "2026-02-04T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "id": {
+              "type": "string",
+              "value": "a"
+            }
+          },
+          "fn": "date",
+          "fn_hash": "9201a5897e1243bb49b615a76a13134e6f8d5525faddbac1ee3b1aa108711e76",
+          "ns": "data.example.org"
+        },
+        "computed_by": "data.example.org#efb20f82a7e15e96",
+        "inputs": [],
+        "issued": "2026-02-04T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "data.example.org",
+        "summary": "A recorded value of date.",
+        "tx": "2026-02-04T00:00:00.000000Z",
+        "type": "date",
+        "valid": {},
+        "value": "2026-03-03",
+        "sig": "5d64a96253fa32d10ae85801d2e80cc03d2c56b7b269eb177d37114589906ce4575942832ce0cdc258381cc0ff83e21bb7156a1326534cab4e0c9270fa0e060e"
+      },
+      {
+        "asof": "2026-02-05T00:00:00.000000Z",
+        "cell": {
+          "args": {
+            "id": {
+              "type": "string",
+              "value": "a"
+            }
+          },
+          "fn": "date",
+          "fn_hash": "9201a5897e1243bb49b615a76a13134e6f8d5525faddbac1ee3b1aa108711e76",
+          "ns": "data.example.org"
+        },
+        "computed_by": "data.example.org#efb20f82a7e15e96",
+        "inputs": [],
+        "issued": "2026-02-05T00:00:00.000000Z",
+        "licence": "CC-BY-4.0",
+        "proto": "datumesh/1",
+        "publisher": "data.example.org",
+        "summary": "A recorded value of date.",
+        "tx": "2026-02-05T00:00:00.000000Z",
+        "type": "date",
+        "valid": {},
+        "value": "2026-03-02",
+        "sig": "fbbc64655643f184b6fd0ddbe709379fad734ec4429aea5a9be3e459d2d7c60d353d7df8d5b5257b85784040bb7fadc41af187fd8dc4388189933f7116cbea06"
+      }
+    ]
+  },
+  "cell": {
+    "fn": "calc.example.net/q",
+    "args": {
+      "d": {
+        "type": "date",
+        "value": "2026-03-01"
+      }
+    }
+  },
+  "asof": "2026-06-01T00:00:00.000000Z",
+  "value": {
+    "type": "number",
+    "value": "0"
+  },
+  "tx": "2026-02-04T00:00:00.000000Z",
+  "receipt_asof": "2026-02-04T00:00:00.000000Z",
+  "lineage": [
+    "slice:8bea1abc6a73e8e7b168d23a5bb7adf3f3a97b42af4e18274c3948d392139094:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  ],
+  "fuel_used": 5,
+  "receipt_hash": "154f102bb58b578ef1bf99289788db1bf4297086356bc81287fa3d01c4c93997"
+}

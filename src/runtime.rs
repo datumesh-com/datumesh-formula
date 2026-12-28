@@ -8,8 +8,8 @@
 //!   against it (15.8), with the same codes. A body that does not check against the latest
 //!   bindings is checked against those of the evaluation asof (`Inputs::binding`, which relies
 //!   on every callee's name for that evaluation).
-//! - Reads go through the engine: `read_cell`, `read_asof`, `read_slice`, `read_versions` and
-//!   `binding`, which charge them as 15.12 says; the evaluator charges every node and built-in
+//! - Reads go through the engine: `read_cell`, `read_asof`, `read_slice`, `read_slice_at`, `read_where`,
+//!   `read_slice_at_keys`, `read_versions` and `binding`, which charge them as 15.12 says; the evaluator charges every node and built-in
 //!   to the [`Budget`]. The engine derives the lineage, the manifests, `tx` and `asof`.
 //! - The evaluation asof is asked of the engine (`Inputs::asof`) only by `asof()` and a bounded
 //!   `latest`, whose functions are asof-dependent ([`Runtime::asof_dependent`] from the
@@ -33,7 +33,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use datumesh_core::{Arg, Cell, ClassDescriptor, Fault, FunctionDescriptor, Scalar};
-use datumesh_engine::{Budget, EvalError, FnBinding, Inputs, Pattern, Runtime, SlicePattern, Stopping};
+use datumesh_engine::{Budget, EvalError, FnBinding, Inputs, KeySet, Pattern, Runtime, SlicePattern, Stopping};
 
 use crate::definition::{Callees, LATEST};
 use crate::env::{Env, Function};
@@ -533,6 +533,23 @@ impl World for EngineWorld<'_> {
     fn members_at(&mut self, slice: &SliceKey, cells: &[Args]) -> Result<Vec<(Args, Version)>, Stop<EvalError>> {
         let cells: Vec<datumesh_core::Args> = cells.iter().map(core_args).collect();
         let members = self.inputs.read_slice_at(&slice.name, &slice_pattern(slice), &cells).map_err(stop)?;
+        members.into_iter().map(member).collect()
+    }
+
+    fn members_where(&mut self, slice: &SliceKey, value: &Scalar) -> Result<Vec<(Args, Version)>, Stop<EvalError>> {
+        let members = self.inputs.read_where(&slice.name, &slice_pattern(slice), value).map_err(stop)?;
+        members.into_iter().map(member).collect()
+    }
+
+    fn members_at_keys(
+        &mut self,
+        slice: &SliceKey,
+        names: &[String],
+        keys: &[Vec<Scalar>],
+    ) -> Result<Vec<(Args, Version)>, Stop<EvalError>> {
+        let keys = KeySet::new(names.iter().cloned(), keys.iter().cloned())
+            .map_err(|e| Stop::World(EvalError::Runtime(e.to_string())))?;
+        let members = self.inputs.read_slice_at_keys(&slice.name, &slice_pattern(slice), &keys).map_err(stop)?;
         members.into_iter().map(member).collect()
     }
 

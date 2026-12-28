@@ -1345,6 +1345,7 @@ impl Checker<'_> {
             "group" => self.t_group(f, args),
             "follow" | "has_value" => self.t_via(id, f, args),
             "for_each" => self.t_over(f, args),
+            "where" => self.t_where(f, args),
             "map" | "filter" => self.map_filter(f, args),
             "scan" | "window" => self.t_scan(id, f, args, named),
             "otherwise" => self.t_otherwise(id, f, args, named),
@@ -1985,7 +1986,7 @@ impl Checker<'_> {
     }
 
     /// The classes a slice of object keys may name (16.5), when its expression says: a read whose function
-    /// returns `classes`, or the target of a `follow`, or a `filter` or ordering of one.
+    /// returns `classes`, or the target of a `follow`, or a `filter`, a `where` or an ordering of one.
     fn link_classes(&self, id: NodeId) -> Option<Vec<String>> {
         match self.ast.node(id) {
             Node::Read { fn_name, fn_hash, .. } => {
@@ -1997,7 +1998,7 @@ impl Checker<'_> {
             }
             Node::Call { fn_name, args, .. } => match fn_name.as_str() {
                 "follow" => self.link_classes(args[1]),
-                "filter" | "last_by" | "first_by" | "for_each" => self.link_classes(args[0]),
+                "filter" | "last_by" | "first_by" | "for_each" | "where" => self.link_classes(args[0]),
                 _ => None,
             },
             Node::Var(n) => {
@@ -2178,6 +2179,58 @@ impl Checker<'_> {
             let sig =
                 env.signature_of(fn_name).ok_or_else(|| e(Code::Unresolved, format!("{fn_name} has no binding")))?;
             self.extents(fn_name, sig, rargs, &listed.unwrap_or_default())?;
+        }
+        Ok(t)
+    }
+
+    /// `where(read, value)` (15.13, provisional): the members of `read`, a read of a stored function with an open
+    /// argument, whose value is `value`, which is of the function's type and unit as `=` takes it. The result has
+    /// the type and the keys of the read.
+    fn t_where(&mut self, f: &str, args: &[NodeId]) -> Result<Ty, Error> {
+        let (ast, env) = (self.ast, self.env);
+        let open = |a: &ReadArg| matches!(a, ReadArg::Open | ReadArg::Range(..));
+        let fn_name = match ast.node(args[0]) {
+            Node::Read { fn_name, fn_hash: None, args: rargs } if rargs.iter().any(|(_, a)| open(a)) => fn_name,
+            _ => {
+                return Err(e(Code::Placement, format!("the first argument of {f}() is a read with an open argument")))
+            }
+        };
+        let sig = env.signature_of(fn_name).ok_or_else(|| e(Code::Unresolved, format!("{fn_name} has no binding")))?;
+        if env.lang_of(fn_name).unwrap_or("stored") != "stored" {
+            return Err(e(
+                Code::Unbounded,
+                format!("the read of {f}(), {fn_name}, is computed, and its values are not recorded: use filter()"),
+            ));
+        }
+        let t = self.node(args[0])?;
+        let Ty::Slice(elem, _) = &t else { return Err(e(Code::Placement, format!("the read of {f}() is a slice"))) };
+        let what = format!("the value of {f}()");
+        let v = self.scalar_of(args[1])?;
+        match &**elem {
+            Ty::Blob => return Err(e(Code::Type, format!("{f}() takes no blob"))),
+            Ty::Num(NumUnit::Varies) => {
+                return Err(e(Code::UnitUnknown, format!("{f}(): the unit of the values varies by member")));
+            }
+            Ty::Num(unit) => {
+                let Some(got) = num_view(&v) else {
+                    return Err(e(Code::Type, format!("{what} is a number, not a {}", v.name())));
+                };
+                same_unit(&got, unit, &what)?;
+            }
+            _ => {
+                let hint = quoted_date_hint(ast, args[1]).filter(|_| sig.returns == Type::Date).unwrap_or_default();
+                self.fit(&v, sig.returns, &what).map_err(|mut err| {
+                    err.detail.push_str(&hint);
+                    err
+                })?;
+            }
+        }
+        // A recorded link and the key of an object of another class are never equal; a plain string written out is
+        // taken as it is.
+        if let Some(classes) = &sig.returns_classes {
+            if !matches!(ast.node(args[1]), Node::Str(_)) {
+                joinable("the value", classes, &self.key_classes(args[1]), &format!("{f}()"))?;
+            }
         }
         Ok(t)
     }

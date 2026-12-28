@@ -233,6 +233,50 @@ pub trait World {
         Err(Stop::Code(Code::Unsupported))
     }
 
+    /// The members of a slice of a stored function whose value is `value`, of the function's type (15.13, `where`), as of
+    /// the evaluation asof: the same type and the same canonical text. One recorded with a value of another type is
+    /// passed over. Costs 1 + the members found, after they are obtained, and nothing for the cells that do not have the
+    /// value. Provided: a world that cannot read so, `E_FORMULA_UNSUPPORTED`. Provisional.
+    fn members_where(&mut self, slice: &SliceKey, value: &Scalar) -> Result<Vec<(Args, Version)>, Stop<Self::Error>> {
+        let _ = (slice, value);
+        Err(Stop::Code(Code::Unsupported))
+    }
+
+    /// The members of a slice of a stored function at `keys` of its open or ranged arguments `names` (15.13, a `for_each`
+    /// whose every list is a `where`), as of the evaluation asof. Both are ascending and without a repeat, each key has a
+    /// value for each name and is within the pattern. A key without a member is `E_FORMULA_ABSENT`. Costs 1 + members,
+    /// after they are obtained. Provided: a world that cannot read so, `E_FORMULA_UNSUPPORTED`. Provisional.
+    fn members_at_keys(
+        &mut self,
+        slice: &SliceKey,
+        names: &[String],
+        keys: &[Vec<Scalar>],
+    ) -> Result<Vec<(Args, Version)>, Stop<Self::Error>> {
+        let _ = (slice, names, keys);
+        Err(Stop::Code(Code::Unsupported))
+    }
+
+    /// The `(tx, asof)` of the departure of each cell of the slice that does not have `value` as of the evaluation asof
+    /// and had it as of an earlier time (15.13, 8.2): the version or withdrawal that first answered after the last one with
+    /// the value. It counts for the receipt's time as an input does. Free. Provided: none, for a world that keeps the
+    /// time of a receipt itself or has no older versions. Provisional.
+    fn departed(&mut self, slice: &SliceKey, value: &Scalar) -> Result<Vec<(String, String)>, Stop<Self::Error>> {
+        let _ = (slice, value);
+        Ok(Vec::new())
+    }
+
+    /// [`World::withdrawn_in_slice`], only of the cells at `keys` of the arguments `names`, as
+    /// [`World::members_at_keys`] takes them. Free. Provided: none. Provisional.
+    fn withdrawn_at_keys(
+        &mut self,
+        slice: &SliceKey,
+        names: &[String],
+        keys: &[Vec<Scalar>],
+    ) -> Result<Vec<(String, String)>, Stop<Self::Error>> {
+        let _ = (slice, names, keys);
+        Ok(Vec::new())
+    }
+
     /// The `(tx, asof)` of each stored cell matching the slice whose latest version as of the
     /// evaluation asof is a withdrawal (SPEC 8.2, since `spec-0.7.0`, D123): such a withdrawal left a
     /// member out of the read, so it counts for the receipt's time as an input does, though it is no
@@ -1051,11 +1095,16 @@ impl<W: World + ?Sized> Eval<'_, W> {
 
     /// The arguments of a read node, evaluated in ascending label order.
     fn read_args(&mut self, id: NodeId, f: &Function) -> R<BTreeMap<String, PatternArg>, W::Error> {
+        self.read_args_with(id, f, true)
+    }
+
+    /// [`Eval::read_args`]; `keyed` when each string is held to its argument's key rule at once.
+    fn read_args_with(&mut self, id: NodeId, f: &Function, keyed: bool) -> R<BTreeMap<String, PatternArg>, W::Error> {
         let Node::Read { args, .. } = self.c.ast.node(id) else { return Err(Code::Type.into()) };
         let mut out = BTreeMap::new();
         for (name, a) in args {
             let ty = f.signature.args.get(name).map(|d| d.ty).ok_or(Stop::Code(Code::Unresolved))?;
-            let key = f.signature.args.get(name).and_then(|d| d.extras.key_normalisation);
+            let key = f.signature.args.get(name).and_then(|d| d.extras.key_normalisation).filter(|_| keyed);
             let p = match a {
                 ReadArg::Open => PatternArg::Open,
                 ReadArg::Expr(x) => {
@@ -1248,14 +1297,28 @@ impl<W: World + ?Sized> Eval<'_, W> {
         }
         let slice = SliceKey { name: fn_name.clone(), args: pattern };
         let members = self.world.members(&slice)?;
-        self.slice_value(&f, &slice, members)
+        // SPEC 8.2 (D123): a withdrawal that left a member out counts for time.
+        let left = self.world.withdrawn_in_slice(&slice)?;
+        self.slice_value(&f, &slice, None, members, left)
     }
 
-    /// The value of a slice with these members, which are its lineage and count for the receipt's time.
-    fn slice_value(&mut self, f: &Function, slice: &SliceKey, members: Vec<(Args, Version)>) -> R<V, W::Error> {
+    /// The value of a slice with these members, which are its lineage and count for the receipt's time, as do the
+    /// `(tx, asof)` of what `left` it without a member. `value` is that of a value slice (4.4).
+    fn slice_value(
+        &mut self,
+        f: &Function,
+        slice: &SliceKey,
+        value: Option<&Scalar>,
+        members: Vec<(Args, Version)>,
+        left: Vec<(String, String)>,
+    ) -> R<V, W::Error> {
         // Lineage: one entry for the slice.
         if self.track {
-            let obj = slice_object(f, slice);
+            let cells = slice_object(f, slice);
+            let obj = match value {
+                Some(v) => Value::Object(vec![("cell".to_string(), cells), ("value".to_string(), v.to_value())]),
+                None => cells,
+            };
             let mut hashes: Vec<String> = members.iter().map(|(_, v)| v.receipt_hash.clone()).collect();
             hashes.sort();
             hashes.dedup();
@@ -1266,9 +1329,8 @@ impl<W: World + ?Sized> Eval<'_, W> {
         for (_, v) in &members {
             self.note_version(v);
         }
-        // SPEC 8.2 (D123): a withdrawal that left a member out counts for time.
-        for (tx, asof) in self.world.withdrawn_in_slice(slice)? {
-            self.note_time(&tx, &asof);
+        for (tx, asof) in &left {
+            self.note_time(tx, asof);
         }
         // The slice value: keys are the open and ranged arguments, ascending.
         let mut keys = Vec::new();
@@ -1305,6 +1367,7 @@ impl<W: World + ?Sized> Eval<'_, W> {
             "follow" => self.via(id, args, false),
             "has_value" => self.via(id, args, true),
             "for_each" => self.over_lists(args),
+            "where" => self.rows_where(args),
             "at" | "latest" | "last_before" | "first_after" | "nearest" | "within" | "interpolate" => {
                 self.lookup(id, f, args, named)
             }
@@ -1886,8 +1949,9 @@ impl<W: World + ?Sized> Eval<'_, W> {
     /// `for_each(read, list, ...)` (15.13): the slice `read` at the keys of the lists. The lists are evaluated first,
     /// and only their keys are used, each once; then the read's own arguments; then its cells at those keys, times
     /// the values of its other open arguments, in key order. A key outside a range of the read is left out. Of a
-    /// stored function the whole slice is read, and the members at the keys are taken from it. A key without a
-    /// member is `E_FORMULA_ABSENT`. Charged: the lists as they are, and the read as a slice.
+    /// stored function the whole slice is read, and the members at the keys are taken from it, unless every list is
+    /// written as a `where`: then only the cells at the keys are read. A key without a member is `E_FORMULA_ABSENT`.
+    /// Charged: the lists as they are, and the read as a slice.
     fn over_lists(&mut self, args: &[NodeId]) -> R<V, W::Error> {
         let mut lists = Vec::with_capacity(args.len());
         for l in &args[1..] {
@@ -1931,13 +1995,49 @@ impl<W: World + ?Sized> Eval<'_, W> {
         });
         at.sort_by(|a, b| cmp_scalars(a, b));
         at.dedup();
-        if f.lang == "stored" {
+        let by_value = |l: &NodeId| matches!(self.c.ast.node(*l), Node::Call { fn_name, .. } if fn_name == "where");
+        if f.lang == "stored" && !args[1..].iter().all(by_value) {
             return self.members_of_stored(fn_name, f, pattern, &names, &at);
         }
         let slice = SliceKey { name: fn_name, args: pattern };
+        if f.lang == "stored" {
+            let left = self.world.withdrawn_at_keys(&slice, &names, &at)?;
+            // Also when a key has no member and a fallback stands in for the read: before the withdrawal it had one.
+            for (tx, asof) in &left {
+                self.note_time(tx, asof);
+            }
+            let members = self.world.members_at_keys(&slice, &names, &at)?;
+            return self.slice_value(&f, &slice, None, members, Vec::new());
+        }
         let cells = listed_cells(&f, &slice, &names, &at)?;
         let members = self.world.members_at(&slice, &cells)?;
-        self.slice_value(&f, &slice, members)
+        let left = self.world.withdrawn_in_slice(&slice)?;
+        self.slice_value(&f, &slice, None, members, left)
+    }
+
+    /// `where(read, value)` (15.13, provisional): the members of `read` whose value is `value`. The read's arguments are
+    /// evaluated first, then the value, then the read, whose entry is the value slice. Charged as a slice read of the
+    /// members found.
+    fn rows_where(&mut self, args: &[NodeId]) -> R<V, W::Error> {
+        self.charge(1)?; // the read node
+        let Node::Read { fn_name, .. } = self.c.ast.node(args[0]) else { return Err(Code::Placement.into()) };
+        let fn_name = fn_name.clone();
+        let f = self.binding(&fn_name, None)?.function.clone();
+        // A key that is not canonical is a fault of the read, so after the value's.
+        let pattern = self.read_args_with(args[0], &f, false)?;
+        let value = typed(&self.node(args[1])?, f.signature.returns)?;
+        if f.lang != "stored" {
+            return Err(Code::Unbounded.into());
+        }
+        for (name, p) in &pattern {
+            if let PatternArg::Value(v) = p {
+                key_checked(f.signature.args.get(name).and_then(|d| d.extras.key_normalisation), v)?;
+            }
+        }
+        let slice = SliceKey { name: fn_name, args: pattern };
+        let members = self.world.members_where(&slice, &value)?;
+        let left = self.world.departed(&slice, &value)?;
+        self.slice_value(&f, &slice, Some(&value), members, left)
     }
 
     /// The members of a stored slice, read whole, at the keys `at` of its open arguments `names`.

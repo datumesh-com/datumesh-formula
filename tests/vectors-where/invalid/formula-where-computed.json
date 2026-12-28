@@ -1,0 +1,179 @@
+{
+  "id": "invalid/formula-where-computed",
+  "kind": "formula",
+  "description": "rows-by-value: The function is computed: its values are not recorded.",
+  "valid": false,
+  "input": "count(where(data.example.org/twice(id: *), 10 EUR))",
+  "env": {
+    "name": "calc.example.net/q",
+    "signature": {
+      "args": {},
+      "order": [],
+      "returns": {
+        "type": "number",
+        "unit": "count"
+      }
+    },
+    "functions": {
+      "data.example.org/date": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "id": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "id"
+          ],
+          "returns": "date"
+        }
+      },
+      "data.example.org/amount": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "id": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "id"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "EUR"
+          }
+        }
+      },
+      "data.example.org/account": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "id": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "id"
+          ],
+          "returns": "string"
+        }
+      },
+      "data.example.org/line": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "doc": {
+              "type": "string",
+              "valid": false
+            },
+            "no": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "doc",
+            "no"
+          ],
+          "returns": "string"
+        }
+      },
+      "data.example.org/price": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "id": {
+              "type": "string",
+              "valid": false
+            },
+            "ccy": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "id",
+            "ccy"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": {
+              "arg": "ccy"
+            }
+          }
+        }
+      },
+      "data.example.org/scan": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "id": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "id"
+          ],
+          "returns": "blob"
+        }
+      },
+      "data.example.org/twice": {
+        "code": {
+          "body": "data.example.org/amount(id: id) * 2\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "data.example.org/amount"
+        ],
+        "signature": {
+          "args": {
+            "id": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "id"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "EUR"
+          }
+        }
+      }
+    },
+    "classes": {},
+    "aliases": {}
+  },
+  "error": "E_FORMULA_UNBOUNDED"
+}

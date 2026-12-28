@@ -10,6 +10,9 @@
 //! - `stop(text)` (15.12, provisional) gives a cell no value, and nothing above it has one: the
 //!   evaluation ends with [`Code::Stop`], which no `otherwise` catches, and the world is told the
 //!   text ([`eval::World::stopped`]).
+//! - `where(read, value)` (15.13, provisional) is the rows of a stored function whose value is this, and rests on them alone
+//!   ([`eval::World::members_where`]); a `for_each` whose every list is written so reads only the cells at their keys
+//!   ([`eval::World::members_at_keys`]).
 //! - [`eval`] evaluates a defined function over a [`eval::World`] with fuel, faults and lineage;
 //!   [`memory::MemoryWorld`] is a world in memory (the vectors' world).
 //!

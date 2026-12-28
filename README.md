@@ -213,6 +213,12 @@ stop("The books do not balance")`. It is `E_FORMULA_STOP`: the function's own is
 cell above it has stopped too. `otherwise` never catches it, but what stands after an ordinary fault is not evaluated: a check
 belongs outside the fallback, `check() + otherwise(sum(a(k: *)), 0)`.
 
+`where(read, value)` (15.13, provisional) is the rows of a stored function whose value is this: `count(where(row/date(id: *), day))`,
+and with `for_each` another column of the same rows, `sum(for_each(row/amount(id: *), where(row/date(id: *), day)))`. It gives what
+`filter(read, x -> x = value)` gives, but rests on those rows alone: a row of another day changes nothing, and is neither read
+into the lineage nor charged. The runtime reads it with `Inputs::read_where`, and the other column with `Inputs::read_slice_at_keys` when
+every list of the `for_each` is itself written as a `where`; a `let` name for one, or a `filter` around it, reads that column whole.
+
 ## Conformance
 
 - Every vector of kinds `formula` (330), `formula-eval` (174), `excel` (79), `call` (45) and `decimal` (20

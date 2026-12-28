@@ -169,6 +169,7 @@ pub const BUILTINS: &[&str] = &[
     "follow",
     "has_value",
     "for_each",
+    "where",
     "at",
     "latest",
     "last_before",

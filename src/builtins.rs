@@ -40,6 +40,7 @@ pub(crate) fn params(name: &str) -> Option<Params> {
         "last_by" | "first_by" => Fixed(&["slice", "by"], &[]),
         "group" => Fixed(&["slice", "by", "aggregate"], &[]),
         "follow" | "has_value" => Fixed(&["link", "target"], &[]),
+        "where" => Fixed(&["read", "value"], &[]),
         "at" => Fixed(&["slice", "key"], &["along"]),
         "latest" => Fixed(&["slice"], &["bound", "along"]),
         "last_before" | "first_after" | "nearest" => Fixed(&["slice", "x"], &["bound", "along"]),

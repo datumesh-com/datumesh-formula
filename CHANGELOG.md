@@ -2,6 +2,22 @@
 
 All notable changes to `datumesh-formula`.
 
+## Unreleased: the rows whose value is this (SPEC 15.12, 15.13; provisional)
+
+Requires the unreleased datumesh-core, datumesh-store and datumesh-engine with the value slice.
+
+- **`where(read, value)`**: the members of `read`, a read of a stored function with an open argument, whose value is `value`: the same type
+  and the same canonical text. `read` that is no such read is `E_FORMULA_PLACEMENT`, of a computed function `E_FORMULA_UNBOUNDED`; `value` is of the
+  function's type and unit, as `=` takes it. No row is an empty slice, not a fault. The lineage entry is the value slice, with the
+  rows found alone, and 1 + those rows is what the read costs; a row that has left counts for the receipt's `tx` and `asof`.
+- **`for_each` whose every list is written as a `where`** reads a stored function only at the keys of the lists. Any other `for_each` reads
+  as before.
+- **`World::members_where`** and **`World::members_at_keys`**, with **`World::departed`** and **`World::withdrawn_at_keys`** for the time of a
+  receipt. All are provided: the first two as `E_FORMULA_UNSUPPORTED`, the others as nothing left. `MemoryWorld` has the whole rule, and the
+  engine's runtime reads through `Inputs::read_where` and `Inputs::read_slice_at_keys`.
+- **`where` is a built-in name** (`BUILTIN_NAMES`), as every other one only where it is called: an argument, a `let` name or a function
+  `<owner>/where` keeps its name, and a body without a call of it keeps its text, its hash, its steps and its answers.
+
 ## Unreleased: a formula that stops (SPEC 15.7, 15.12; provisional)
 
 Requires the unreleased datumesh-core, datumesh-store and datumesh-engine with the word `stop`.

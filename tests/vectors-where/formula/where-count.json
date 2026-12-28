@@ -1,0 +1,196 @@
+{
+  "id": "formula/where-count",
+  "kind": "formula",
+  "description": "rows-by-value: The rows dated one day: the canonical body is as written.",
+  "valid": true,
+  "input": "count(where(data.example.org/date(id: *), d))",
+  "env": {
+    "name": "calc.example.net/q",
+    "signature": {
+      "args": {
+        "d": {
+          "type": "date",
+          "valid": false
+        }
+      },
+      "order": [
+        "d"
+      ],
+      "returns": {
+        "type": "number",
+        "unit": "count"
+      }
+    },
+    "functions": {
+      "data.example.org/date": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "id": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "id"
+          ],
+          "returns": "date"
+        }
+      },
+      "data.example.org/amount": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "id": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "id"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "EUR"
+          }
+        }
+      },
+      "data.example.org/account": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "id": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "id"
+          ],
+          "returns": "string"
+        }
+      },
+      "data.example.org/line": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "doc": {
+              "type": "string",
+              "valid": false
+            },
+            "no": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "doc",
+            "no"
+          ],
+          "returns": "string"
+        }
+      },
+      "data.example.org/price": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "id": {
+              "type": "string",
+              "valid": false
+            },
+            "ccy": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "id",
+            "ccy"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": {
+              "arg": "ccy"
+            }
+          }
+        }
+      },
+      "data.example.org/scan": {
+        "code": {
+          "body": "",
+          "lang": "stored"
+        },
+        "inputs": [],
+        "signature": {
+          "args": {
+            "id": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "id"
+          ],
+          "returns": "blob"
+        }
+      },
+      "data.example.org/twice": {
+        "code": {
+          "body": "data.example.org/amount(id: id) * 2\n",
+          "lang": "formula"
+        },
+        "inputs": [
+          "data.example.org/amount"
+        ],
+        "signature": {
+          "args": {
+            "id": {
+              "type": "string",
+              "valid": false
+            }
+          },
+          "order": [
+            "id"
+          ],
+          "returns": {
+            "type": "number",
+            "unit": "EUR"
+          }
+        }
+      }
+    },
+    "classes": {},
+    "aliases": {}
+  },
+  "body": "count(where(data.example.org/date(id: *), d))\n",
+  "ast": "{\"args\":[{\"args\":[{\"args\":{\"id\":{\"node\":\"open\"}},\"fn\":\"data.example.org/date\",\"node\":\"read\"},{\"name\":\"d\",\"node\":\"var\"}],\"fn\":\"where\",\"named\":{},\"node\":\"call\"}],\"fn\":\"count\",\"named\":{},\"node\":\"call\"}",
+  "ast_sha256": "1901b71e5ef95855d58449297366c86c6e6ca5a5bc10a61ddbb3b1f545bcc12f",
+  "inputs": [
+    "data.example.org/date"
+  ],
+  "returns": {
+    "type": "number",
+    "unit": "count"
+  },
+  "asof_dependent": false
+}

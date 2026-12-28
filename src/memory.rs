@@ -146,6 +146,11 @@ pub fn receipt_hash(receipt: &Value) -> String {
     datumesh_core::sha256_hex(&stripped.to_jcs())
 }
 
+/// Which of `keys` of the arguments `names` the cell with the arguments `args` stands at.
+fn key_at(args: &Args, names: &[String], keys: &[Vec<Scalar>]) -> Option<usize> {
+    keys.iter().position(|key| names.iter().zip(key).all(|(n, v)| args.get(n) == Some(v)))
+}
+
 fn scalar_of(type_v: &Value, value: &Value) -> Result<Scalar, EnvError> {
     let t = type_v.as_str().and_then(Type::from_name).ok_or_else(|| bad("receipt type"))?;
     match (t, value) {
@@ -469,6 +474,63 @@ impl MemoryWorld {
         self.version_with(&cell.name, f, cell, at)
     }
 
+    /// The stored cells of `slice`, a slice of the function with hash `fn_hash`, each once.
+    fn stored_cells(&self, slice: &SliceKey, fn_hash: &str) -> Vec<CellKey> {
+        let mut cells: Vec<CellKey> = Vec::new();
+        for s in &self.stored {
+            if s.cell.name == slice.name
+                && s.fn_hash == fn_hash
+                && slice.matches(&s.cell.args)
+                && !cells.contains(&s.cell)
+            {
+                cells.push(s.cell.clone());
+            }
+        }
+        cells
+    }
+
+    /// The `(tx, asof)` of the withdrawals that are the latest version of their cell as of the evaluation asof.
+    fn withdrawals(&mut self, cells: &[CellKey], fn_hash: &str) -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        for c in cells {
+            if let Some(s) = self.stored_latest(c, fn_hash, &self.asof).filter(|s| s.version.is_none()) {
+                out.push((s.tx.clone(), s.asof.clone()));
+            }
+        }
+        self.rest_on_left(&out);
+        out
+    }
+
+    /// The departure of a cell from `value` (15.13): of one that does not have it as of the evaluation asof and had it as
+    /// of an earlier time, the version or withdrawal that first answered after the last one with it.
+    fn departure(&self, cell: &CellKey, fn_hash: &str, value: &Scalar) -> Option<(String, String)> {
+        let mut times: Vec<&str> = self
+            .stored
+            .iter()
+            .filter(|s| s.cell == *cell && s.fn_hash == fn_hash && s.asof <= self.asof)
+            .map(|s| s.asof.as_str())
+            .collect();
+        times.sort_unstable();
+        times.dedup();
+        let (mut had, mut left) = (false, None);
+        for t in times {
+            let Some(now) = self.stored_latest(cell, fn_hash, t) else { continue };
+            let has = now.version.as_ref().is_some_and(|v| v.value == *value);
+            if had && !has {
+                left = Some(now);
+            }
+            had = has;
+        }
+        left.filter(|_| !had).map(|s| (s.tx.clone(), s.asof.clone()))
+    }
+
+    /// The evaluation rests on what left a slice without a member too.
+    fn rest_on_left(&mut self, left: &[(String, String)]) {
+        for (_, asof) in left {
+            raise(&mut self.rests.read, asof);
+        }
+    }
+
     /// [`MemoryWorld::version`] of the function `f`.
     fn version_with(
         &mut self,
@@ -612,17 +674,7 @@ impl World for MemoryWorld {
         let asof = self.asof.clone();
         let mut out = Vec::new();
         if b.function.lang == "stored" {
-            let mut cells: Vec<CellKey> = Vec::new();
-            for s in &self.stored {
-                if s.cell.name == slice.name
-                    && s.fn_hash == b.function.hash
-                    && slice.matches(&s.cell.args)
-                    && !cells.contains(&s.cell)
-                {
-                    cells.push(s.cell.clone());
-                }
-            }
-            for c in cells {
+            for c in self.stored_cells(slice, &b.function.hash) {
                 if let Some(v) = self.stored_version(&c, &b.function.hash, &asof) {
                     out.push((c.args, v));
                 }
@@ -648,29 +700,67 @@ impl World for MemoryWorld {
         if b.function.lang != "stored" {
             return Ok(Vec::new());
         }
-        let asof = self.asof.clone();
-        let mut cells: Vec<CellKey> = Vec::new();
-        for s in &self.stored {
-            if s.cell.name == slice.name
-                && s.fn_hash == b.function.hash
-                && slice.matches(&s.cell.args)
-                && !cells.contains(&s.cell)
-            {
-                cells.push(s.cell.clone());
-            }
-        }
+        let cells = self.stored_cells(slice, &b.function.hash);
+        Ok(self.withdrawals(&cells, &b.function.hash))
+    }
+
+    fn members_where(&mut self, slice: &SliceKey, value: &Scalar) -> Result<Vec<(Args, Version)>, Stop<Self::Error>> {
+        let b = self.functions.get(&slice.name).ok_or(Code::Unresolved)?.clone();
         let mut out = Vec::new();
-        for c in cells {
-            if let Some(s) = self.stored_latest(&c, &b.function.hash, &asof) {
-                if s.version.is_none() {
-                    out.push((s.tx.clone(), s.asof.clone()));
-                }
+        for c in self.stored_cells(slice, &b.function.hash) {
+            if let Some(v) = self.stored_version(&c, &b.function.hash, &self.asof).filter(|v| v.value == *value) {
+                out.push((c.args, v));
             }
         }
-        for (_, asof) in &out {
-            raise(&mut self.rests.read, asof);
-        }
+        out.sort_by(|a, b| eval::cmp_args(&a.0, &b.0));
+        self.charge(1 + out.len() as u64)?;
+        self.rest_on(out.iter().map(|(_, v)| v));
         Ok(out)
+    }
+
+    fn members_at_keys(
+        &mut self,
+        slice: &SliceKey,
+        names: &[String],
+        keys: &[Vec<Scalar>],
+    ) -> Result<Vec<(Args, Version)>, Stop<Self::Error>> {
+        let b = self.functions.get(&slice.name).ok_or(Code::Unresolved)?.clone();
+        let mut out = Vec::new();
+        let mut found = vec![false; keys.len()];
+        for c in self.stored_cells(slice, &b.function.hash) {
+            let Some(at) = key_at(&c.args, names, keys) else { continue };
+            if let Some(v) = self.stored_version(&c, &b.function.hash, &self.asof) {
+                found[at] = true;
+                out.push((c.args, v));
+            }
+        }
+        if found.contains(&false) {
+            return Err(Code::Absent.into());
+        }
+        out.sort_by(|a, b| eval::cmp_args(&a.0, &b.0));
+        self.charge(1 + out.len() as u64)?;
+        self.rest_on(out.iter().map(|(_, v)| v));
+        Ok(out)
+    }
+
+    fn departed(&mut self, slice: &SliceKey, value: &Scalar) -> Result<Vec<(String, String)>, Stop<Self::Error>> {
+        let Some(b) = self.functions.get(&slice.name).cloned() else { return Ok(Vec::new()) };
+        let cells = self.stored_cells(slice, &b.function.hash);
+        let out: Vec<_> = cells.iter().filter_map(|c| self.departure(c, &b.function.hash, value)).collect();
+        self.rest_on_left(&out);
+        Ok(out)
+    }
+
+    fn withdrawn_at_keys(
+        &mut self,
+        slice: &SliceKey,
+        names: &[String],
+        keys: &[Vec<Scalar>],
+    ) -> Result<Vec<(String, String)>, Stop<Self::Error>> {
+        let Some(b) = self.functions.get(&slice.name).cloned() else { return Ok(Vec::new()) };
+        let mut cells = self.stored_cells(slice, &b.function.hash);
+        cells.retain(|c| key_at(&c.args, names, keys).is_some());
+        Ok(self.withdrawals(&cells, &b.function.hash))
     }
 
     fn versions(&mut self, cell: &CellKey, from: &str, to: &str) -> Result<Vec<Version>, Stop<Self::Error>> {

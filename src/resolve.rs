@@ -86,8 +86,8 @@ struct Resolver<'a> {
     out: Vec<Node>,
     /// The classes of a dispatch that the environment does not have (`unbound_classes`).
     unbound: Vec<String>,
-    /// The read that is not given its class's object list, being the slice of a `for_each` or the target of a
-    /// `follow` or `has_value` (15.13).
+    /// The read that is not given its class's object list, being the slice of a `for_each`, the target of a
+    /// `follow` or `has_value`, or the read of a `where` (15.13).
     unfilled: Option<Id>,
 }
 
@@ -1352,12 +1352,12 @@ impl Resolver<'_> {
                 )),
             };
         }
-        // The target of a link is a read of a stored function (15.13).
-        if param == "target" {
+        // The target of a link, and the read of a where, is a read of a stored function (15.13).
+        if param == "target" || param == "read" {
             self.leave_unfilled(v);
         }
-        // A branch of if(c, a, b) may be an object (16.3).
-        if callee == "if" && param != "condition" {
+        // A branch of if(c, a, b) may be an object (16.3), and so may the value of a where, as beside `=`.
+        if (callee == "if" && param != "condition") || (callee == "where" && param == "value") {
             if let PVal::Expr(x) = v {
                 if self.written_object(*x).is_some() {
                     return self.value_or_object(*x);
