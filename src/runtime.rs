@@ -446,6 +446,10 @@ impl Runtime for FormulaRuntime {
         let (own, pinned) = crate::stopping(&descriptor.body);
         Stopping::new(own, pinned)
     }
+
+    fn catches(&self, descriptor: &FunctionDescriptor) -> bool {
+        crate::catches(&descriptor.body)
+    }
 }
 
 /// The evaluator's world over the engine's inputs, for one attempt.

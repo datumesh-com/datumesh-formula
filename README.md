@@ -213,6 +213,10 @@ stop("The books do not balance")`. It is `E_FORMULA_STOP`: the function's own is
 cell above it has stopped too. `otherwise` never catches it, but what stands after an ordinary fault is not evaluated: a check
 belongs outside the fallback, `check() + otherwise(sum(a(k: *)), 0)`.
 
+A class may name, for a method, other methods that check it: `"checked_by": {"movement": ["bank_agrees"]}` in its source (16.10,
+provisional). A check is a method that returns `"agreed"`, `"explained"` or `"not_agreed"`; a subclass adds checks and drops none. The
+figure does not read them: the engine works them out when they are asked for (`Engine::checks`).
+
 `where(read, value)` (15.13, provisional) is the rows of a stored function whose value is this: `count(where(row/date(id: *), day))`,
 and with `for_each` another column of the same rows, `sum(for_each(row/amount(id: *), where(row/date(id: *), day)))`. It gives what
 `filter(read, x -> x = value)` gives, but rests on those rows alone: a row of another day changes nothing, and is neither read

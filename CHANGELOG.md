@@ -2,6 +2,15 @@
 
 All notable changes to `datumesh-formula`.
 
+## Unreleased: checks beside a figure (SPEC 16.1 to 16.3, 16.10; provisional)
+
+Requires the unreleased datumesh-core and datumesh-engine with `checked_by`.
+
+- **`checked_by` in a class's source**: a method's checks, by name. `define_class` and `define_subclasses` join them with the parent's and
+  refuse what 16.10 refuses, with its codes. A method that is overridden or rebuilt keeps the checks of the parent's method; a
+  check may be rebuilt too; a `super_` method has none. No function's text or hash changes.
+- **`FormulaRuntime` answers `Runtime::catches`**: whether a body calls `otherwise`.
+
 ## Unreleased: the rows whose value is this (SPEC 15.12, 15.13; provisional)
 
 Requires the unreleased datumesh-core, datumesh-store and datumesh-engine with the value slice.

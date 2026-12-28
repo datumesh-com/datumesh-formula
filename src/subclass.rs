@@ -407,6 +407,9 @@ impl Reach {
 /// `specs`. Nothing is stored: the caller stores each result's functions, stores the class and binds it
 /// (which binds its methods), in one step.
 ///
+/// The draft's `checked_by` (16.10, provisional) joins the parent's: a method overridden or rebuilt keeps the checks of
+/// the parent's method of that name, and a `super_` method has none.
+///
 /// The codes of 16.3 come as [`DefineError::Descriptor`]: `E_CLASS_MEMBER` for a written name that is
 /// reserved, `E_CLASS_FINAL` for a rebuilt method that a final parent does not open, `E_CLASS_METHOD` for
 /// methods that read each other in a circle with their arguments unchanged.

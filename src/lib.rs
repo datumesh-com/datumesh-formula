@@ -199,6 +199,14 @@ pub(crate) fn stopping(body: &str) -> (bool, Vec<String>) {
     (own, tree_pins(&tree).into_iter().map(|(_, hash)| hash).collect())
 }
 
+/// Whether a body may catch a fault (15.12): whether it calls the built-in `otherwise`, the one that does. A body that
+/// does not parse here is taken as one that may.
+#[cfg(feature = "engine")]
+pub(crate) fn catches(body: &str) -> bool {
+    let Ok(tree) = parse_tree(body) else { return true };
+    tree.nodes.iter().any(|n| matches!(n, parse::PNode::Call { name, .. } if name == "otherwise"))
+}
+
 /// The names `source` reads, as written, after lexing and parsing it (datumesh-formula 0.6.2,
 /// CONTRACT-next-patch item 16). Aliases stay in their `@` form, built-ins and variables are not
 /// names, and a name is listed once. A method call `N(...).m(...)` yields the class `N` and the

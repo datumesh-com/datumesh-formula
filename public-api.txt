@@ -861,6 +861,7 @@ impl core::fmt::Debug for datumesh_formula::runtime::FormulaRuntime
 pub fn datumesh_formula::runtime::FormulaRuntime::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl datumesh_engine::runtime::Runtime for datumesh_formula::runtime::FormulaRuntime
 pub fn datumesh_formula::runtime::FormulaRuntime::asof_dependent(&self, &datumesh_core::descriptor::FunctionDescriptor) -> bool
+pub fn datumesh_formula::runtime::FormulaRuntime::catches(&self, &datumesh_core::descriptor::FunctionDescriptor) -> bool
 pub fn datumesh_formula::runtime::FormulaRuntime::evaluate(&self, &datumesh_core::descriptor::FunctionDescriptor, &datumesh_core::model::Cell, &mut dyn datumesh_engine::runtime::Inputs, &mut datumesh_engine::runtime::Budget) -> core::result::Result<datumesh_core::model::Scalar, datumesh_engine::error::EvalError>
 pub fn datumesh_formula::runtime::FormulaRuntime::lang(&self) -> &str
 pub fn datumesh_formula::runtime::FormulaRuntime::stopping(&self, &datumesh_core::descriptor::FunctionDescriptor) -> datumesh_engine::runtime::Stopping

@@ -659,7 +659,7 @@ pub struct ClassDraft {
     pub(crate) order: Vec<String>,
     pub(crate) parent: Option<String>,
     pub(crate) methods: BTreeMap<String, Value>,
-    /// The class's other members as given (`steward`, `final`, `open`, ...): [`define_subclasses`]
+    /// The class's other members as given (`steward`, `final`, `open`, `checked_by`, ...): [`define_subclasses`]
     /// puts them in the class it defines.
     pub(crate) others: Vec<(String, Value)>,
 }
