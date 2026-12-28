@@ -17,7 +17,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use datumesh_core::json::{self, Value};
-use datumesh_core::{Arg, Cell, CellRef, Checks, ClassDescriptor, FunctionDescriptor, Scalar};
+use datumesh_core::{Arg, Args, Cell, CellRef, Checks, ClassDescriptor, FunctionDescriptor, ReceiptBuilder, Scalar};
 use datumesh_engine::{Answer, Engine, EngineError, Overrides, Runtime, Solve};
 use datumesh_formula::definition::define_function;
 use datumesh_store::Store;
@@ -320,9 +320,26 @@ impl Books {
         let tx = format!("2026-07-{:02}T00:00:00.000000Z", self.k);
         let name = format!("books.example.org/ledger/{f}");
         let a = [("account", num(&account.to_string())), ("day", num(&day.to_string()))];
-        self.m.record(&name, &a, num(&v.to_string()), &tx, &tx);
         let fn_hash = self.m.store.resolve_name(&name, &tx).unwrap().unwrap();
-        let id = Cell { ns: "books.example.org/ledger".into(), fn_name: f.into(), fn_hash, args: args(&a) }.id();
+        let cell = Cell { ns: "books.example.org/ledger".into(), fn_name: f.into(), fn_hash, args: args(&a) };
+        // Not by `Mesh::record`, which takes the whole namespace for the signer's host: here it is the class's name.
+        let host = "books.example.org";
+        let r = ReceiptBuilder::new()
+            .cell(cell.clone())
+            .value(num(&v.to_string()))
+            .valid(Args::new())
+            .asof(&tx)
+            .tx(&tx)
+            .issued(&tx)
+            .publisher("books.example.org/ledger")
+            .signer_host(host)
+            .licence("CC-BY-4.0")
+            .summary(format!("A recorded value of {f}."))
+            .sign(&pg::key_for(host))
+            .unwrap();
+        let hash = self.m.store.put_receipt(&pg::receipt_json(&r)).unwrap();
+        let id = cell.id();
+        self.m.store.put_version(&id, &tx, &hash).unwrap();
         self.long.stored_version_added(&id);
         self.bare.stored_version_added(&id);
         tx
