@@ -168,7 +168,7 @@ dependencies = [
 [[package]]
 name = "datumesh-engine"
 version = "0.8.2"
-source = "git+https://github.com/datumesh-com/datumesh-engine?rev=ce5f2e58d9d448936a382859e7b37c0c9fcba8eb#ce5f2e58d9d448936a382859e7b37c0c9fcba8eb"
+source = "git+https://github.com/datumesh-com/datumesh-engine?rev=1290a98fcad6894522df56591f5c7a14d88f2681#1290a98fcad6894522df56591f5c7a14d88f2681"
 dependencies = [
  "datumesh-core",
  "datumesh-store",
