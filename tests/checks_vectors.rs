@@ -2,7 +2,7 @@
 //! and 7, 16.3, 16.10 "What may be a check" and "A subclass"). Written from the text and its reference before the source.
 //!
 //! * the vectors of the checks (`tests/vectors-checks/`, a copy of the `class`, `subclass` and `checks` vectors `*checks-*` and
-//!   `checks/*` of the specification at 8ba3757; those of the kinds `envelope`, `describe`, `batch` and `whatif-cells` are core's):
+//!   `checks/*` of the specification at 665ff23; those of the kinds `envelope`, `describe`, `batch` and `whatif-cells` are core's):
 //!   the kinds `class` and `subclass` here, the kind `checks` through the engine in `checks_engine.rs`;
 //! * what no vector says: checks written as formulas together with their class, the methods define makes (`super_`, rebuilt),
 //!   three levels, a parent defined again, and that adding a check changes the class's hash and no function's.
@@ -132,7 +132,7 @@ fn a_vector_count() {
     };
     assert_eq!(counts("class"), (8, 17));
     assert_eq!(counts("subclass"), (1, 1));
-    assert_eq!(counts("checks"), (69, 1));
+    assert_eq!(counts("checks"), (71, 1));
 }
 
 #[test]

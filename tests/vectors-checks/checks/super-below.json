@@ -61,11 +61,11 @@
             "value": "bad5b518488ab3c49eac64821b88c66846807bc5bccdc1ad923ce2865deb2cd8"
           },
           "checked_by": {
-            "value": [
-              "said"
-            ],
             "raw": [
               "raw_said"
+            ],
+            "value": [
+              "said"
             ]
           }
         }

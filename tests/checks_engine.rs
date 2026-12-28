@@ -244,7 +244,7 @@ fn run(path: &str, v: &Value) -> Result<(), String> {
 #[test]
 fn the_checks_vectors_through_the_engine() {
     let all: Vec<_> = vector_files().into_iter().filter(|(_, v)| v.get("elsewhere").is_none()).collect();
-    assert_eq!(all.len(), 62, "61 valid, 1 invalid; 8 more are of another mesh's answers");
+    assert_eq!(all.len(), 64, "63 valid, 1 invalid; 8 more are of another mesh's answers");
     let failures: Vec<String> = all.iter().filter_map(|(p, v)| run(p, v).err()).collect();
     assert!(failures.is_empty(), "{} of {}:\n{}", failures.len(), all.len(), failures.join("\n"));
 }
